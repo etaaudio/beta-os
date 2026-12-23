@@ -21,4 +21,5 @@ On FreeBSD, as root: `make -C usbtest && usbtest/usbplay -t`. The options are at
 ## Making the card
 
 From FreeBSD's own `FreeBSD-15.1-RELEASE-arm64-aarch64-RPI.img`, on a FreeBSD 15.1 machine: put `usbplay` in `/usr/local/bin` and
-`rc.local` in `/etc` of its second partition. Nothing else is changed.
+`rc.local` in `/etc` of its second partition, and the line `hint.uaudio.0.disabled="1"` at the end of `/boot/loader.conf` there: without it
+FreeBSD's own sound driver turns the DAC down before we get it. Nothing else is changed.

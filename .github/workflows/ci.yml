@@ -1,0 +1,37 @@
+name: CI
+
+# Test 1 as it came out clean on 2026-12-23 (docs/results): the card's own script, all six settings, on FreeBSD in an emulator.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  freebsd:
+    name: Test 1 on FreeBSD 15.1 (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils
+      - uses: actions/cache@v4
+        with:
+          path: freebsd.raw.xz
+          key: freebsd-15.1-amd64-basic-ci-ufs
+      - run: sh usbtest/ci.sh
+      - if: always()
+        run: '[ ! -f results.txt ] || { echo "~~~"; cat results.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY"'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: results, path: results.txt, if-no-files-found: ignore }
