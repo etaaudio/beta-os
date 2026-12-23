@@ -27,6 +27,8 @@ Why it refused isn't known: 12 more plays from four fresh starts on a Mac were c
   out at its full level. The card has it in `/boot/loader.conf`. The kernel we build later will leave the driver out.
 - Perhaps the refusal in run 2 was the same driver getting in the way. Not shown.
 
+**Passed: the version with the driver off**, three runs out of three: 18 settings clean, the tone at full level, left and right.
+
 **Our own mistake:** the emulator records at 44.1 kHz unless told otherwise, and the check read it as 48 kHz, so 10 seconds of tone
 looked like 9.2. Nothing was missing. The rate is set now.
 
@@ -43,6 +45,10 @@ FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16
 | 1 | 2 x 16 ms | yes | -6.6 ms | 17.04 ms | 663 | no |
 | 1 | 16 x 1 ms | yes | -4.9 ms | 3.65 ms | 669 | no, but reported as "NOT CLEAN" |
 | 2, Mac quiet | all six again ([raw](2026-12-23-emulator-card-run-2.txt)) | | 0.9 ms at most | 16.81 ms | 659 to 667 | no |
+| 3, card with the "ask again" fix ([raw](2026-12-23-emulator-card-run-3.txt)) | 2 x 16 ms | yes | **58.4 ms** | 74.22 ms | | **yes**, the other five no |
+| 4, card with the volume fix ([raw](2026-12-23-emulator-card-run-4.txt)) | 4 x 4 ms, tone | yes | **4.6 ms** | 10.14 ms | | **yes**, the other five no |
+| 5, same card ([raw](2026-12-23-emulator-card-run-5.txt)) | 16 x 1 ms | yes | **3.9 ms** | 5.85 ms | | **yes**, the other five no |
+| 6, same card ([raw](2026-12-23-emulator-card-run-6.txt)) | 4 x 8 ms | yes | **124.8 ms** | 133.71 ms | | **yes**, the other five no |
 
 **Failed, or not as hoped**
 
@@ -50,6 +56,8 @@ FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16
   every packet. On a real DAC that could be 8,000 a second. It needs a change in the kernel.
 - **Holes in run 1.** The Mac was compressing and compiling at the time. That is the likely cause, not a proven one: run 2, with the
   Mac quiet, had none.
+- **Runs 3 to 6 each had one late setting out of six**, a different one each time. The Mac had other work, but why isn't known. The same
+  script on GitHub's machines (PC version of FreeBSD) had no late one in the three runs with the volume fix. A real Pi has to settle it.
 - **A core that never sleeps still gets about 230 clock interrupts a second** at `kern.hz=100`. That alone passes our limit of 200.
 
 **Our own mistakes**
