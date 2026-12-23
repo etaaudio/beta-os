@@ -24,7 +24,7 @@ sound on core 1. Raw: [2026-12-23-bsd-and-linux](2026-12-23-bsd-and-linux). A ce
 | 2 x 16 ms | clean | clean | clean | **3.1 ms** | clean | clean |
 | 16 x 1 ms | clean | clean | clean | clean | clean | clean |
 
-- **No winner.** The Mac was busier in the Linux rounds that went badly (load 5 to 7.5) than in the one that was clean (2.7), and Lyte OS's real
+- **No winner.** The Mac was busier in the Linux rounds that went badly (load 7.0 and 7.5 at the end) than in the clean one (2.7), but one clean FreeBSD round had 5.8, and Lyte OS's real
   receiver, which plays its own way, wasn't in it. On a real Pi that one had nothing missing in 5 minutes at the safe preset.
 - "Stuck": the first piece never came back within a second. Once in 18, not explained.
 - **USB interrupts can't be compared in QEMU.** Linux gets one a packet here too (1,000 a second), and 100 on the real Pi. QEMU's USB chip ignores
