@@ -3,3 +3,7 @@ build/
 usbtest/usbplay
 *.o
 out/
+freebsd.raw*
+heard.wav
+console.txt
+/results.txt
