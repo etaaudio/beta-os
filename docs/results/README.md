@@ -3,6 +3,14 @@
 Everything goes here as it happens, newest first: what worked, what failed, and what we got wrong. Raw output lies next to this file.
 A failure stays in the list after it is fixed. Each entry says where it ran; an emulator proves nothing about a real DAC.
 
+## 2026-12-23: test 1 on GitHub
+
+The same script and settings, on FreeBSD 15.1 for PC processors in an emulator on GitHub's machine: all six clean
+([raw](2026-12-23-github-run-1.txt)), and the recorded tone has no hole. It runs again with every change to the code.
+
+**Our own mistake:** the emulator records at 44.1 kHz unless told otherwise, and the check read it as 48 kHz, so 10 seconds of tone
+looked like 9.2. Nothing was missing. The rate is set now.
+
 ## 2026-12-23: test 1 in an emulator
 
 FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16 bit, no feedback, one packet a millisecond.
