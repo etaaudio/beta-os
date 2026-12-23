@@ -39,6 +39,7 @@
 2026-12-23, FreeBSD 15.1 in an emulator (QEMU) with its pretend USB sound device. That one is an older, slower kind without
 feedback, so this shows only that the way in works. The program is `usbtest/usbplay.c`.
 
+- **FreeBSD's own sound driver must stay off the DAC.** It leaves it turned down or silent ([results](results/README.md)).
 - **A program can take the DAC from FreeBSD's sound driver and play to it.** The recorded tone had no holes, in pieces of 1, 4, 8
   and 16 ms. With the computer busy with other work, two of the runs had holes.
 - **Larger pieces don't lower the USB interrupts.** It was about 660 a second for all of them. FreeBSD asks for an interrupt with

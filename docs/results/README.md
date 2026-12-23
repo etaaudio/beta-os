@@ -17,6 +17,16 @@ Why it refused isn't known: 12 more plays from four fresh starts on a Mac were c
   setting it has already noted. After one refusal it says "done" from then on, while the device is still off. The test now goes by way
   of another setting and asks again, and says so in its output. Our receiver would need the same.
 
+**Failed: run 3, second try** of the same code: all six clean, and the recording silent. The first try had passed.
+
+- **FreeBSD's own sound driver turns the DAC down.** On finding a DAC it sets the DAC's volume, and it is still busy with that when we
+  take the DAC over; what it has set by then stays. 17 times out of 17 (one start, 16 resets) the left channel was at its lowest and
+  the right one there too (5 times) or at -51.7 dB (12 times). In the runs before, the tone had come out 4.5 dB too soft and our check
+  didn't look at the level, so those passed. Now it does, left and right.
+- **The way out:** `hint.uaudio.0.disabled=1` keeps that driver off the DAC. 4 resets out of 4 left the volume alone, and the tone came
+  out at its full level. The card has it in `/boot/loader.conf`. The kernel we build later will leave the driver out.
+- Perhaps the refusal in run 2 was the same driver getting in the way. Not shown.
+
 **Our own mistake:** the emulator records at 44.1 kHz unless told otherwise, and the check read it as 48 kHz, so 10 seconds of tone
 looked like 9.2. Nothing was missing. The rate is set now.
 
