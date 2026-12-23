@@ -26,6 +26,7 @@
 | Pi 4 USB chip | Yes, `bcm2838_pci.c`, `bcm2838_xhci.c`, `xhci.c` | - |
 | USB reports every 10 ms | The limit is one number, `XHCI_IMOD_DEFAULT`: 0.125 ms now. The chip's field allows up to 16.4 ms. Until it is changed, up to 8,000 interrupts a second: see "Tried" | One line, perhaps two |
 | Small pieces for small buffers | Each transfer is counted as at least 1 ms (`usbd_xfer_get_isochronous_start_frame`) | Pieces of 0.125 ms, as in Lyte OS's fast mode, would upset that count: a change, or 1 ms pieces |
+| DAC HATs (on the pins, not USB) | **No.** There is no driver for the Pi's I2S sound pins (`sys/arm/broadcom/bcm2835`), nor for the HATs' chips. I2C and SPI are there | A new sound driver, and one for each kind of HAT. Not planned: Lyte OS has none either, ODE plays to HATs |
 | No extra copies | Sound is copied once into the kernel; Linux's direct USB shares the memory | Small cost, to be measured |
 | No clock tick on the sound core | **No.** Only resting cores skip it. A busy core gets `kern.hz` ticks (1000 by default) and 127 more for statistics | **The hard part.** At `kern.hz=100` still about 227 a second on one core |
 | One file, running from memory | Yes: `MD_ROOT` puts the whole system inside the kernel | - |

@@ -9,7 +9,7 @@ echo "$sum  freebsd.raw.xz" | sha256sum -c
 xz -dkf -T0 freebsd.raw.xz
 [ -w /dev/kvm ] || sudo chmod 666 /dev/kvm
 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 2048 -display none -serial file:console.txt -drive if=virtio,file=freebsd.raw,format=raw \
-    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 -audiodev wav,id=a,path=heard.wav -device qemu-xhci -device usb-audio,audiodev=a &
+    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 -audiodev wav,id=a,path=heard.wav,out.frequency=48000 -device qemu-xhci -device usb-audio,audiodev=a &
 vm=$!
 trap 'kill $vm 2>/dev/null || true' EXIT
 # this image lets root in without a password; only this machine can reach it
