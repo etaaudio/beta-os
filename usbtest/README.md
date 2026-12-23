@@ -18,6 +18,8 @@ Expect a very high number of USB interrupts, up to about 8,000 a second. FreeBSD
 
 On FreeBSD, as root: `make -C usbtest && usbtest/usbplay -t`. The options are at the top of `usbplay.c`.
 
+On Linux, to compare: `cc -O2 usbtest/usbplay.c eta-usb/usb_dac.c -lm -o usbplay`.
+
 ## Making the card
 
 From FreeBSD's own `FreeBSD-15.1-RELEASE-arm64-aarch64-RPI.img`, on a FreeBSD 15.1 machine: put `usbplay` in `/usr/local/bin` and

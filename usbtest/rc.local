@@ -10,6 +10,7 @@ E=; usbconfig | grep -q QEMU && E=-e
         echo "== $a"; timeout 40 /usr/local/bin/usbplay $E $a 2>&1; sync
     done
     dmesg | grep -i -e usb -e xhci -e uaudio -e pcm
+    echo "programs: $(ps -axo vsz= | awk '$1 > 0' | wc -l) with this test, memory in use: $(($(sysctl -n hw.pagesize) * ($(sysctl -n vm.stats.vm.v_page_count) - $(sysctl -n vm.stats.vm.v_free_count) - $(sysctl -n vm.stats.vm.v_inactive_count)) / 1000000)) MB"
     echo THE END
 } | tee $out > /dev/console
 sync
