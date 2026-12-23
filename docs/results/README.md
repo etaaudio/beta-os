@@ -3,6 +3,12 @@
 Everything goes here as it happens, newest first: what worked, what failed, and what we got wrong. Raw output lies next to this file.
 A failure stays in the list after it is fixed. Each entry says where it ran; an emulator proves nothing about a real DAC.
 
+## What counts as success
+
+The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting (20 ms buffer, 0.5 ms sends). Test 1 plays it first, with
+the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
+which had 16 or 32 ms.
+
 ## 2026-12-23: test 1 on GitHub
 
 The same script and settings, on FreeBSD 15.1 for PC processors in an emulator on GitHub's machine: all six clean
