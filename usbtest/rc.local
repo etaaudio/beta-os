@@ -1,0 +1,14 @@
+#!/bin/sh
+# At startup: plays to the DAC in a few ways and leaves the answers on the part of the card a Mac or PC can read.
+out=/boot/efi/RESULTS.TXT
+E=; usbconfig | grep -q QEMU && E=-e
+{
+    echo "BETA OS, test 1: can FreeBSD play to this DAC?"
+    freebsd-version; sysctl -n hw.model hw.fdt.model 2>/dev/null; sysctl kern.hz; usbconfig; echo
+    for a in "-s 10" "-t -s 10" "-w -s 10" "-m 8 -s 10" "-m 16 -n 2 -s 10" "-m 1 -n 16 -s 10"; do
+        echo "== $a"; timeout 40 /usr/local/bin/usbplay $E $a 2>&1; sync
+    done
+    dmesg | grep -i -e usb -e xhci -e uaudio -e pcm
+    echo THE END
+} | tee $out > /dev/console
+sync
