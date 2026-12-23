@@ -1,0 +1,39 @@
+/dev/ufs/rootfs: FILE SYSTEM CLEAN; SKIPPING CHECKS
+/dev/ufs/rootfs: clean, 696213 free (365 frags, 86981 blocks, 0.0% fragmentation)
+== -t -n 5 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, tone, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost 0.0 ms, longest wait 5.40 ms
+interrupts a second: gic0,p11:-ic_timer0 7, gic0,s4: xhci0 660, cpu0:preempt 275, cpu1:preempt 521, total 1463
+OK
+== -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost 0.2 ms, longest wait 5.02 ms
+interrupts a second: gic0,p11:-ic_timer0 6, gic0,s4: xhci0 662, cpu0:preempt 273, cpu1:preempt 530, total 1471
+OK
+== -w -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, never sleeping, 10 s
+pieces 2498, failed 0, time lost -0.8 ms, longest wait 4.73 ms
+interrupts a second: gic0,p11:-ic_timer0 230, gic0,s4: xhci0 661, cpu1:ast 1, cpu0:preempt 259, cpu1:preempt 594, total 1745
+OK
+== -m 8 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 8 ms, sleeping, 10 s
+pieces 1248, failed 0, time lost -0.5 ms, longest wait 9.19 ms
+interrupts a second: gic0,p11:-ic_timer0 5, gic0,s4: xhci0 662, cpu0:preempt 144, cpu1:preempt 284, total 1094
+OK
+== -m 16 -n 2 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 2 pieces of 16 ms, sleeping, 10 s
+pieces 623, failed 0, time lost 0.2 ms, longest wait 16.80 ms
+interrupts a second: gic0,p11:-ic_timer0 5, gic0,s4: xhci0 662, cpu0:preempt 79, cpu1:preempt 164, total 910
+OK
+== -m 1 -n 16 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 16 pieces of 1 ms, sleeping, 10 s
+pieces 9997, failed 0, time lost -2.0 ms, longest wait 1.69 ms
+interrupts a second: gic0,p11:-ic_timer0 8, gic0,s4: xhci0 667, cpu0:preempt 727, cpu1:preempt 1326, total 2729
+OK
+programs:       13 with this test, memory in use: 75 MB

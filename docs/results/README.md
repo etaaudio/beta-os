@@ -9,12 +9,36 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-23: FreeBSD and Lyte OS's kernel, side by side
+
+On one Mac, by turns, three rounds: the same emulated computer (2 cores, 1 GB), pretend DAC, program (`usbplay`, with `eta-usb`), tone and
+settings. FreeBSD as on the card. Linux is Lyte OS's kernel plus one driver for the emulator (`CONFIG_PCI_HOST_GENERIC`), its start line, and
+sound on core 1. Raw: [2026-12-23-bsd-and-linux](2026-12-23-bsd-and-linux). A cell is the time lost in 10 seconds.
+
+| Setting | FreeBSD 1 | 2 | 3 | Linux 1 | 2 | 3 |
+|---|---|---|---|---|---|---|
+| **Safe preset: 5 x 4 ms, tone** | clean | clean | clean | **21.5 ms** | **143.1 ms** | clean |
+| 4 x 4 ms | clean | clean | clean | clean | clean | clean |
+| 4 x 4 ms, never sleeping | clean | clean | **stuck** | clean | **17.0 ms** | clean |
+| 4 x 8 ms | clean | clean | clean | **4.2 ms** | clean | clean |
+| 2 x 16 ms | clean | clean | clean | **3.1 ms** | clean | clean |
+| 16 x 1 ms | clean | clean | clean | clean | clean | clean |
+
+- **No winner.** The Mac was busier in the Linux rounds that went badly (load 5 to 7.5) than in the one that was clean (2.7), and Lyte OS's real
+  receiver, which plays its own way, wasn't in it. On a real Pi that one had nothing missing in 5 minutes at the safe preset.
+- "Stuck": the first piece never came back within a second. Once in 18, not explained.
+- **USB interrupts can't be compared in QEMU.** Linux gets one a packet here too (1,000 a second), and 100 on the real Pi. QEMU's USB chip ignores
+  both ways to ask for fewer: the "no interrupt" mark on a packet (`TRB_TR_BEI`) and the pause between two (`imod`). Only a real Pi can count them.
+- Never sleeping, FreeBSD had 230 clock interrupts a second, Linux 6. That is Lyte OS's work on the tick, which FreeBSD would need too.
+- FreeBSD: 12 or 13 programs with this test, 76 MB. Nothing has been taken out yet. Not measured for Linux here.
+
 ## 2026-12-23: test 1 on GitHub
 
 The same script and settings, on FreeBSD 15.1 for PC processors in an emulator on GitHub's machine: all six clean
 ([raw](2026-12-23-github-run-1.txt)), and the recorded tone has no hole. It runs again with every change to the code.
 
-One USB interrupt for every packet, exactly: 1,000 a second for 1,000 packets, from 1 to 16 ms pieces.
+1,000 USB interrupts a second for 1,000 packets, from 1 to 16 ms pieces. **That is the emulator's doing, not a finding about FreeBSD:** see
+"FreeBSD and Lyte OS's kernel" below.
 
 **Failed: run 2, all six** ([raw](2026-12-23-github-run-2-failed.txt)). The pretend device refused the first request to switch it on.
 Why it refused isn't known: 12 more plays from four fresh starts on a Mac were clean. Why everything after it failed is known:
@@ -58,7 +82,8 @@ FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16
 
 **Failed, or not as hoped**
 
-- **Larger pieces to lower the USB interrupts: doesn't work.** From 1 to 16 ms it stays about 660 a second. FreeBSD asks for one with
+- **Larger pieces to lower the USB interrupts: not shown here.** From 1 to 16 ms it stays about 660 a second, but in this emulator it does for
+  Linux too. By reading, FreeBSD asks for one with
   every packet. On a real DAC that could be 8,000 a second. It needs a change in the kernel.
 - **Holes in run 1.** The Mac was compressing and compiling at the time. That is the likely cause, not a proven one: run 2, with the
   Mac quiet, had none.
