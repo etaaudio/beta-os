@@ -1,0 +1,36 @@
+== -t -n 5 -s 10
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, tone, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2463, failed 0, time lost 143.1 ms, longest wait 47.18 ms
+interrupts a second: GICv3  27 Level     arch_timer 8, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 981, Function call interrupts 246, total 1235
+NOT CLEAN
+== -s 10
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost -1.1 ms, longest wait 6.93 ms
+interrupts a second: GICv3  27 Level     arch_timer 9, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 250, total 1259
+OK
+== -w -s 10
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, never sleeping, 10 s
+pieces 2494, failed 0, time lost 17.0 ms, longest wait 19.64 ms
+interrupts a second: GICv3  27 Level     arch_timer 7, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 996, total 1003
+NOT CLEAN
+== -m 8 -s 10
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 4 pieces of 8 ms, sleeping, 10 s
+pieces 1248, failed 0, time lost -0.2 ms, longest wait 10.09 ms
+interrupts a second: GICv3  27 Level     arch_timer 9, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 999, Function call interrupts 125, total 1133
+OK
+== -m 16 -n 2 -s 10
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 2 pieces of 16 ms, sleeping, 10 s
+pieces 624, failed 0, time lost -0.6 ms, longest wait 17.00 ms
+interrupts a second: GICv3  27 Level     arch_timer 9, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 62, total 1072
+OK
+== -m 1 -n 16 -s 10
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 16 pieces of 1 ms, sleeping, 10 s
+pieces 9998, failed 0, time lost -0.7 ms, longest wait 1.72 ms
+interrupts a second: GICv3  27 Level     arch_timer 9, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 667, total 1676
+OK

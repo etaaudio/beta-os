@@ -42,7 +42,8 @@ feedback, so this shows only that the way in works. The program is `usbtest/usbp
 - **FreeBSD's own sound driver must stay off the DAC.** It leaves it turned down or silent ([results](results/README.md)).
 - **A program can take the DAC from FreeBSD's sound driver and play to it.** The recorded tone had no holes, in pieces of 1, 4, 8
   and 16 ms. With the computer busy with other work, two of the runs had holes.
-- **Larger pieces don't lower the USB interrupts.** It was about 660 a second for all of them. FreeBSD asks for an interrupt with
+- **Larger pieces may not lower the USB interrupts.** From the source, not measured: the emulator can't show it
+  ([why](results/README.md)). FreeBSD asks for an interrupt with
   every packet (`xhci.c`, `XHCI_TRB_3_IOC_BIT`). A real DAC gets 8,000 packets a second, so up to 8,000 interrupts, held back only by
   `XHCI_IMOD_DEFAULT`. Linux asks once a piece.
 - That one number may be enough, but every packet also leaves two notes in a list of 232 (`XHCI_MAX_EVENTS`). At 10 ms that is about
