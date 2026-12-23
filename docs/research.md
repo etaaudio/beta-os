@@ -1,0 +1,61 @@
+# What the BSDs can do on a Raspberry Pi 4
+
+2026-12-23. Read in the source: FreeBSD `main` for the drivers and `releng/15.1` for kernel options, NetBSD `trunk`, OpenBSD `master`.
+**Nothing was run.** "Yes" means the code is there, not that it works on our Pi.
+
+## Which BSD
+
+| | FreeBSD | NetBSD | OpenBSD |
+|---|---|---|---|
+| Ready-made Pi image | Yes, 15.1 | Not checked | Not checked |
+| A program can send sound straight to USB | **Yes** (`usb_generic.c`) | **No**: refused in `ugen.c` | **No**: refused in `ugen.c` |
+| Follows a DAC's own clock in its sound driver | Yes, with faults reported in 2026 [1] | No "async playback", by its manual | Has code for it |
+| Sound over the Pi 4's USB chip | No report found either way | Trouble reported in 2022 [2] | Trouble reported in 2021 [3] |
+
+**FreeBSD**, because direct USB is how ETA keeps a DAC bit-perfect at the DAC's own pace. The other two would need a new driver first.
+
+1. [FreeBSD bug 295933](https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=295933): fixed in part. Direct USB doesn't use that driver.
+2. [NetBSD mailing list](https://mail-index.netbsd.org/current-users/2022/10/03/msg043046.html). Whether it was fixed isn't known.
+3. [OpenBSD mailing list](https://go.mail-archive.com/arm@openbsd.org/msg02206.html), with an older kind of USB sound device.
+
+## What we want, against FreeBSD
+
+| Wanted | FreeBSD 15.1 | Work for us |
+|---|---|---|
+| Pi 4 network port | Yes, `if_genet.c` | An interrupt can come with every packet: no way to group or silence them. A driver change |
+| Pi 4 USB chip | Yes, `bcm2838_pci.c`, `bcm2838_xhci.c`, `xhci.c` | - |
+| USB reports every 10 ms | The limit is one number, `XHCI_IMOD_DEFAULT`: 0.125 ms now. The chip's field allows up to 16.4 ms | One line |
+| Small pieces for small buffers | Each transfer is counted as at least 1 ms (`usbd_xfer_get_isochronous_start_frame`) | Pieces of 0.125 ms, as in Lyte OS's fast mode, would upset that count: a change, or 1 ms pieces |
+| No extra copies | Sound is copied once into the kernel; Linux's direct USB shares the memory | Small cost, to be measured |
+| No clock tick on the sound core | **No.** Only resting cores skip it. A busy core gets `kern.hz` ticks (1000 by default) and 127 more for statistics | **The hard part.** At `kern.hz=100` still about 227 a second on one core |
+| One file, running from memory | Yes: `MD_ROOT` puts the whole system inside the kernel | - |
+| Started by the Pi itself, without extra loaders | `LINUX_BOOT_ABI` lets the kernel start like a Linux one | FreeBSD does it through U-Boot. Straight from the Pi's own start-up files is untested |
+| Restart if it hangs | Yes, `bcm2835_wdog.c` | - |
+| Optimised as one piece (LTO) | **Not offered** for the kernel. Clang is already its compiler | Research of its own, last |
+
+## Hardening
+
+| Protection | FreeBSD 15.1 on a Pi 4 |
+|---|---|
+| Stack guards | Yes, on by default. The stronger kind Lyte OS uses isn't: our own flag |
+| Programs' memory never run as kernel code | Yes |
+| A program locked to what it already has open (Capsicum) | Yes, and simpler than Linux's way. **A real gain over Lyte OS** |
+| Settings and kernel locked after start (`securelevel`) | Yes |
+| No loadable modules | Yes, by leaving them out |
+| No program memory both writable and runnable | Yes, a setting |
+| Variables cleared before use (`INIT_ALL=zero`) | Yes, a setting (marked broken only on PC processors) |
+| Kernel at a random address (KASLR) | Not found in the ARM code |
+| Pointer signing, branch guards | Built in, but the Pi 4's processor is too old for them. A Pi 5 has pointer signing |
+
+## Reused from Lyte OS
+
+- **As they are, probably:** ETA's rules (`eta.c`) and `eta-protocol`. No use of Linux found in them.
+- **Changed:** `net.c`, small. `usb.c`: finding the DAC and queueing are Linux's own, reading the DAC and its clock isn't.
+  The planned shared USB module would carry that second half.
+- **New:** the starter. Lyte OS's reads Linux's own files for nearly everything.
+
+## Not known yet
+
+- Whether any USB DAC plays from a Pi 4 under FreeBSD.
+- Whether FreeBSD's own Pi page lists problems: it couldn't be read.
+- The real interrupts, memory, start-up time, heat and smallest clean buffer.
