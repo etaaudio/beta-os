@@ -1,7 +1,7 @@
 # What the BSDs can do on a Raspberry Pi 4
 
 2026-12-23. Read in the source: FreeBSD `main` for the drivers and `releng/15.1` for kernel options, NetBSD `trunk`, OpenBSD `master`.
-**Nothing was run.** "Yes" means the code is there, not that it works on our Pi.
+"Yes" means the code is there, not that it works on our Pi. What was run, in an emulator, is under "Tried".
 
 ## Which BSD
 
@@ -24,7 +24,7 @@
 |---|---|---|
 | Pi 4 network port | Yes, `if_genet.c` | An interrupt can come with every packet: no way to group or silence them. A driver change |
 | Pi 4 USB chip | Yes, `bcm2838_pci.c`, `bcm2838_xhci.c`, `xhci.c` | - |
-| USB reports every 10 ms | The limit is one number, `XHCI_IMOD_DEFAULT`: 0.125 ms now. The chip's field allows up to 16.4 ms | One line |
+| USB reports every 10 ms | The limit is one number, `XHCI_IMOD_DEFAULT`: 0.125 ms now. The chip's field allows up to 16.4 ms. Until it is changed, up to 8,000 interrupts a second: see "Tried" | One line, perhaps two |
 | Small pieces for small buffers | Each transfer is counted as at least 1 ms (`usbd_xfer_get_isochronous_start_frame`) | Pieces of 0.125 ms, as in Lyte OS's fast mode, would upset that count: a change, or 1 ms pieces |
 | No extra copies | Sound is copied once into the kernel; Linux's direct USB shares the memory | Small cost, to be measured |
 | No clock tick on the sound core | **No.** Only resting cores skip it. A busy core gets `kern.hz` ticks (1000 by default) and 127 more for statistics | **The hard part.** At `kern.hz=100` still about 227 a second on one core |
@@ -32,6 +32,20 @@
 | Started by the Pi itself, without extra loaders | `LINUX_BOOT_ABI` lets the kernel start like a Linux one | FreeBSD does it through U-Boot. Straight from the Pi's own start-up files is untested |
 | Restart if it hangs | Yes, `bcm2835_wdog.c` | - |
 | Optimised as one piece (LTO) | **Not offered** for the kernel. Clang is already its compiler | Research of its own, last |
+
+## Tried
+
+2026-12-23, FreeBSD 15.1 in an emulator (QEMU) with its pretend USB sound device. That one is an older, slower kind without
+feedback, so this shows only that the way in works. The program is `usbtest/usbplay.c`.
+
+- **A program can take the DAC from FreeBSD's sound driver and play to it.** The recorded tone had no holes, in pieces of 1, 4, 8
+  and 16 ms. With the computer busy with other work, two of the runs had holes.
+- **Larger pieces don't lower the USB interrupts.** It was about 660 a second for all of them. FreeBSD asks for an interrupt with
+  every packet (`xhci.c`, `XHCI_TRB_3_IOC_BIT`). A real DAC gets 8,000 packets a second, so up to 8,000 interrupts, held back only by
+  `XHCI_IMOD_DEFAULT`. Linux asks once a piece.
+- That one number may be enough, but every packet also leaves two notes in a list of 232 (`XHCI_MAX_EVENTS`). At 10 ms that is about
+  160 for the sound alone. Little room to spare; the better change is to ask once a piece.
+- **The clock tick is as expected:** about 230 a second on a core that never sleeps, with `kern.hz=100`.
 
 ## Hardening
 
