@@ -8,6 +8,15 @@ A failure stays in the list after it is fixed. Each entry says where it ran; an 
 The same script and settings, on FreeBSD 15.1 for PC processors in an emulator on GitHub's machine: all six clean
 ([raw](2026-12-23-github-run-1.txt)), and the recorded tone has no hole. It runs again with every change to the code.
 
+One USB interrupt for every packet, exactly: 1,000 a second for 1,000 packets, from 1 to 16 ms pieces.
+
+**Failed: run 2, all six** ([raw](2026-12-23-github-run-2-failed.txt)). The pretend device refused the first request to switch it on.
+Why it refused isn't known: 12 more plays from four fresh starts on a Mac were clean. Why everything after it failed is known:
+
+- **A trap in FreeBSD.** It notes a new setting before asking the device (`usbd_set_alt_interface_index`), and skips a request for a
+  setting it has already noted. After one refusal it says "done" from then on, while the device is still off. The test now goes by way
+  of another setting and asks again, and says so in its output. Our receiver would need the same.
+
 **Our own mistake:** the emulator records at 44.1 kHz unless told otherwise, and the check read it as 48 kHz, so 10 seconds of tone
 looked like 9.2. Nothing was missing. The rate is set now.
 
