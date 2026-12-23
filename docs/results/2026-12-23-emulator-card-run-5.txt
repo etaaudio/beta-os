@@ -1,0 +1,60 @@
+BETA OS, test 1: can FreeBSD play to this DAC?
+15.1-RELEASE
+Apple Unknown CPU r0p0 (midr: 610f0000)
+kern.hz: 100
+ugen0.1: <XHCI root HUB (0x1b36)> at usbus0, cfg=0 md=HOST spd=SUPER (5.0Gbps) pwr=SAVE (0mA)
+ugen0.2: <QEMU USB Audio QEMU> at usbus0, cfg=0 md=HOST spd=FULL (12Mbps) pwr=ON (100mA)
+FreeBSD's own sound driver off: 1
+
+== -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost -1.2 ms, longest wait 4.95 ms
+interrupts a second: gic0,p11:-ic_timer0 7, gic0,s4: xhci0 659, cpu0:preempt 197, cpu1:preempt 204, cpu2:preempt 161, cpu3:preempt 250, total 1478
+OK
+
+== -t -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, tone, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost -0.8 ms, longest wait 7.85 ms
+interrupts a second: gic0,p11:-ic_timer0 6, gic0,s4: xhci0 659, cpu0:preempt 237, cpu1:preempt 285, cpu2:preempt 73, cpu3:preempt 216, total 1478
+OK
+
+== -w -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, never sleeping, 10 s
+pieces 2498, failed 0, time lost -1.2 ms, longest wait 7.97 ms
+interrupts a second: gic0,p11:-ic_timer0 232, gic0,s4: xhci0 660, cpu1:ast 1, cpu0:preempt 323, cpu2:preempt 19, cpu3:preempt 219, total 1456
+OK
+
+== -m 8 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 8 ms, sleeping, 10 s
+pieces 1248, failed 0, time lost 0.6 ms, longest wait 9.43 ms
+interrupts a second: gic0,p11:-ic_timer0 6, gic0,s4: xhci0 659, cpu0:preempt 63, cpu1:preempt 169, cpu2:preempt 40, cpu3:preempt 159, total 1097
+OK
+
+== -m 16 -n 2 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 2 pieces of 16 ms, sleeping, 10 s
+pieces 623, failed 0, time lost -1.0 ms, longest wait 16.94 ms
+interrupts a second: gic0,p11:-ic_timer0 4, gic0,s4: xhci0 661, cpu0:preempt 55, cpu1:preempt 65, cpu2:preempt 36, cpu3:preempt 92, total 913
+OK
+
+== -m 1 -n 16 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 16 pieces of 1 ms, sleeping, 10 s
+pieces 9993, failed 0, time lost 3.9 ms, longest wait 5.85 ms
+interrupts a second: gic0,p11:-ic_timer0 9, gic0,s4: xhci0 667, cpu0:preempt 626, cpu1:preempt 662, cpu2:preempt 177, cpu3:preempt 564, total 2705
+NOT CLEAN
+
+xhci0: <XHCI (generic) USB 3.0 controller> mem 0x10004000-0x10007fff at device 1.0 on pci0
+xhci0: 32 bytes context size, 64-bit DMA
+xhci0: xECP capabilities <PROTO,PROTO>
+usbus0 on xhci0
+usbus0: 5.0Gbps Super Speed USB v3.0
+ugen0.1: <(0x1b36) XHCI root HUB> at usbus0
+uhub0 on usbus0
+uhub0: <(0x1b36) XHCI root HUB, class 9/0, rev 3.00/1.00, addr 1> on usbus0
+ugen0.2: <QEMU QEMU USB Audio> at usbus0
+THE END

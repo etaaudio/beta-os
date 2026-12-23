@@ -1,0 +1,69 @@
+BETA OS, test 1: can FreeBSD play to this DAC?
+15.1-RELEASE
+Apple Unknown CPU r0p0 (midr: 610f0000)
+kern.hz: 100
+ugen0.1: <XHCI root HUB (0x1b36)> at usbus0, cfg=0 md=HOST spd=SUPER (5.0Gbps) pwr=SAVE (0mA)
+ugen0.2: <QEMU USB Audio QEMU> at usbus0, cfg=0 md=HOST spd=FULL (12Mbps) pwr=ON (100mA)
+
+== -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost -0.2 ms, longest wait 5.23 ms
+interrupts a second: gic0,p11:-ic_timer0 5, gic0,s4: xhci0 673, gic0,s5:-irtio_pci0 1, cpu0:preempt 222, cpu1:preempt 267, cpu2:preempt 82, cpu3:preempt 224, total 1476
+OK
+
+== -t -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, tone, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost -0.2 ms, longest wait 5.41 ms
+interrupts a second: gic0,p11:-ic_timer0 4, gic0,s4: xhci0 676, cpu0:preempt 199, cpu1:preempt 241, cpu2:preempt 99, cpu3:preempt 250, total 1468
+OK
+
+== -w -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, never sleeping, 10 s
+pieces 2498, failed 0, time lost 0.1 ms, longest wait 7.24 ms
+interrupts a second: gic0,p11:-ic_timer0 230, gic0,s4: xhci0 660, cpu0:preempt 281, cpu1:preempt 108, cpu2:preempt 8, cpu3:preempt 326, total 1613
+OK
+
+== -m 8 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 8 ms, sleeping, 10 s
+pieces 1248, failed 0, time lost 0.6 ms, longest wait 9.26 ms
+interrupts a second: gic0,p11:-ic_timer0 4, gic0,s4: xhci0 661, cpu0:preempt 164, cpu1:preempt 119, cpu2:preempt 41, cpu3:preempt 84, total 1074
+OK
+
+== -m 16 -n 2 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 2 pieces of 16 ms, sleeping, 10 s
+pieces 620, failed 0, time lost 58.4 ms, longest wait 74.22 ms
+interrupts a second: gic0,p11:-ic_timer0 4, gic0,s4: xhci0 660, cpu0:preempt 37, cpu1:preempt 71, cpu2:preempt 22, cpu3:preempt 90, total 883
+NOT CLEAN
+
+== -m 1 -n 16 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 16 pieces of 1 ms, sleeping, 10 s
+pieces 9997, failed 0, time lost -1.2 ms, longest wait 3.04 ms
+interrupts a second: gic0,p11:-ic_timer0 6, gic0,s4: xhci0 681, cpu0:preempt 531, cpu1:preempt 668, cpu2:preempt 243, cpu3:preempt 614, total 2743
+OK
+
+xhci0: <XHCI (generic) USB 3.0 controller> mem 0x10004000-0x10007fff at device 1.0 on pci0
+xhci0: 32 bytes context size, 64-bit DMA
+xhci0: xECP capabilities <PROTO,PROTO>
+usbus0 on xhci0
+usbus0: 5.0Gbps Super Speed USB v3.0
+ugen0.1: <(0x1b36) XHCI root HUB> at usbus0
+uhub0 on usbus0
+uhub0: <(0x1b36) XHCI root HUB, class 9/0, rev 3.00/1.00, addr 1> on usbus0
+ugen0.2: <QEMU QEMU USB Audio> at usbus0
+uaudio0 on uhub0
+uaudio0: <QEMU QEMU USB Audio, class 0/0, rev 1.00/0.00, addr 1> on usbus0
+uaudio0: Play[0]: 48000 Hz, 2 ch, 16-bit S-LE PCM format, 2x4ms buffer. (selected)
+uaudio0: No recording.
+uaudio0: No MIDI sequencer.
+pcm0 on uaudio0
+uaudio0: No HID volume keys found.
+uaudio0: at uhub0, port 5, addr 1 (disconnected)
+pcm0: detached
+uaudio0: detached
+THE END
