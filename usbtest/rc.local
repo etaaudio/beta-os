@@ -5,7 +5,8 @@ E=; usbconfig | grep -q QEMU && E=-e
 {
     echo "BETA OS, test 1: can FreeBSD play to this DAC?"
     freebsd-version; sysctl -n hw.model hw.fdt.model 2>/dev/null; sysctl kern.hz; usbconfig; echo "FreeBSD's own sound driver off: $(kenv -q hint.uaudio.0.disabled || echo NO)"; echo
-    for a in "-s 10" "-t -s 10" "-w -s 10" "-m 8 -s 10" "-m 16 -n 2 -s 10" "-m 1 -n 16 -s 10"; do
+    # the first is the safe preset, 20 ms waiting for the DAC, with the tone: it says whether this works. The others may fail.
+    for a in "-t -n 5 -s 10" "-s 10" "-w -s 10" "-m 8 -s 10" "-m 16 -n 2 -s 10" "-m 1 -n 16 -s 10"; do
         echo "== $a"; timeout 40 /usr/local/bin/usbplay $E $a 2>&1; sync
     done
     dmesg | grep -i -e usb -e xhci -e uaudio -e pcm

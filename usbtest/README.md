@@ -4,7 +4,7 @@ Takes about 3 minutes, on a Raspberry Pi 4 with a **spare** SD card. Everything 
 
 1. Write `beta-os-test1.img.xz` to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
 2. Turn the volume **down**. Connect only the DAC and the power. No network cable.
-3. Wait 3 minutes. Somewhere in the second minute there is a soft, steady tone for 10 seconds.
+3. Wait 3 minutes. Soon after it starts there is a soft, steady tone for 10 seconds.
 4. Unplug the Pi, put the card in your computer and open `RESULTS.TXT`.
 
 Bad results are as useful as good ones: they all go into [docs/results](../docs/results/README.md).
