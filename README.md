@@ -14,6 +14,7 @@ Nobody expects it to sound different from Lyte OS or ODE.
 |---|---|
 | [docs/research.md](docs/research.md) | What FreeBSD, NetBSD and OpenBSD can do on a Pi 4, from their own code |
 | [usbtest](usbtest/README.md) | Test 1: does FreeBSD play straight to your DAC? For a spare SD card |
+| [docs/results](docs/results/README.md) | Everything we tried, with the numbers, failures included |
 | [docs/designs/beta-os.md](docs/designs/beta-os.md) | The draft plan: what we want, in what order, and when to stop |
 
 ## The ETA system

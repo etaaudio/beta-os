@@ -1,0 +1,38 @@
+# What we tried, and what came out
+
+Everything goes here as it happens, newest first: what worked, what failed, and what we got wrong. Raw output lies next to this file.
+A failure stays in the list after it is fixed. Each entry says where it ran; an emulator proves nothing about a real DAC.
+
+## 2026-12-23: test 1 in an emulator
+
+FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16 bit, no feedback, one packet a millisecond.
+
+| Card run | Pieces | Sleeps | Time lost | Longest wait | USB interrupts a second | Holes |
+|---|---|---|---|---|---|---|
+| 1, Mac busy | 4 x 4 ms, silence | yes | **18.8 ms** | 16.67 ms | 665 | **yes** |
+| 1, Mac busy | 4 x 4 ms, tone | yes | **40.6 ms** | 24.68 ms | 662 | **yes** |
+| 1 | 4 x 4 ms | never | 0.0 ms | 5.32 ms | 661 | no |
+| 1 | 4 x 8 ms | yes | -7.0 ms | 9.24 ms | 661 | no |
+| 1 | 2 x 16 ms | yes | -6.6 ms | 17.04 ms | 663 | no |
+| 1 | 16 x 1 ms | yes | -4.9 ms | 3.65 ms | 669 | no, but reported as "NOT CLEAN" |
+| 2, Mac quiet | all six again ([raw](2026-12-23-emulator-card-run-2.txt)) | | 0.9 ms at most | 16.81 ms | 659 to 667 | no |
+
+**Failed, or not as hoped**
+
+- **Larger pieces to lower the USB interrupts: doesn't work.** From 1 to 16 ms it stays about 660 a second. FreeBSD asks for one with
+  every packet. On a real DAC that could be 8,000 a second. It needs a change in the kernel.
+- **Holes in run 1.** The Mac was compressing and compiling at the time. That is the likely cause, not a proven one: run 2, with the
+  Mac quiet, had none.
+- **A core that never sleeps still gets about 230 clock interrupts a second** at `kern.hz=100`. That alone passes our limit of 200.
+
+**Our own mistakes**
+
+- The pass rule counted "finished early" as a hole. Only time lost counts now.
+- "Ran dry" stayed at 0 while there were holes, so it was removed. Time lost shows them.
+
+**Not tried:** a real DAC, a real Pi, a high speed DAC, feedback, any rate but 48 kHz.
+
+## 2026-12-23: which BSD, from their source code
+
+**NetBSD and OpenBSD: dropped.** Both refuse to let a program send sound straight to a USB device (`ugen.c`). Details and links are in
+[research.md](../research.md).
