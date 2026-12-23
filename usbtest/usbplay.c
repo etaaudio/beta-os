@@ -83,6 +83,12 @@ int dac_ioctl(int fd, unsigned long req, ...)
         const struct usbdevfs_setinterface *s = arg;
         struct usb_alt_interface a;
         if (!place(s->interface, s->altsetting, &a.uai_interface_index, &a.uai_alt_index)) { errno = EINVAL; return -1; }
+        if (!ioctl(fd, USB_SET_ALTINTERFACE, &a)) return 0;
+        /* FreeBSD notes the setting before it asks the device, and won't ask again for one it has noted: by way of another one, then. */
+        printf("the DAC refused setting %u once (%s): asked again\n", s->altsetting, strerror(errno));
+        struct usb_alt_interface other = { a.uai_interface_index, a.uai_alt_index ? 0 : 1 };
+        ioctl(fd, USB_SET_ALTINTERFACE, &other);
+        usleep(100000);
         return ioctl(fd, USB_SET_ALTINTERFACE, &a);
     }
     errno = ENOTTY;
@@ -220,8 +226,8 @@ int main(int argc, char **argv)
         if (!dac_set(&d, ctl, (uint8_t)bytes, rate)) die(d.why);
         if (dac_rate(&d, ctl) != rate) die("its clock says another rate");
     } else {
-        struct usbdevfs_setinterface s = { 1, 1 };
-        if (dac_ioctl(ctl, USBDEVFS_SETINTERFACE, &s)) die("the emulator's device won't start");
+        struct usbdevfs_setinterface off = { 1, 0 }, on = { 1, 1 };
+        if (dac_ioctl(ctl, USBDEVFS_SETINTERFACE, &off) || dac_ioctl(ctl, USBDEVFS_SETINTERFACE, &on)) die("the emulator's device won't start");
     }
     rate = d.rate;
 

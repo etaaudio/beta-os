@@ -1,0 +1,65 @@
+BETA OS, test 1: can FreeBSD play to this DAC?
+15.1-RELEASE
+Intel(R) Xeon(R) 6975P-C
+kern.hz: 100
+ugen0.1: <XHCI root HUB (0x1b36)> at usbus0, cfg=0 md=HOST spd=SUPER (5.0Gbps) pwr=SAVE (0mA)
+ugen0.2: <QEMU USB Audio QEMU> at usbus0, cfg=0 md=HOST spd=FULL (12Mbps) pwr=ON (100mA)
+
+== -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+FAIL the emulator's device won't start (Input/output error)
+== -t -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, tone, 4 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 2499, time lost -0.1 ms, longest wait 4.42 ms
+interrupts a second: irq15: ata1 1, cpu0:timer 17, cpu1:timer 55, irq24: xhci0 1000, total 1073
+NOT CLEAN
+
+== -w -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 4 ms, never sleeping, 10 s
+pieces 2498, failed 2499, time lost -0.2 ms, longest wait 5.53 ms
+interrupts a second: irq15: ata1 1, cpu0:timer 122, cpu1:timer 123, irq24: xhci0 999, total 1245
+NOT CLEAN
+
+== -m 8 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 4 pieces of 8 ms, sleeping, 10 s
+pieces 1248, failed 1249, time lost -0.3 ms, longest wait 8.32 ms
+interrupts a second: irq15: ata1 1, cpu0:timer 2, cpu1:timer 15, irq24: xhci0 1000, total 1018
+NOT CLEAN
+
+== -m 16 -n 2 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 2 pieces of 16 ms, sleeping, 10 s
+pieces 623, failed 624, time lost -0.2 ms, longest wait 16.29 ms
+interrupts a second: irq15: ata1 1, cpu0:timer 8, cpu1:timer 14, irq24: xhci0 1000, total 1022
+NOT CLEAN
+
+== -m 1 -n 16 -s 10
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 16 pieces of 1 ms, sleeping, 10 s
+pieces 9997, failed 9998, time lost -0.0 ms, longest wait 1.61 ms
+interrupts a second: irq15: ata1 1, cpu0:timer 14, cpu1:timer 20, irq24: xhci0 1000, total 1035
+NOT CLEAN
+
+xhci0: <XHCI (generic) USB 3.0 controller> mem 0xfeb90000-0xfeb93fff irq 11 at device 4.0 on pci0
+xhci0: 32 bytes context size, 64-bit DMA
+xhci0: xECP capabilities <PROTO,PROTO>
+usbus0 on xhci0
+usbus0: 5.0Gbps Super Speed USB v3.0
+ugen0.1: <(0x1b36) XHCI root HUB> at usbus0
+uhub0 on usbus0
+uhub0: <(0x1b36) XHCI root HUB, class 9/0, rev 3.00/1.00, addr 1> on usbus0
+ugen0.2: <QEMU QEMU USB Audio> at usbus0
+uaudio0 on uhub0
+uaudio0: <QEMU QEMU USB Audio, class 0/0, rev 1.00/0.00, addr 1> on usbus0
+uaudio0: Play[0]: 48000 Hz, 2 ch, 16-bit S-LE PCM format, 2x4ms buffer. (selected)
+uaudio0: No recording.
+uaudio0: No MIDI sequencer.
+pcm0 on uaudio0
+uaudio0: No HID volume keys found.
+uaudio0: at uhub0, port 5, addr 1 (disconnected)
+pcm0: detached
+uaudio0: detached
+THE END
