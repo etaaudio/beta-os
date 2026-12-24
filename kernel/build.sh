@@ -38,7 +38,7 @@ makefs -t ffs -B little root.img root
 ls -l root.img $(find root -type f)
 # FreeBSD includes this only with KTRACE, but needs it always
 sed -i 's|^#include <sys/ktr.h>|&\n#include <sys/uio.h>|' src/sys/kern/subr_syscall.c; grep -q '^#include <sys/uio.h>' src/sys/kern/subr_syscall.c
-for p in kernel/*.patch; do patch -d src -p1 <"$p"; done
+for f in kernel/*.patch; do patch -d src -p1 <"$f"; done
 # WRAP: the clock's counter starts over every 0.13 s, not every 69. WRAPBAD: and nobody winds the clock during its check, which then has to fail.
 case $name in WRAP*) sed -i 's/\.tc_counter_mask   = ~0u,/.tc_counter_mask = 0x7fffff,/' src/sys/arm/arm/generic_timer.c; grep -q 0x7fffff src/sys/arm/arm/generic_timer.c; esac
 case $name in WRAPBAD) sed -i 's/if (count >= tc_tick) {/if (count >= tc_tick \&\& !lazy) {/; s/^static void tc_windup(struct bintime \*new_boottimebin);/&\nstatic int lazy;\nSYSCTL_INT(_kern_timecounter, OID_AUTO, lazy, CTLFLAG_RW, \&lazy, 0, "Break the clock");/' src/sys/kern/kern_tc.c
