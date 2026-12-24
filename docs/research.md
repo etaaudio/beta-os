@@ -76,3 +76,15 @@ feedback, so this shows only that the way in works. The program is `usbtest/usbp
 - Whether any USB DAC plays from a Pi 4 under FreeBSD.
 - Whether FreeBSD's own Pi page lists problems: it couldn't be read.
 - The real interrupts, memory, start-up time, heat and smallest clean buffer.
+
+## What others did to have fewer interrupts on a BSD (2026-12-23)
+
+Read, not tried. We found nobody who stopped the tick on a **busy** FreeBSD core, and no report of a BSD music player that counts interrupts.
+
+| Who | What they did | For us |
+|---|---|---|
+| FreeBSD 9, [event timers](https://man.freebsd.org/cgi/man.cgi?query=eventtimers&sektion=4) | A resting core skips the ticks it doesn't need | Already on. Doesn't help a core that never rests |
+| [A FreeBSD developer list post, 2011](https://lists.freebsd.org/pipermail/freebsd-hackers/2011-March/034618.html) | An early patch for that, `kern.hz=100`, polling removed: about 35-40 a second at rest, one core | Our kernel at 100 Hz already |
+| [Tickless try for FreeBSD 8, 2010](https://lists.freebsd.org/pipermail/freebsd-hackers/2010-March/031346.html) | Skipped ticks; the `ticks` counter, scheduler and profiler went wrong | The same places our change C has to get right |
+| [polling(4)](https://man.freebsd.org/polling/4), network cards | No interrupts: the card is looked at on the clock tick and when idle | The model for change E. `genet` isn't on its list. Advises 1000 Hz or more, which we don't want |
+| [RTEMS with rtems-libbsd](https://docs.rtems.org/docs/main/user/package/libbsd/index.html) | Keeps FreeBSD's drivers and network code, replaces its kernel with a small real-time one | A way around the tick. The Pi 4's network driver was [merged in January 2026](https://gitlab.rtems.org/rtems/pkg/rtems-libbsd/-/merge_requests/116). Its branch has no `xhci.c`, so the Pi 4's USB chip would be ours to port |
