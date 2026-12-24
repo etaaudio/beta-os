@@ -2,8 +2,9 @@
 #include <sys/ioctl.h>
 #define dac_ioctl ioctl   /* usb_dac.c speaks Linux already */
 
-static bool find(bool emulator)
+static bool find(bool emulator, bool tell)
 {
+    (void)tell;
     glob_t g;
     if (glob("/dev/bus/usb/*/*", 0, NULL, &g)) return false;
     for (size_t i = 0; i < g.gl_pathc && ctl < 0; i++) {
@@ -29,21 +30,20 @@ static void take(int iface)
     if (ioctl(ctl, USBDEVFS_DISCONNECT_CLAIM, &c)) die("can't take the DAC (not root?)");
 }
 
-static void start_up(void) {}
-static void open_ep(unsigned i, uint8_t no, unsigned packs, unsigned bytes) { (void)i; (void)no; (void)packs; (void)bytes; }
+static bool start_up(void) { return true; }
+static bool open_ep(unsigned i, uint8_t no, unsigned packs, unsigned bytes) { (void)i; (void)no; (void)packs; (void)bytes; return true; }
 
-static void submit(unsigned i)
+static bool submit(unsigned i)
 {
     x[i].u->usercontext = &x[i];
-    if (ioctl(ctl, USBDEVFS_SUBMITURB, x[i].u)) die("Linux won't take a transfer");
+    return !ioctl(ctl, USBDEVFS_SUBMITURB, x[i].u);
 }
 
-static int finished(void)   /* which piece came back, -1: none yet */
+static int finished(void)   /* which piece came back, -1: none yet, -2: the DAC is gone */
 {
     struct usbdevfs_urb *u;
     if (!ioctl(ctl, USBDEVFS_REAPURBNDELAY, &u)) return (int)((piece *)u->usercontext - x);
-    if (errno != EAGAIN) die("the DAC is gone");
-    return -1;
+    return errno == EAGAIN ? -1 : -2;
 }
 
 static void rest(void) { poll(&(struct pollfd){ ctl, POLLOUT, 0 }, 1, 200); }
