@@ -1,0 +1,24 @@
+name: Compilers
+
+# ETA's sound rules built with Clang and GCC at several levels, timed on a real ARM machine. Not a Pi: it shows which way is faster, not how fast the Pi is.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["compilers/**", ".github/workflows/compilers.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  time:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { machine: [1, 2] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: |
+          sudo apt-get update -qq; n=18; for v in 19 20 21; do apt-cache show clang-$v >/dev/null 2>&1 && n=$v; done
+          sudo apt-get install -y -qq --no-install-recommends clang-18 lld-18 llvm-18 clang-$n lld-$n llvm-$n gcc-14 >/dev/null
+      - run: bash compilers/run.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
