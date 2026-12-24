@@ -13,6 +13,9 @@
 #include <glob.h>
 #include <ifaddrs.h>
 #include <net/if.h>
+#include <netinet/in.h>
+#include <netinet6/in6_var.h>
+#include <netinet6/nd6.h>
 #include <signal.h>
 
 enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went, and we may ask twice */, USB_GONE_S = 9, COUNT_S = 10 };
@@ -53,7 +56,12 @@ static bool network_up(void)
     int s = socket(AF_INET6, SOCK_DGRAM, 0);
     if (!*port || s < 0) return false;
     snprintf(r.ifr_name, sizeof r.ifr_name, "%s", port);
-    bool ok = !ioctl(s, SIOCGIFFLAGS, &r);
+    /* FreeBSD leaves IPv6 off on a new port. Before it goes up, so that it gets its address then */
+    struct in6_ndireq six = { 0 };
+    snprintf(six.ifname, sizeof six.ifname, "%s", port);
+    bool ok = !ioctl(s, SIOCGIFINFO_IN6, &six);
+    six.ndi.flags = (six.ndi.flags & ~(unsigned)ND6_IFF_IFDISABLED) | ND6_IFF_AUTO_LINKLOCAL;
+    ok = ok && !ioctl(s, SIOCSIFINFO_IN6, &six) && !ioctl(s, SIOCGIFFLAGS, &r);
     r.ifr_flags |= IFF_UP;
     ok = ok && !ioctl(s, SIOCSIFFLAGS, &r);
     close(s);
