@@ -1,0 +1,29 @@
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 0, system a, the usual one, started in 2.0 s; the mark for the next start: off
+next: a good system, not kept, in place b
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 1, system b, on trial: good, started in 2.0 s; the mark for the next start: off
+ok     the trial runs
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 1, system a, the usual one, started in 1.9 s; the mark for the next start: off
+ok     after a good system, not kept: the right system is back
+next: a system that panics, in place b
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 2, system b, on trial: panic, started in 2.0 s; the mark for the next start: off
+ok     the trial runs
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 2, system a, the usual one, started in 2.0 s; the mark for the next start: off
+ok     after a system that panics: the right system is back
+next: a good system, kept, in place b
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 3, system b, on trial: keep, started in 1.9 s; the mark for the next start: off
+ok     the trial runs
+ok     made the usual one
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 3, system b, the usual one, started in 2.0 s; the mark for the next start: off
+ok     after a good system, kept: the right system is back
+next: a system that hangs, in place a
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 4, system a, on trial: hang, started in 1.9 s; the mark for the next start: off
+ok     the trial runs
+HANGS NOW. Take the power off and on.
