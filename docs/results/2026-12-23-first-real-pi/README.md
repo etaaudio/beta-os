@@ -56,3 +56,21 @@ in µs, buffer, level, ppm, interrupts, memory, stream, then the receiver's gaps
 - Interrupts a second: 161 to 173, 164 on average.
 - Buffer level 20.1 ms on average, 15.4 to 40.9. Eleven single readings were over 26 ms. Not explained; no sound was lost by them.
 - **Memory went from 88.0 to 96.3 MB,** 7.8 of it when the music was started again. If every start takes that much, it will run out one day. To be tested.
+
+## Unplugging the DAC on the real Pi, our small kernel: the music came back both times, without a restart
+
+Same evening, same settings, seen from ETA on the Mac:
+
+| | Short | Long |
+|---|---|---|
+| DAC lost, stream ended | 22:28:05 | 22:28:20 |
+| Music again | 22:28:15 | 22:29:05 |
+| Interrupts a second meanwhile | not seen | 40 to 50 |
+| Gaps, late, dry afterwards | 0 | 0 |
+
+The times hold the time the plug was out, which was not clocked. The owner: "it didn't reboot like lyte". Lyte OS's newer repairs have not been on a Pi yet.
+
+Memory: 96.3 MB before, 98.1 MB after two new streams. So a start does not take 8 MB each time, but it still grows.
+
+**One gap** with 15 late packets at 22:27:04, in the stream before that, while the listener paused and played ten times. Those pauses did not reach the Pi:
+the player went on with silence. Whether Mac, cable or Pi was late isn't known.
