@@ -4,7 +4,7 @@ name: Try once
 on:
   workflow_dispatch:
   push:
-    paths: [kernel/once.h, kernel/try.c, kernel/try-test.sh, kernel/make-two-places.sh, .github/workflows/try.yml]
+    paths: [kernel/once.h, kernel/place.h, kernel/try.c, kernel/try-test.sh, kernel/make-two-places.sh, .github/workflows/try.yml]
 
 permissions:
   contents: read

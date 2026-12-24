@@ -15,7 +15,7 @@ echo "5b7a46a0abfbe23a1d4454b5600e2efcfce16b705bc7e9c851c37470c035ef98  base.txz
 tar -xJf base.txz -C base ./usr/include ./usr/lib ./lib
 # the quickest of 12 ways: docs/results/2026-12-24-compilers
 cc="clang-18 --target=aarch64-unknown-freebsd15.1 --sysroot=$top/base -fuse-ld=lld-18 -O2 -mcpu=cortex-a72+nocrypto -flto -Wall -Wextra -static -Iusbtest"
-$cc kernel/$first.c -o root/sbin/init
+$cc kernel/$first.c -lmd -o root/sbin/init
 $cc -Dioctl=dac_ioctl -c eta-usb/usb_dac.c -o usb_dac.o
 $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
 case $name in MUSIC*)
