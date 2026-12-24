@@ -58,10 +58,12 @@ static double told(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t)
 /* On the core without a clock: does time still run right, and does a nap last as long as asked? */
 static void check_clock(void)
 {
+    set("kern.timecounter.lazy", 1);   /* only in the kernel with the clock broken on purpose */
     double r = raw(), t = told(), worst = 0;
     while (raw() - r < 60) { double off = (told() - t) - (raw() - r); if (off < 0) off = -off; if (off > worst) worst = off; }
     printf("clock against the processor's counter, 60 s busy: at most %.3f ms apart\n", worst * 1e3);
     bool bad = worst > .02;   /* the emulator may pause between the two readings */
+    if (bad) { printf("CLOCK WRONG\n"); return; }   /* a nap might never end */
     static const double naps[] = { .02, .2, .5, 2 };
     for (int k = 0; k < 12; k++) {
         double nap = naps[k % 4], busy = raw();
