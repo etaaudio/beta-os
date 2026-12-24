@@ -1,8 +1,8 @@
 /* Can this system play straight to a USB DAC, and what does it cost? FreeBSD, and Linux to compare. Finds a USB Audio 2 DAC, plays silence or a
  * soft tone at the DAC's own pace, and says how it went. As root.   SPDX-License-Identifier: MIT
  *
- *   usbplay [-r rate] [-b bytes a sample] [-m ms a piece] [-n pieces] [-s seconds] [-t] [-w] [-e] [-p ms]
- *     -t: a soft 440 Hz tone, else silence   -w: never sleep   -e: the emulator's sound device, which gives no feedback   -p: do nothing for so long, once a second */
+ *   usbplay [-r rate] [-b bytes a sample] [-m ms a piece] [-n pieces] [-s seconds] [-t] [-f Hz] [-w] [-e] [-p ms]
+ *     -t: a soft tone, else silence   -f: its pitch, else 440   -w: never sleep   -e: the emulator's sound device, which gives no feedback   -p: do nothing for so long, once a second */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -211,12 +211,14 @@ static void finish(unsigned n)
 }
 #endif
 
+static unsigned pitch = 440;
+
 static void sound(piece *p, bool tone, uint64_t at)
 {
     unsigned b = d.a->subslot;
     for (uint32_t i = 0; i < p->frames; i++) {
         double t = (double)(at + i), up = t < d.rate ? t / d.rate : 1;   /* -36 dB, and a second to get there */
-        int32_t v = tone ? (int32_t)(sin(2 * M_PI * 440 * t / d.rate) * up * 0.016 * 2147483647) : 0;
+        int32_t v = tone ? (int32_t)(sin(2 * M_PI * pitch * t / d.rate) * up * 0.016 * 2147483647) : 0;
         for (unsigned c = 0; c < 2; c++) for (unsigned k = 0; k < b; k++) p->buf[(i * 2 + c) * b + k] = (uint8_t)((uint32_t)v >> (8 * (4 - b + k)));
     }
 }
@@ -238,7 +240,7 @@ int main(int argc, char **argv)
 {
     unsigned rate = 44100, bytes = 0, ms = 4, n = 4, seconds = 10, away = 0;
     bool tone = false, awake = false, emulator = false;
-    for (int o; (o = getopt(argc, argv, "r:b:m:n:s:p:twe")) != -1;)
+    for (int o; (o = getopt(argc, argv, "r:b:m:n:s:p:f:twe")) != -1;)
         switch (o) {
         case 'r': rate = (unsigned)atoi(optarg); break;
         case 'b': bytes = (unsigned)atoi(optarg); break;
@@ -246,6 +248,7 @@ int main(int argc, char **argv)
         case 'n': n = (unsigned)atoi(optarg); break;
         case 's': seconds = (unsigned)atoi(optarg); break;
         case 'p': away = (unsigned)atoi(optarg); break;
+        case 'f': pitch = (unsigned)atoi(optarg); break;
         case 't': tone = true; break;
         case 'w': awake = true; break;
         case 'e': emulator = true; break;
