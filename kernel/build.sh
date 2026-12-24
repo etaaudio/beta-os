@@ -1,10 +1,10 @@
 #!/bin/sh
-# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
+# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK|TRY: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
 set -eu
 cd "$(dirname "$0")/.."
 top=$PWD name=$1 conf=$1 first=init
 case $name in CARD*) first=card;; MUSIC*) first=music; esac
-case $name in WRAP*) conf=BETA; esac
+case $name in WRAP*) conf=BETA;; TRY) conf=MUSIC first=try; esac
 sudo apt-get update -qq
 sudo apt-get install -y -qq --no-install-recommends bmake libarchive-dev clang-18 lld-18 llvm-18 makefs mtools dosfstools qemu-system-arm ipxe-qemu xz-utils >/dev/null
 sha=3eb35a58c777061124012cd868fda7e47771c022   # releng/15.1, 15.1-p8
@@ -42,6 +42,7 @@ m -k buildkernel >"$top/build.txt" 2>&1 || { grep -nE 'error|undefined|not found
 cd "$top"
 case $name in MUSIC*) cat $(find obj -path "*/$name/Makefile") | grep '^COPTFLAGS=.*cortex-a72'; esac   # it was really built for it
 k=$(find obj -name kernel.bin | head -1); cp "$k" kernel.bin; cp "${k%.bin}" kernel.elf
+[ $name != TRY ] || exit 0   # its card: make-two-places.sh, try-test.sh
 sd_card() { truncate -s 64M sd.img; echo "2048,,c" | sfdisk -q sd.img; mkfs.vfat -F 16 --offset 2048 sd.img $((63 * 1024)) >/dev/null; }
 # does it start on an emulated Pi 4? That one has no USB and no network. Only to look at.
 pi4() {
