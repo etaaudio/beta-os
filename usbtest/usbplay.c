@@ -58,108 +58,8 @@ typedef struct { unsigned long *n; char *names; size_t count, bytes; } counts;  
 #ifdef __linux__
 #include "on_linux.h"
 #else
-#include <sys/ioctl.h>
+#include "on_freebsd.h"
 #include <sys/sysctl.h>
-#include <dev/usb/usb.h>
-#include <dev/usb/usb_endian.h>
-#include <dev/usb/usb_ioctl.h>
-#include <dev/usb/usbdi.h>
-static int io = -1;   /* the DAC again: requests go through one opening, transfers through another, as in FreeBSD's own library */
-static struct usb_fs_endpoint ep[ALL];
-
-/* FreeBSD counts interfaces and their settings in the order they are described; the DAC numbers them. */
-static bool place(unsigned iface, unsigned alt, uint8_t *i_at, uint8_t *a_at)
-{
-    int seen = -1, last = -1, a = 0;
-    for (size_t i = 0; i + 9 <= ndesc && desc[i] >= 2; i += desc[i]) {
-        if (desc[i + 1] != 4 || desc[i] < 9) continue;
-        if (desc[i + 2] != last) { seen++; a = 0; last = desc[i + 2]; } else a++;
-        if (desc[i + 2] == iface && desc[i + 3] == alt) { *i_at = (uint8_t)seen; *a_at = (uint8_t)a; return true; }
-    }
-    return false;
-}
-
-/* usb_dac.c's ioctl. */
-int dac_ioctl(int fd, unsigned long req, ...)
-{
-    va_list ap;
-    va_start(ap, req);
-    void *arg = va_arg(ap, void *);
-    va_end(ap);
-    if (req == USBDEVFS_CONTROL) {
-        const struct usbdevfs_ctrltransfer *c = arg;
-        struct usb_ctl_request r = { .ucr_data = c->data, .ucr_flags = USB_SHORT_XFER_OK };
-        r.ucr_request.bmRequestType = c->bRequestType;
-        r.ucr_request.bRequest = c->bRequest;
-        USETW(r.ucr_request.wValue, c->wValue);
-        USETW(r.ucr_request.wIndex, c->wIndex);
-        USETW(r.ucr_request.wLength, c->wLength);
-        return ioctl(fd, USB_DO_REQUEST, &r) ? -1 : r.ucr_actlen;
-    }
-    if (req == USBDEVFS_SETINTERFACE) {
-        const struct usbdevfs_setinterface *s = arg;
-        struct usb_alt_interface a;
-        if (!place(s->interface, s->altsetting, &a.uai_interface_index, &a.uai_alt_index)) { errno = EINVAL; return -1; }
-        if (!ioctl(fd, USB_SET_ALTINTERFACE, &a)) return 0;
-        /* FreeBSD notes the setting before it asks the device, and won't ask again for one it has noted: by way of another one, then. */
-        printf("the DAC refused setting %u once (%s): asked again\n", s->altsetting, strerror(errno));
-        struct usb_alt_interface other = { a.uai_interface_index, a.uai_alt_index ? 0 : 1 };
-        ioctl(fd, USB_SET_ALTINTERFACE, &other);
-        usleep(100000);
-        return ioctl(fd, USB_SET_ALTINTERFACE, &a);
-    }
-    errno = ENOTTY;
-    return -1;
-}
-
-static bool find(bool emulator)
-{
-    glob_t g;
-    bool ok = false;
-    if (glob("/dev/ugen*.*", 0, NULL, &g)) return false;
-    for (size_t i = 0; i < g.gl_pathc && !ok; i++) {
-        struct usb_device_info info;
-        int fd = open(g.gl_pathv[i], O_RDWR | O_CLOEXEC);
-        if (fd < 0) continue;
-        struct usb_gen_descriptor c = { .ugd_data = desc, .ugd_maxlen = sizeof desc };
-        memset(desc, 0, sizeof desc);
-        if (!ioctl(fd, USB_GET_DEVICEINFO, &info) && info.udi_class != UDCLASS_HUB && !ioctl(fd, USB_GET_FULL_DESC, &c)) {
-            size_t whole = desc[2] | (size_t)desc[3] << 8;
-            ndesc = whole < sizeof desc ? whole : sizeof desc;
-            snprintf(name, sizeof name, "%s %s", info.udi_vendor, info.udi_product);
-            ok = emulator ? strstr(name, "QEMU") && emulated() : info.udi_speed == USB_SPEED_HIGH && dac_parse(&d, desc, ndesc);
-            printf("%s: %s, speed %d: %s\n", g.gl_pathv[i], name, info.udi_speed, ok ? "this one" : emulator ? "not it" : info.udi_speed != USB_SPEED_HIGH ? "not high speed" : d.why);
-        }
-        if (ok) {
-            ctl = fd;
-            io = open(g.gl_pathv[i], O_RDWR | O_CLOEXEC);
-        } else close(fd);
-    }
-    globfree(&g);
-    return ok && io >= 0;
-}
-
-static void open_ep(unsigned i, uint8_t no, unsigned packs, unsigned bytes)
-{
-    struct usb_fs_open o = { .max_bufsize = packs * bytes, .max_frames = packs, .ep_index = (uint8_t)i, .ep_no = no };
-    if (ioctl(io, USB_FS_OPEN, &o)) die("FreeBSD won't open the DAC's endpoint");
-    if (o.max_frames < packs || o.max_bufsize < packs * bytes) { printf("FAIL FreeBSD allows only %u packets, %u bytes\n", o.max_frames, o.max_bufsize); exit(1); }
-}
-
-static void submit(unsigned i)
-{
-    piece *p = &x[i];
-    unsigned off = 0;
-    for (int k = 0; k < p->u->number_of_packets; k++) {
-        p->len[k] = p->u->iso_frame_desc[k].length;
-        p->at[k] = p->buf + off;
-        off += p->len[k];
-    }
-    ep[i] = (struct usb_fs_endpoint){ .ppBuffer = p->at, .pLength = p->len, .nFrames = (uint32_t)p->u->number_of_packets, .flags = USB_FS_FLAG_MULTI_SHORT_OK };
-    struct usb_fs_start s = { .ep_index = (uint8_t)i };
-    if (ioctl(io, USB_FS_START, &s)) die("FreeBSD won't take a transfer");
-}
-
 static counts interrupts(void)
 {
     counts c = { 0 };
@@ -180,35 +80,6 @@ static void take(int iface)   /* from FreeBSD's own sound driver, if it has it *
     if (ioctl(ctl, USB_IFACE_DRIVER_DETACH, &k)) die("can't take the DAC from FreeBSD's sound driver (not root?)");
 }
 
-static void start_up(void)
-{
-    struct usb_fs_init init = { .pEndpoints = ep, .ep_index_max = ALL };
-    if (ioctl(io, USB_FS_INIT, &init)) die("FreeBSD won't start transfers");
-}
-
-static int finished(void)   /* which piece came back, -1: none yet */
-{
-    struct usb_fs_complete c;
-    if (ioctl(io, USB_FS_COMPLETE, &c)) {
-        if (errno != EBUSY) die("the DAC is gone");
-        return -1;
-    }
-    struct usbdevfs_urb *u = x[c.ep_index].u;
-    for (int k = 0; c.ep_index >= MAX_OUT && k < u->number_of_packets; k++) {
-        u->iso_frame_desc[k].actual_length = x[c.ep_index].len[k];
-        u->iso_frame_desc[k].status = ep[c.ep_index].status != 0;
-    }
-    return c.ep_index;
-}
-
-static void rest(void) { poll(&(struct pollfd){ io, POLLIN | POLLOUT | POLLRDNORM | POLLWRNORM, 0 }, 1, 200); }
-static bool failed(unsigned i) { return ep[i].status; }
-
-static void finish(unsigned n)
-{
-    for (unsigned i = 0; i < ALL; i++) if (i < n || (i >= MAX_OUT && d.a->ep_fb)) ioctl(io, USB_FS_STOP, &(struct usb_fs_stop){ .ep_index = (uint8_t)i });
-    ioctl(io, USB_FS_UNINIT, &(struct usb_fs_uninit){ 0 });
-}
 #endif
 
 static unsigned pitch = 440;
@@ -256,7 +127,7 @@ int main(int argc, char **argv)
         }
     if (ms < 1 || ms > MAX_PACKS / 8 || n < 2 || n > MAX_OUT || seconds < 1 || bytes > 4) { printf("FAIL: 1 to %d ms, 2 to %d pieces\n", MAX_PACKS / 8, MAX_OUT); return 2; }
     setvbuf(stdout, NULL, _IOLBF, 0);
-    if (!find(emulator)) { printf("FAIL no DAC found that this can drive\n"); return 1; }
+    if (!find(emulator, true)) { printf("FAIL no DAC found that this can drive\n"); return 1; }
 
     int ifs[2] = { d.ac_if, d.as_if };
     for (int i = 0; i < 2; i++) take(ifs[i]);
@@ -282,19 +153,20 @@ int main(int argc, char **argv)
         if (!x[i].u || !x[i].buf) die("no memory");
         x[i].u->buffer = x[i].buf;
     }
-    start_up();
-    for (unsigned i = 0; i < n; i++) open_ep(i, d.a->ep_out, ms * 8 >> d.a->out_shift, d.a->out_max);
-    for (unsigned i = MAX_OUT; i < ALL && d.a->ep_fb; i++) open_ep(i, d.a->ep_fb, FB_US / 125 >> d.a->fb_shift ? FB_US / 125 >> d.a->fb_shift : 1, d.a->fb_max < 4 ? d.a->fb_max : 4);
+    if (!start_up()) die("no transfers");
+    for (unsigned i = 0; i < n; i++) if (!open_ep(i, d.a->ep_out, ms * 8 >> d.a->out_shift, d.a->out_max)) die("the DAC's endpoint won't open");
+    for (unsigned i = MAX_OUT; i < ALL && d.a->ep_fb; i++) if (!open_ep(i, d.a->ep_fb, FB_US / 125 >> d.a->fb_shift ? FB_US / 125 >> d.a->fb_shift : 1, d.a->fb_max < 4 ? d.a->fb_max : 4)) die("the feedback endpoint won't open");
 
     uint64_t at = 0, done = 0, bad = 0, fbs = 0, odd = 0, sum = 0, first = 0, last = 0, longest = 0;
-    #define NEXT(i) do { x[i].frames = dac_packets(&d, x[i].u, ms * 1000); dac_keep(&d); sound(&x[i], tone, at); at += x[i].frames; submit(i); } while (0)
-    for (unsigned i = MAX_OUT; i < ALL && d.a->ep_fb; i++) { dac_ask_feedback(&d, x[i].u, FB_US); submit(i); }
+    #define NEXT(i) do { x[i].frames = dac_packets(&d, x[i].u, ms * 1000); dac_keep(&d); sound(&x[i], tone, at); at += x[i].frames; if (!submit(i)) die("a transfer was refused"); } while (0)
+    for (unsigned i = MAX_OUT; i < ALL && d.a->ep_fb; i++) { dac_ask_feedback(&d, x[i].u, FB_US); if (!submit(i)) die("a transfer was refused"); }
     for (unsigned i = 0; i < n; i++) NEXT(i);
     counts was = interrupts();
     uint64_t began = now_ns(), end = began + seconds * 1000000000ull;
     for (uint64_t leave = began + 1000000000; now_ns() < end;) {
         if (away && now_ns() > leave && leave + 500000000 < end) { while (now_ns() < leave + away * 1000000ull) { } leave += 1000000000; }
         int got = finished();
+        if (got == -2) die("the DAC is gone");
         if (got < 0) {
             if (now_ns() - (last ? last : began) > 1000000000) die("nothing came back for a second");
             if (!awake) rest();
@@ -309,7 +181,7 @@ int main(int argc, char **argv)
             if (f == DAC_FB_OK) { fbs++; sum += d.fb; }
             odd += f == DAC_FB_ODD;
             dac_ask_feedback(&d, u, FB_US);
-            submit(i);
+            if (!submit(i)) die("a transfer was refused");
             continue;
         }
         if (failed(i)) bad++;
