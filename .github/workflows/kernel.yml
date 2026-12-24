@@ -4,7 +4,7 @@ name: Kernel
 on:
   workflow_dispatch:
   push:
-    paths: ["kernel/**", ".github/workflows/kernel.yml"]
+    paths: ["kernel/**", "usbtest/usbplay.c", ".github/workflows/kernel.yml"]
 
 permissions:
   contents: read
