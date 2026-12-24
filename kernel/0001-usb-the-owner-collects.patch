@@ -121,7 +121,7 @@
  #define	XHCI_MAX_COMMANDS	(16 * 1)
  #define	XHCI_MAX_RSEG		1
 -#define	XHCI_MAX_TRANSFERS	4
-+#define	XHCI_MAX_TRANSFERS	8
++#define	XHCI_MAX_TRANSFERS	16
  #if USB_MAX_EP_STREAMS == 8
  #define	XHCI_MAX_STREAMS	8
  #define	XHCI_MAX_STREAMS_LOG	3
@@ -236,7 +236,7 @@
 +
 +/*
 + * For a thread that never sleeps: takes in what the hardware has finished, at
-+ * most once a millisecond, and runs the callbacks here instead of waking the
++ * most every 0.25 ms, and runs the callbacks here instead of waking the
 + * USB thread. All transfers must share the caller's transfer lock.
 + */
 +void
@@ -248,7 +248,7 @@
 +	sbintime_t now = sbinuptime();
 +	uint16_t n;
 +
-+	if (now - last_collected < SBT_1MS)
++	if (now - last_collected < 250 * SBT_1US)
 +		return;
 +	last_collected = now;
 +	cpu_quietclock();

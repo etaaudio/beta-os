@@ -12,9 +12,8 @@
 #include "usb.h"
 #include "../eta-usb/usb_dac.h"
 
-enum { MAX_OUT = 16, N_FB = 4, ALL = MAX_OUT + N_FB, MAX_PACKS = 64, SLOT = MAX_PACKS * 1024, FB_US = 8000, PIECE_US = 2000 };
+enum { MAX_OUT = 120, N_FB = 4, ALL = MAX_OUT + N_FB /* FreeBSD: 126 at most */, MAX_PACKS = 64, SLOT = 16 * 1024 /* 2 ms of the largest packets */, FB_US = 8000 };
 #define SILENT_NS 250000000ull
-#define PIECE_NS (PIECE_US * 1000ll)
 
 typedef struct {
     struct usbdevfs_urb *u;
@@ -32,7 +31,8 @@ static size_t ndesc;
 static char name[128], why[96], lost_why[64];
 static usb_stats n;
 static bool dead = true, transfers, ran, stuck;
-static unsigned head, queued;
+static unsigned running;   /* transfers in use: pieces, when it was started */
+static unsigned head, queued, block = 2000 /* us of sound in a transfer */, pieces = 16;
 static uint64_t began;   /* the oldest queued piece */
 
 uint64_t now_ns(void)
@@ -53,6 +53,20 @@ static bool emulated(void)
 #include "../usbtest/on_freebsd.h"
 
 const usb_stats *usb_count(void) { return &n; }
+
+unsigned usb_least(void)   /* the smallest block this DAC can have: one packet of its slowest setting */
+{
+    unsigned us = 125;
+    for (unsigned i = 0; i < 3; i++) if (d.set[i].alt && 125u << d.set[i].out_shift > us) us = 125u << d.set[i].out_shift;
+    return us;
+}
+
+void usb_block(unsigned us)
+{
+    block = us;
+    pieces = us >= 2000 ? 16 : 16000 / us;   /* about as long a queue whatever the size: 15 to 32 ms */
+    if (pieces > MAX_OUT) pieces = MAX_OUT;
+}
 const char *usb_name(void) { return name; }
 const char *usb_why(void) { return why; }
 
@@ -63,7 +77,7 @@ unsigned usb_formats(usb_format *f, unsigned max)
     return k;
 }
 
-static void stop(void) { if (transfers) finish(MAX_OUT); transfers = false; queued = head = 0; }
+static void stop(void) { if (transfers) finish(running); transfers = false; queued = head = 0; }
 
 static void let_go(void)
 {
@@ -117,7 +131,8 @@ bool usb_start(uint8_t bytes, uint32_t rate)
         d.phase = 0;
     } else if (!dac_stop(&d, ctl) || !dac_set(&d, ctl, bytes, rate)) return lost(d.why);
     if (!(transfers = start_up())) return lost("no transfers");
-    for (unsigned i = 0; i < MAX_OUT; i++) if (!open_ep(i, d.a->ep_out, PIECE_US / 125 >> d.a->out_shift, d.a->out_max)) return lost("no room for sound");
+    running = pieces;
+    for (unsigned i = 0; i < running; i++) if (!open_ep(i, d.a->ep_out, block / 125 >> d.a->out_shift, d.a->out_max)) return lost("no room for sound");
     unsigned fb = FB_US / 125 >> d.a->fb_shift;
     for (unsigned i = MAX_OUT; i < ALL && d.a->ep_fb; i++)
         if (!open_ep(i, d.a->ep_fb, fb ? fb : 1, d.a->fb_max < 4 ? d.a->fb_max : 4) || !send_fb(i)) return lost("no feedback");
@@ -128,21 +143,21 @@ bool usb_start(uint8_t bytes, uint32_t rate)
 
 int64_t usb_left_ns(void)
 {
-    int64_t left = queued ? (int64_t)(began + queued * PIECE_NS) - (int64_t)now_ns() : 0;
+    int64_t left = queued ? (int64_t)(began + queued * (uint64_t)block * 1000) - (int64_t)now_ns() : 0;
     return left > 0 ? left : 0;
 }
 
 uint8_t *usb_piece(uint32_t *frames)
 {
-    if (dead || queued == MAX_OUT) return NULL;
-    piece *p = &x[(head + queued) % MAX_OUT];
-    *frames = p->frames = dac_packets(&d, p->u, PIECE_US);
+    if (dead || queued == running) return NULL;
+    piece *p = &x[(head + queued) % running];
+    *frames = p->frames = dac_packets(&d, p->u, block);
     return memset(p->buf, 0, (size_t)p->frames * d.a->subslot * 2);
 }
 
 bool usb_send(void)
 {
-    if (!submit((head + queued) % MAX_OUT)) return dead = true, false;
+    if (!submit((head + queued) % running)) return dead = true, false;
     dac_keep(&d);
     if (!queued) { began = now_ns(); n.dry += ran; }
     ran = true;
@@ -161,7 +176,7 @@ bool usb_collect(void)
         }
         n.bad += failed((unsigned)i);
         n.frames += x[i].frames;
-        head = (head + 1) % MAX_OUT;   /* a DAC plays them in order */
+        head = (head + 1) % running;   /* a DAC plays them in order */
         queued--;
         began = now_ns();              /* we look all the time: the next one has just begun */
         lost_why[0] = 0;

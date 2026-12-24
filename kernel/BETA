@@ -17,6 +17,7 @@ options 	FDT
 options 	FFS
 options 	MD_ROOT
 options 	MD_ROOT_READONLY
+options 	ROOTDEVNAME=\"ufs:/dev/md0\"	# once, in the emulator, FreeBSD asked for it instead of taking it
 device		md
 nooptions 	GEOM_PART_BSD
 nooptions 	GEOM_PART_MBR
