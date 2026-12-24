@@ -290,7 +290,7 @@ int main(int argc, char **argv)
     counts was = interrupts();
     uint64_t began = now_ns(), end = began + seconds * 1000000000ull;
     for (uint64_t leave = began + 1000000000; now_ns() < end;) {
-        if (away && now_ns() > leave) { while (now_ns() < leave + away * 1000000ull) ; leave += 1000000000; }
+        if (away && now_ns() > leave) { while (now_ns() < leave + away * 1000000ull) { } leave += 1000000000; }
         int got = finished();
         if (got < 0) {
             if (now_ns() - (last ? last : began) > 1000000000) die("nothing came back for a second");
