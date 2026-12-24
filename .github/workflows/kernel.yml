@@ -4,7 +4,7 @@ name: Kernel
 on:
   workflow_dispatch:
   push:
-    paths: ["kernel/**", "usbtest/usbplay.c", ".github/workflows/kernel.yml"]
+    paths: ["kernel/**", "rx/**", "lyte-os", "eta-usb", "usbtest/*.c", "usbtest/*.h", ".github/workflows/kernel.yml"]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     name: ${{ matrix.conf }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { conf: [BETA, CHECK, WRAP, WRAPBAD] } }
+    strategy: { fail-fast: false, matrix: { conf: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"BETA\",\"CHECK\",\"WRAP\",\"WRAPBAD\",\"CARD\",\"CARDCHECK\",\"MUSIC\",\"MUSICCHECK\"]' || '[\"MUSIC\",\"MUSICCHECK\"]') }}" } }
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
@@ -22,5 +22,32 @@ jobs:
       - if: always()
         run: '[ ! -f results.txt ] || { echo "~~~"; cat results.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY"'
       - if: always()
+        run: "! ls ./*.wav >/dev/null 2>&1 || xz -T0 -1 ./*.wav || [ $? = 2 ]"
+      - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.conf }}", path: "kernel.bin\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
+        with: { name: "${{ matrix.conf }}", path: "kernel.bin\nkernel.elf\nroot/receiver\nroot/sbin/init\n*.wav.xz\n*.log\npi4.txt\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
+  cores:   # the same kernel, its cores used in different ways
+    name: Cores, ${{ matrix.what }}
+    needs: kernel
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: "ODE layout", smp: 4, set: "" }
+          - { what: "ODE layout, again", smp: 4, set: "" }
+          - { what: "sound on core 1", smp: 4, set: "layout=beta" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mtools dosfstools qemu-system-arm ipxe-qemu >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { name: MUSIC }
+      - env: { CORES: "${{ matrix.what }}", SMP: "${{ matrix.smp }}", SET: "${{ matrix.set }}" }
+        run: |
+          truncate -s 64M sd.img; echo "2048,,c" | sfdisk -q sd.img; mkfs.vfat -F 16 --offset 2048 sd.img $((63 * 1024)) >/dev/null
+          printf 'log=1\n%b\n' "$SET" >BETA.TXT; mcopy -i sd.img@@1M BETA.TXT ::
+          sudo env CORES="$CORES" SMP="$SMP" bash kernel/music-test.sh 2>&1 | tee results.txt
+          grep '^RESULT' results.txt >>"$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,231 @@
+--- a/sys/arm64/broadcom/genet/if_genet.c
++++ b/sys/arm64/broadcom/genet/if_genet.c
+@@ -186,6 +186,8 @@ struct gen_softc {
+ 	int			type;
+ 	int			if_flags;
+ 	int			link;
++	bool			rx_busy;	/* one takes packets in */
++	bool			masked;		/* no interrupts: collected */
+ 	bus_dma_tag_t		tx_buf_tag;
+ 	/*
+ 	 * The genet chip has multiple queues for transmit and receive.
+@@ -226,6 +228,7 @@ static void gen_init_txrings(struct gen_softc *sc);
+ static void gen_init_rxrings(struct gen_softc *sc);
+ static void gen_intr(void *softc);
+ static int gen_rxintr(struct gen_softc *sc, struct rx_queue *q);
++static void gen_collect(void *softc, bool on);
+ static void gen_txintr(struct gen_softc *sc, struct tx_queue *q);
+ static void gen_intr2(void *softc);
+ static int gen_newbuf_rx(struct gen_softc *sc, struct rx_queue *q, int index);
+@@ -360,6 +363,8 @@ gen_attach(device_t dev)
+ 		ether_gen_addr(sc->ifp, &eaddr);
+ 	/* Attach ethernet interface */
+ 	ether_ifattach(sc->ifp, eaddr.octet);
++	ether_collect_arg = sc;
++	ether_collect = gen_collect;
+ 
+ fail:
+ 	if (error)
+@@ -716,6 +721,7 @@ static void
+ gen_enable_intr(struct gen_softc *sc)
+ {
+ 
++	sc->masked = false;
+ 	WR4(sc, GENET_INTRL2_CPU_CLEAR_MASK,
+ 	    GENET_IRQ_TXDMA_DONE | GENET_IRQ_RXDMA_DONE);
+ }
+@@ -1390,6 +1396,11 @@ gen_rxintr(struct gen_softc *sc, struct rx_queue *q)
+ 	int error, index, len, cnt, npkt, n;
+ 	uint32_t status, prod_idx, total;
+ 
++	/* the lock is let go below: a second one would lose its place */
++	if (sc->rx_busy)
++		return (0);
++	sc->rx_busy = true;
++
+ 	ifp = sc->ifp;
+ 	mh = mt = NULL;
+ 	cnt = 0;
+@@ -1493,6 +1504,7 @@ next:
+ 		GEN_LOCK(sc);
+ 	}
+ 
++	sc->rx_busy = false;
+ 	return (npkt);
+ }
+ 
+@@ -1539,6 +1551,38 @@ gen_txintr(struct gen_softc *sc, struct tx_queue *q)
+ 	q->cons_idx = cons_idx;
+ }
+ 
++/*
++ * What the interrupt does, without it. The chip still notes what it would have
++ * reported, so nothing is lost when interrupts come back.
++ */
++static void
++gen_collect(void *arg, bool on)
++{
++	struct gen_softc *sc = arg;
++
++	GEN_LOCK(sc);
++	if ((if_getdrvflags(sc->ifp) & IFF_DRV_RUNNING) == 0)
++		goto out;
++	if (!on) {
++		if (sc->masked)
++			gen_enable_intr(sc);
++		goto out;
++	}
++	if (!sc->masked) {
++		WR4(sc, GENET_INTRL2_CPU_SET_MASK,
++		    GENET_IRQ_TXDMA_DONE | GENET_IRQ_RXDMA_DONE);
++		sc->masked = true;
++	}
++	if (sc->tx_queue[DEF_TXQUEUE].queued > 0) {
++		gen_txintr(sc, &sc->tx_queue[DEF_TXQUEUE]);
++		if (!if_sendq_empty(sc->ifp))
++			gen_start_locked(sc);
++	}
++	gen_rxintr(sc, &sc->rx_queue[DEF_RXQUEUE]);
++out:
++	GEN_UNLOCK(sc);
++}
++
+ static void
+ gen_intr2(void *arg)
+ {
+@@ -1679,6 +1723,8 @@ gen_tick(void *softc)
+ 	mii_tick(mii);
+ 	if (sc->link && !link)
+ 		gen_start_locked(sc);
++	if (sc->masked && !ether_collecting())
++		gen_enable_intr(sc);
+ 
+ 	callout_reset(&sc->stat_ch, hz, gen_tick, sc);
+ }
+--- a/sys/dev/virtio/network/if_vtnet.c
++++ b/sys/dev/virtio/network/if_vtnet.c
+@@ -188,6 +188,7 @@ static int	vtnet_watchdog(struct vtnet_txq *);
+ static void	vtnet_accum_stats(struct vtnet_softc *,
+ 		    struct vtnet_rxq_stats *, struct vtnet_txq_stats *);
+ static void	vtnet_tick(void *);
++static void	vtnet_collect(void *, bool);
+ 
+ static void	vtnet_start_taskqueues(struct vtnet_softc *);
+ static void	vtnet_free_taskqueues(struct vtnet_softc *);
+@@ -1196,6 +1197,8 @@ vtnet_setup_interface(struct vtnet_softc *sc)
+ 	}
+ 
+ 	ether_ifattach(ifp, sc->vtnet_hwaddr);
++	ether_collect_arg = sc;
++	ether_collect = vtnet_collect;
+ 
+ 	/* Tell the upper layer(s) we support long frames. */
+ 	if_setifheaderlen(ifp, sizeof(struct ether_vlan_header));
+@@ -2284,6 +2287,31 @@ again:
+ 		VTNET_RXQ_UNLOCK(rxq);
+ }
+ 
++/* As genet's, so that the shared part can be tried in an emulator. One queue. */
++static bool vtnet_masked;
++
++static void
++vtnet_collect(void *xsc, bool on)
++{
++	struct vtnet_softc *sc = xsc;
++	struct vtnet_rxq *rxq = &sc->vtnet_rxqs[0];
++
++	if (!on) {
++		if (vtnet_masked) {
++			vtnet_masked = false;
++			vtnet_rx_vq_process(rxq, VTNET_INTR_DISABLE_RETRIES);
++		}
++		return;
++	}
++	VTNET_RXQ_LOCK(rxq);
++	if (if_getdrvflags(sc->vtnet_ifp) & IFF_DRV_RUNNING) {
++		vtnet_masked = true;
++		vtnet_rxq_disable_intr(rxq);
++		(void) vtnet_rxq_eof(rxq);
++	}
++	VTNET_RXQ_UNLOCK(rxq);
++}
++
+ static void
+ vtnet_rx_vq_intr(void *xrxq)
+ {
+@@ -3090,6 +3118,12 @@ vtnet_tick(void *xsc)
+ 	for (i = 0; i < sc->vtnet_act_vq_pairs; i++)
+ 		timedout |= vtnet_watchdog(&sc->vtnet_txqs[i]);
+ 
++	if (vtnet_masked && !ether_collecting()) {
++		vtnet_masked = false;
++		taskqueue_enqueue(sc->vtnet_rxqs[0].vtnrx_tq,
++		    &sc->vtnet_rxqs[0].vtnrx_intrtask);
++	}
++
+ 	if (timedout != 0) {
+ 		if_setdrvflagbits(ifp, 0, IFF_DRV_RUNNING);
+ 		vtnet_init_locked(sc, 0);
+--- a/sys/net/ethernet.h
++++ b/sys/net/ethernet.h
+@@ -465,6 +465,10 @@ struct vnet;
+ extern	void ether_reassign(struct ifnet *, struct vnet *, char *);
+ #endif
+ extern	int  ether_ioctl(struct ifnet *, u_long, caddr_t);
++/* A port whose user collects its packets: true takes them in, false gives the interrupts back. */
++extern	void (*ether_collect)(void *, bool);
++extern	void *ether_collect_arg;
++bool	ether_collecting(void);
+ extern	int  ether_output(struct ifnet *, struct mbuf *,
+ 	    const struct sockaddr *, struct route *);
+ extern	int  ether_output_frame(struct ifnet *, struct mbuf *);
+--- a/sys/net/if_ethersubr.c
++++ b/sys/net/if_ethersubr.c
+@@ -1068,6 +1068,47 @@ SYSCTL_DECL(_net_link);
+ SYSCTL_NODE(_net_link, IFT_ETHER, ether, CTLFLAG_RW | CTLFLAG_MPSAFE, 0,
+     "Ethernet");
+ 
++/*
++ * For a thread that never sleeps: it takes the packets in itself, and the port
++ * sends no interrupts. Nobody has for 50 ms: the driver's own tick, once a
++ * second, gives them back.
++ * ponytail: one port; per interface if there are more.
++ */
++void (*ether_collect)(void *, bool);
++void *ether_collect_arg;
++static int owner_collects;
++static sbintime_t collected;
++SYSCTL_INT(_net_link_ether, OID_AUTO, owner_collects, CTLFLAG_RWTUN,
++    &owner_collects, 0, "Allow net.link.ether.collect");
++
++bool
++ether_collecting(void)
++{
++	return (owner_collects && sbinuptime() - collected < 50 * SBT_1MS);
++}
++
++static int
++sysctl_ether_collect(SYSCTL_HANDLER_ARGS)
++{
++	struct epoch_tracker et;
++	int error, on = 0;
++
++	error = sysctl_handle_int(oidp, &on, 0, req);
++	if (error != 0 || req->newptr == NULL)
++		return (error);
++	if (!owner_collects || ether_collect == NULL)
++		return (ENXIO);
++	collected = on ? sbinuptime() : -SBT_1S;
++	NET_EPOCH_ENTER(et);
++	ether_collect(ether_collect_arg, on != 0);
++	NET_EPOCH_EXIT(et);
++	return (0);
++}
++SYSCTL_PROC(_net_link_ether, OID_AUTO, collect,
++    CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_ANYBODY | CTLFLAG_MPSAFE | CTLFLAG_SKIP,
++    NULL, 0, sysctl_ether_collect, "I",
++    "1: take in the packets that wait in the port; 0: interrupts again");
++
+ #if 0
+ /*
+  * This is for reference.  We have a table-driven version

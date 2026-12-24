@@ -3,27 +3,70 @@
 Research: can a BSD kernel do what [Lyte OS](https://github.com/etaaudio/lyte-os) does with Linux? The job is the same. A Raspberry
 Pi 4 takes ETA audio from the network cable and plays it bit-perfect on a USB DAC.
 
-**Status (2026-12-23): a plan, a first test and a first small kernel, nothing to install.** They play in an emulator. Nothing here has run on a Pi yet. It may fail, and then what we learned is the result.
-Nobody expects it to sound different from Lyte OS or ODE.
+**Status (2026-12-24): it plays ETA music on a real Pi 4**, from its own small FreeBSD kernel, with 5 to 9 interrupts a second. It is still research: tried on
+one Pi with one DAC, and there is no download yet. Nobody expects it to sound different from Lyte OS or ODE.
 
-- **Base:** FreeBSD. NetBSD and OpenBSD don't let a program send sound straight to a USB DAC.
-- **Goal:** one hardened kernel file with everything in it, running from memory, with all that makes Lyte OS good.
-- **Biggest risk:** FreeBSD's clock keeps ticking on a busy processor core. That alone would pass our limit of 200 interrupts a second.
+## Where it stands
+
+Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`.
+
+| | |
+|---|---|
+| Interrupts, whole system, playing | **5 to 9 a second** once settled: 5 to 7 with a buffer of 300 ms, the same at 44.1 and 192 kHz ([details](docs/results/2026-12-24-zeeflow-conditions/README.md)), 6 to 9 with 2 to 20 ms ([details](docs/results/2026-12-24-fast-mode/README.md)). More for some seconds after a start or a change |
+| Interrupts, sound core | **1 a second** |
+| Memory in use | 86 to 89 MB |
+| Programs | 2 |
+| Start-up, by the kernel's own clock | 4.7 s, measured on an earlier card |
+| Card image | 9 MB |
+
+| Buffer, sends of 0.5 ms | Gaps | Played for |
+|---|---|---|
+| 20 ms (the default) | 0 | 20 s |
+| 10 ms | 0 | 20 s |
+| **5 ms** | **0** | **6.5 minutes of music**, and 20 s twice |
+| 4 ms | 0 | 20 s, once |
+| 3 ms | 2 | 20 s |
+| 2 ms | 35 | 20 s |
+
+**How the interrupts came down**, on the same Pi:
+
+| Card | Interrupts a second |
+|---|---|
+| Standard FreeBSD 15.1 | about 33,000 |
+| Our small kernel, the sound core does its own USB work | 164 to 187 |
+| The sound core also collects the network's packets | 8 to 10 |
+| Today: the cores shared out as in ODE | 5 to 9 |
+
+The price: the sound core never rests. What that costs in heat and power hasn't been measured.
+
+**Ten minutes** of music at 20 ms passed with 0 gaps on two earlier cards, with sends of 0.5 ms and of 4 ms. The newest card has had short tests and the 6.5 minutes above.
+**Not shown yet:** rare gaps over hours, other DACs, rates above 192 kHz.
+**Not in it yet:** native DSD, the full hardening we want, HATs such as the Pi2AES.
+
+## How it works
+
+- **Base:** FreeBSD 15.1. NetBSD and OpenBSD don't let a program send sound straight to a USB DAC.
+- **One small kernel file** with everything in it, built by GitHub for the Pi 4's own processor. It runs from memory and writes only its notes to the card.
+- **Six changes to FreeBSD** (`kernel/*.patch`): the sound core collects USB's reports and the network's packets itself, and its clock stops.
+- **Four cores:** 0 for USB and the system, 1 for the other program, 2 for the network's interrupts (idle, as the sound core collects), 3 for sound alone.
+
+## What is where
 
 | Read | For |
 |---|---|
+| [docs/results](docs/results/README.md) | Everything we tried, newest first, with the numbers, failures included. A diary: older entries keep the numbers of their day |
+| [docs/music-card.md](docs/music-card.md) | How to use the card |
+| [kernel](kernel) | The small kernel, its changes, the first program, and the tests GitHub runs |
+| [rx](rx) | The receiver. ETA's rules in it are Lyte OS's own |
+| [compilers](compilers) | Which compiler and settings make it fastest |
 | [docs/research.md](docs/research.md) | What FreeBSD, NetBSD and OpenBSD can do on a Pi 4, from their own code |
-| [usbtest](usbtest/README.md) | Test 1: does FreeBSD play straight to your DAC? For a spare SD card |
-| [kernel](kernel) | The small kernel: 7 MB with everything in it, built by GitHub |
-| [compare](compare) | Interrupts of Lyte OS, ODE and FreeBSD, and Lyte OS's cores, on GitHub |
-| [docs/results](docs/results/README.md) | Everything we tried, with the numbers, failures included |
-| [docs/designs/beta-os.md](docs/designs/beta-os.md) | The draft plan: what we want, in what order, and when to stop |
+| [docs/designs](docs/designs) | The plans as they were written, before most of the work |
+| [usbtest](usbtest/README.md), [compare](compare) | The first tests: FreeBSD to a DAC with a test tone, and three systems in an emulator |
 
 ## The ETA system
 
-βETA OS will be a receiver, like Lyte OS and [ODE](https://github.com/etaaudio/open-design-endpoint-gentoo). It uses
-[eta-usb](https://github.com/etaaudio/eta-usb), and will link to [eta-protocol](https://github.com/etaaudio/eta-protocol) once there is code. To play music today, start at
-[ETA](https://github.com/etaaudio/ETA).
+βETA OS is a receiver, like Lyte OS and [ODE](https://github.com/etaaudio/open-design-endpoint-gentoo). It uses [eta-usb](https://github.com/etaaudio/eta-usb),
+and through Lyte OS [eta-protocol](https://github.com/etaaudio/eta-protocol). To play music today, start at [ETA](https://github.com/etaaudio/ETA).
 
 ## Licence
 

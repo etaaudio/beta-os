@@ -1,3 +1,6 @@
 [submodule "eta-usb"]
 	path = eta-usb
 	url = https://github.com/etaaudio/eta-usb
+[submodule "lyte-os"]
+	path = lyte-os
+	url = https://github.com/etaaudio/lyte-os

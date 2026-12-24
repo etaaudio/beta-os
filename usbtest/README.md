@@ -1,5 +1,7 @@
 # Test 1: can FreeBSD play to your DAC?
 
+**Overtaken:** yes, it can. βETA OS plays ETA music on a real Pi 4 ([README](../README.md)). This first test stays for the record.
+
 Takes about 3 minutes, on a Raspberry Pi 4 with a **spare** SD card. Everything on that card is erased.
 
 1. Write `beta-os-test1.img.xz` to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
