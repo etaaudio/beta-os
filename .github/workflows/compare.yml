@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: compare-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   kernel:
     name: Kernel (${{ matrix.who }})
