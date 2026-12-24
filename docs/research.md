@@ -1,7 +1,8 @@
 # What the BSDs can do on a Raspberry Pi 4
 
 2026-12-23. Read in the source: FreeBSD `main` for the drivers and `releng/15.1` for kernel options, NetBSD `trunk`, OpenBSD `master`.
-"Yes" means the code is there, not that it works on our Pi. What was run, in an emulator, is under "Tried".
+"Yes" means the code is there, not that it works on our Pi. What was run, in an emulator, is under "Tried". Since then FreeBSD
+plays on a real Pi 4: see [results](results/README.md).
 
 ## Which BSD
 

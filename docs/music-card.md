@@ -1,21 +1,27 @@
-# The music card: first try
+# The music card
 
-Under 5 minutes. You need a Raspberry Pi 4, your USB DAC, a network cable, a computer with ETA, and a **spare** SD card.
-Everything on that card is erased. Don't use your ODE card.
+For the newest card, `beta-os-music8`. There is no public download yet. You need a Raspberry Pi 4, your USB DAC, a network cable, a computer with
+ETA, and a **spare** SD card. Everything on that card is erased. Don't use your ODE or Lyte OS card.
 
-1. Write `beta-os-music1.img.xz` to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
-2. Turn the volume **all the way down**.
+1. Write the image to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
+2. Turn the volume **down**.
 3. Put the card in the Pi. Connect the DAC to a blue USB socket, and the network cable straight to your computer. Then the power.
-4. Wait about a minute. "Beta-OS" shows up in ETA by itself.
+4. "Beta-OS" shows up in ETA by itself.
 5. Play music, and turn the volume up slowly.
 
-**Nothing there after two minutes?** Take the power off, wait a few seconds, and switch it on once more. The card then starts standard FreeBSD, which
-plays as well. That start takes longer: give it two minutes.
+**Settings**, in `BETA.TXT` on the small drive that shows up with the card in your computer:
 
-**What to send back:** switch the Pi off, put the card in your computer, open the small drive that shows up, and send `RESULTS.TXT`. Also tell us
-whether you heard music, and whether it broke up.
+| Line | What it does |
+|---|---|
+| `name=Beta-OS` | The name you see in ETA |
+| `buffer_ms=20` | The buffer at the start. ETA can change it while it plays, from 0.5 ms; that lasts until the Pi restarts. **5 ms is the smallest that proved clean** |
+| `layout=ode` | How the four cores are used. Only for our tests |
 
-The settings are in `BETA.TXT` on the same drive: the name, the buffer, and three switches to find a fault.
+**If something is wrong:** switch the Pi off, put the card in your computer, open the small drive and send `RESULTS.TXT`.
 
-**Not in this first card:** native DSD, buffers under 10 ms, other sources than ETA, Wi-Fi, HATs such as the Pi2AES, and the green light. It hasn't been on a real Pi
-before: only in an emulator, which has neither the Pi's network port nor a real DAC.
+**Good to know**
+- One sender plays at a time. If another one, BAE for example, is playing to the Pi, ETA has to wait.
+- Use the cable. Over Wi-Fi there were gaps.
+- Unplug the DAC and plug it in again: the music comes back by itself.
+
+**Not in it yet:** native DSD, other sources than ETA and BAE, Wi-Fi on the Pi itself, HATs such as the Pi2AES, and the green light.
