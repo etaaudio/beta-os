@@ -1,0 +1,6 @@
+before 500 20 ('161', '109.5')
+{"ok":true} | send cycle 4000 us (a playing stream restarts at it)
+smooth 0-44100-24 cycle 4000 buffer 300 level 298.1-302.6 gaps 0 late 0 far 0 dry 0 sender 3 282 0 int/mem ('136', '110.0')
+smooth 6-192000-24 cycle 4000 buffer 300 level 296.8-304.6 gaps 0 late 0 far 0 dry 0 sender 3 282 0 int/mem ('158', '110.3')
+back: {"ok":true} | send cycle 500 us (a playing stream restarts at it)
+after 500 20 STREAMING ('158', '110.3')

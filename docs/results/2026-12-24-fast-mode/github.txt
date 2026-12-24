@@ -1,0 +1,56 @@
+MUSIC	== a buffer of 5 ms
+MUSIC	  asked for rx buffer 5: {"ok":true}
+MUSIC	  stream at 0.06 s: from 0, 190655 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSIC	  stream at 4.05 s: from 0, 560786 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSIC	  2 streams in 16.8 s
+MUSIC	  sender: eta-send: 11.0 s sent, level 4.9 ms, offset +16.2 ppm, gaps 0, late 0, underruns 0
+MUSIC	  5 ms: no gaps
+MUSIC	  emulated computer's slowest answers, ms: 180 77.2 0.536 , 0% packet loss; this computer: load 1.48 on 4 cores, 0 ticks taken by others
+MUSIC	  ok
+MUSIC	== a buffer of 3 ms
+MUSIC	  asked for rx buffer 3: {"ok":true}
+MUSIC	  stream at 0.06 s: from 0, 191336 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSIC	  stream at 4.08 s: from 0, 254814 frames, 0 wrong, 0 silent inside, 1 jumps
+MUSIC	  stream at 9.48 s: from 0, 316017 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSIC	  3 streams in 17.3 s
+MUSIC	  sender: eta-send: 6.0 s sent, level 2.9 ms, offset -1.2 ppm, gaps 0, late 0, underruns 0
+MUSIC	  3 ms: with gaps
+MUSIC	  emulated computer's slowest answers, ms: 5.09 0.533 0.496 , 0% packet loss; this computer: load 1.41 on 4 cores, 0 ticks taken by others
+MUSIC	  ok
+MUSIC	== back to 20 ms
+MUSIC	  asked for rx buffer 20: {"ok":true}
+MUSIC	  stream at 0.06 s: from 0, 101429 frames, 0 wrong, 72 silent inside, 1 jumps
+MUSIC	  stream at 2.28 s: from 0, 84353 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSIC	  stream at 4.07 s: from 0, 656799 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSIC	  3 streams in 18.8 s
+MUSIC	  sender: eta-send: 13.0 s sent, level 20.2 ms, offset -10.4 ppm, gaps 0, late 0, underruns 0
+MUSIC	  emulated computer's slowest answers, ms: 296 195 92.5 , 0% packet loss; this computer: load 1.32 on 4 cores, 0 ticks taken by others
+MUSIC	  ok
+MUSICCHECK	== a buffer of 5 ms
+MUSICCHECK	  asked for rx buffer 5: {"ok":true}
+MUSICCHECK	  stream at 0.07 s: from 0, 190648 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSICCHECK	  stream at 4.07 s: from 0, 559232 frames, 0 wrong, 48 silent inside, 1 jumps
+MUSICCHECK	  2 streams in 16.9 s
+MUSICCHECK	  sender: eta-send: 11.0 s sent, level 5.0 ms, offset -11.0 ppm, gaps 2, late 2, underruns 0
+MUSICCHECK	  5 ms: with gaps
+MUSICCHECK	  emulated computer's slowest answers, ms: 310 217 119 , 0% packet loss; this computer: load 1.55 on 4 cores, 0 ticks taken by others
+MUSICCHECK	  ok
+MUSICCHECK	== a buffer of 3 ms
+MUSICCHECK	  asked for rx buffer 3: {"ok":true}
+MUSICCHECK	  stream at 0.06 s: from 0, 191748 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSICCHECK	  stream at 4.14 s: from 0, 572382 frames, 0 wrong, 261 silent inside, 2 jumps
+MUSICCHECK	  2 streams in 17.3 s
+MUSICCHECK	  sender: eta-send: 11.0 s sent, level 2.5 ms, offset +105.1 ppm, gaps 5, late 10, underruns 1
+MUSICCHECK	  3 ms: with gaps
+MUSICCHECK	  emulated computer's slowest answers, ms: 1.99 1.54 0.911 , 0% packet loss; this computer: load 1.51 on 4 cores, 0 ticks taken by others
+MUSICCHECK	  ok
+MUSICCHECK	== back to 20 ms
+MUSICCHECK	  asked for rx buffer 20: {"ok":true}
+MUSICCHECK	Resetting rate control (67761 frames)
+MUSICCHECK	  stream at 0.05 s: from 0, 94988 frames, 0 wrong, 10 silent inside, 3 jumps
+MUSICCHECK	  stream at 2.04 s: from 96261, 95136 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSICCHECK	  stream at 4.07 s: from 0, 654680 frames, 0 wrong, 0 silent inside, 0 jumps
+MUSICCHECK	  3 streams in 18.9 s
+MUSICCHECK	  sender: eta-send: 13.0 s sent, level 19.8 ms, offset -12.1 ppm, gaps 0, late 0, underruns 0
+MUSICCHECK	  emulated computer's slowest answers, ms: 314 216 118 , 0% packet loss; this computer: load 1.42 on 4 cores, 0 ticks taken by others
+MUSICCHECK	  ok

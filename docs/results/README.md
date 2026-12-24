@@ -1,13 +1,36 @@
 # What we tried, and what came out
 
 Everything goes here as it happens, newest first: what worked, what failed, and what we got wrong. Raw output lies next to this file.
-A failure stays in the list after it is fixed. Each entry says where it ran; an emulator proves nothing about a real DAC.
+A failure stays in the list after it is fixed, and older entries keep the numbers of their day: the newest are at the top,
+and the [front page](../../README.md) says where it stands. Each entry says where it ran; an emulator proves nothing about a real DAC.
 
 ## What counts as success
 
 The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting (20 ms buffer, 0.5 ms sends). Test 1 plays it first, with
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
+
+## 2026-12-24: interrupts under ZeeFlow's conditions
+
+Real Pi, buffer 300 ms, up to 7,681 packets a second: 5 to 7 a second. ZeeFlow's authors give 226 at 705.6 kHz. [Details](2026-12-24-zeeflow-conditions/).
+
+## 2026-12-24: fast mode, buffers under 10 ms
+
+On the real Pi, 20 s each: 20, 10, 5 and 4 ms clean, 3 ms had 2 gaps, 2 ms 35. The DAC never ran dry. 6 to 9 interrupts a second. Music at 5 ms: 6.5 minutes, 0 gaps.
+[Details](2026-12-24-fast-mode/).
+
+## 2026-12-24: music7 on the real Pi
+
+Seven short tests, all clean, at 20 and 10 ms, also with the 0.25 and 0.125 ms USB blocks that failed before. 7 to 25 interrupts a second,
+1 of them on the sound core, 86 to 89 MB. [Details](2026-12-24-music7-real-pi/).
+
+## 2026-12-24: compilers, and interrupts by core
+
+Both in the emulator or on GitHub's machines: [compilers](2026-12-24-compilers/), [cores](2026-12-24-cores/).
+
+## 2026-12-23: the music card, the first real Pi, and the network collected
+
+[Music card](2026-12-23-music-card/), [first real Pi](2026-12-23-first-real-pi/), [network collected](2026-12-23-network-collected/).
 
 ## 2026-12-23: the sound core does its own USB work, and its clock stops
 

@@ -1,6 +1,6 @@
 --- a/sys/dev/usb/controller/xhci.c
 +++ b/sys/dev/usb/controller/xhci.c
-@@ -133,6 +133,8 @@ SYSCTL_INT(_hw_usb_xhci, OID_AUTO, ctlstep, CTLFLAG_RWTUN,
+@@ -133,6 +133,8 @@
  #define	XHCI_INTR_ENDPT 1
  
  struct xhci_std_temp {
@@ -9,7 +9,7 @@
  	struct xhci_softc	*sc;
  	struct usb_page_cache	*pc;
  	struct xhci_td		*td;
-@@ -1754,6 +1756,11 @@ xhci_do_poll(struct usb_bus *bus)
+@@ -1754,6 +1756,11 @@
  
  	USB_BUS_LOCK(&sc->sc_bus);
  	xhci_interrupt_poll(sc);
@@ -21,7 +21,7 @@
  	USB_BUS_UNLOCK(&sc->sc_bus);
  }
  
-@@ -1976,7 +1983,7 @@ restart:
+@@ -1976,7 +1983,7 @@
  
  		} while (average != 0);
  
@@ -30,7 +30,7 @@
  
  		/* store number of data TRB's */
  
-@@ -2000,7 +2007,7 @@ restart:
+@@ -2000,7 +2007,7 @@
  		td->td_trb[x].dwTrb2 = htole32(dword);
  
  		dword = XHCI_TRB_3_TYPE_SET(XHCI_TRB_TYPE_LINK) |
@@ -39,7 +39,7 @@
  		    /*
  		     * CHAIN-BIT: Ensure that a multi-TRB IN-endpoint
  		     * frame only receives a single short packet event
-@@ -2082,6 +2089,15 @@ xhci_setup_generic_chain(struct usb_xfer *xfer)
+@@ -2082,6 +2089,15 @@
  	    xfer->flags_int.control_xfr ||
  	    xfer->flags_int.short_frames_ok;
  
@@ -55,7 +55,23 @@
  	/* toggle the DMA set we are using */
  	xfer->flags_int.curr_dma_set ^= 1;
  
-@@ -3010,7 +3026,8 @@ xhci_transfer_insert(struct usb_xfer *xfer)
+@@ -2157,8 +2173,13 @@
+ 
+ 		if (usbd_xfer_get_isochronous_start_frame(
+ 		    xfer, x, y, 8, XHCI_MFINDEX_GET(-1), &temp.isoc_frame)) {
+-			/* Start isochronous transfer at specified time. */
+-			temp.do_isoc_sync = 1;
++			/*
++			 * Start isochronous transfer at specified time. Not
++			 * what an owner collects: with little queued it may
++			 * miss that time, and a chip may then wait 2 seconds
++			 * for it to come round again. As soon as possible.
++			 */
++			temp.do_isoc_sync = !xfer->flags_int.owner_collects;
+ 
+ 			DPRINTFN(3, "start next=%d\n", temp.isoc_frame);
+ 		}
+@@ -3010,7 +3031,8 @@
  	/* update next pointer of last link TRB */
  	trb_link->qwTrb0 = htole64(addr);
  	trb_link->dwTrb2 = htole32(XHCI_TRB_2_IRQ_SET(0));
@@ -65,10 +81,11 @@
  	    XHCI_TRB_3_CYCLE_BIT |
  	    XHCI_TRB_3_TYPE_SET(XHCI_TRB_TYPE_LINK));
  
-@@ -3135,21 +3152,19 @@ xhci_device_generic_multi_enter(struct usb_endpoint *ep,
+@@ -3134,22 +3156,20 @@
+ 	 */
  	if (!xfer->flags_int.bandwidth_reclaimed)
  		return;
- 
+-
 -	xfer = TAILQ_FIRST(&ep->endpoint_q[stream_id].head);
 -	if (xfer == NULL) {
 -		/*
@@ -77,7 +94,7 @@
 -		 * method is called.
 -		 */
 -		xfer = enter_xfer;
--
+ 
 -		if (xfer == NULL)
 +	/* try to multi buffer: all that wait, in order, as many as fit */
 +	TAILQ_FOREACH(xfer, &ep->endpoint_q[stream_id].head, wait_entry) {
@@ -104,13 +121,13 @@
  #define	XHCI_MAX_COMMANDS	(16 * 1)
  #define	XHCI_MAX_RSEG		1
 -#define	XHCI_MAX_TRANSFERS	4
-+#define	XHCI_MAX_TRANSFERS	8
++#define	XHCI_MAX_TRANSFERS	16
  #if USB_MAX_EP_STREAMS == 8
  #define	XHCI_MAX_STREAMS	8
  #define	XHCI_MAX_STREAMS_LOG	3
 --- a/sys/dev/usb/usb_core.h
 +++ b/sys/dev/usb/usb_core.h
-@@ -98,6 +98,8 @@ struct usb_xfer_flags_int {
+@@ -98,6 +98,8 @@
  	uint8_t	draining:1;		/* set if we are draining an USB
  					 * transfer */
  	uint8_t	started:1;		/* keeps track of started or stopped */
@@ -121,19 +138,19 @@
  	uint8_t	control_hdr:1;		/* set if control header should be
 --- a/sys/dev/usb/usb_generic.c
 +++ b/sys/dev/usb/usb_generic.c
-@@ -982,6 +982,11 @@ ugen_fs_uninit(struct usb_fifo *f)
+@@ -981,6 +981,11 @@
+ 	usb_fifo_free_buffer(f);
  	return (0);
  }
- 
++
 +static int owner_collects;
 +SYSCTL_DECL(_hw_usb);
 +SYSCTL_INT(_hw_usb, OID_AUTO, owner_collects, CTLFLAG_RWTUN, &owner_collects, 0,
 +    "Isochronous transfers opened from now on: no interrupts, USB_FS_COMPLETE collects them");
-+
+ 
  static int
  usb_fs_open(struct usb_fifo *f, struct usb_fs_open *popen,
-     int fflags, usb_stream_t stream_id)
-@@ -1064,6 +1069,9 @@ usb_fs_open(struct usb_fifo *f, struct usb_fs_open *popen,
+@@ -1064,6 +1069,9 @@
  	    f->fs_xfer + popen->ep_index, usb_config, 1,
  	    f, f->priv_mtx);
  	if (error == 0) {
@@ -143,7 +160,7 @@
  		/* update maximums */
  		popen->max_packet_length =
  		    f->fs_xfer[popen->ep_index]->max_frame_size;
-@@ -1685,6 +1693,10 @@ ugen_ioctl(struct usb_fifo *f, u_long cmd, void *addr, int fflags)
+@@ -1685,6 +1693,10 @@
  		sx_slock(&f->fs_fastpath_lock);
  		mtx_lock(f->priv_mtx);
  		error = ugen_fs_get_complete(f, &ep_index);
@@ -156,7 +173,7 @@
  		if (error != 0) {
 --- a/sys/dev/usb/usb_transfer.c
 +++ b/sys/dev/usb/usb_transfer.c
-@@ -137,6 +137,8 @@ static void	usbd_transfer_unsetup_sub(struct usb_xfer_root *, uint8_t);
+@@ -137,6 +137,8 @@
  static void	usbd_control_transfer_init(struct usb_xfer *);
  static int	usbd_setup_ctrl_transfer(struct usb_xfer *);
  static void	usb_callback_proc(struct usb_proc_msg *);
@@ -165,7 +182,7 @@
  static void	usbd_callback_ss_done_defer(struct usb_xfer *);
  static void	usbd_callback_wrapper(struct usb_xfer_queue *);
  static void	usbd_transfer_start_cb(void *);
-@@ -1967,7 +1969,10 @@ usbd_transfer_start(struct usb_xfer *xfer)
+@@ -1967,7 +1969,10 @@
  	}
  	USB_BUS_LOCK(xfer->xroot->bus);
  	/* call the USB transfer callback */
@@ -177,10 +194,11 @@
  	USB_BUS_UNLOCK(xfer->xroot->bus);
  }
  
-@@ -1990,6 +1995,19 @@ usbd_transfer_stop(struct usb_xfer *xfer)
+@@ -1989,6 +1994,19 @@
+ 		return;
  	}
  	USB_XFER_LOCK_ASSERT(xfer, MA_OWNED);
- 
++
 +	/* from here on the USB thread finishes it, also what is waiting now */
 +	if (xfer->flags_int.owner_collects) {
 +		struct usb_xfer_root *info = xfer->xroot;
@@ -193,11 +211,10 @@
 +			    &info->done_m[0], &info->done_m[1]);
 +		USB_BUS_UNLOCK(info->bus);
 +	}
-+
+ 
  	/* check if the USB transfer was ever opened */
  
- 	if (!xfer->flags_int.open) {
-@@ -2366,6 +2384,8 @@ usbd_callback_ss_done_defer(struct usb_xfer *xfer)
+@@ -2366,6 +2384,8 @@
  		usbd_transfer_enqueue(pq, xfer);
  	}
  	if (!pq->recurse_1) {
@@ -206,7 +223,7 @@
  		/*
  	         * We have to postpone the callback due to the fact we
  	         * will have a Lock Order Reversal, LOR, if we try to
-@@ -3522,6 +3542,49 @@ usbd_transfer_poll(struct usb_xfer **ppxfer, uint16_t max)
+@@ -3522,6 +3542,49 @@
  	}
  }
  
@@ -219,7 +236,7 @@
 +
 +/*
 + * For a thread that never sleeps: takes in what the hardware has finished, at
-+ * most once a millisecond, and runs the callbacks here instead of waking the
++ * most every 0.25 ms, and runs the callbacks here instead of waking the
 + * USB thread. All transfers must share the caller's transfer lock.
 + */
 +void
@@ -231,7 +248,7 @@
 +	sbintime_t now = sbinuptime();
 +	uint16_t n;
 +
-+	if (now - last_collected < SBT_1MS)
++	if (now - last_collected < 250 * SBT_1US)
 +		return;
 +	last_collected = now;
 +	cpu_quietclock();
@@ -258,7 +275,7 @@
      uint8_t type, enum usb_dev_speed speed)
 --- a/sys/dev/usb/usbdi.h
 +++ b/sys/dev/usb/usbdi.h
-@@ -624,6 +624,8 @@ void	usbd_transfer_start(struct usb_xfer *xfer);
+@@ -624,6 +624,8 @@
  void	usbd_transfer_stop(struct usb_xfer *xfer);
  void	usbd_transfer_unsetup(struct usb_xfer **pxfer, uint16_t n_setup);
  void	usbd_transfer_poll(struct usb_xfer **ppxfer, uint16_t max);
