@@ -9,6 +9,19 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: music7 on the real Pi
+
+Seven short tests, all clean, at 20 and 10 ms, also with the 0.25 and 0.125 ms USB blocks that failed before. 7 to 25 interrupts a second,
+1 of them on the sound core, 86 to 89 MB. [Details](2026-12-24-music7-real-pi/).
+
+## 2026-12-24: compilers, and interrupts by core
+
+Both in the emulator or on GitHub's machines: [compilers](2026-12-24-compilers/), [cores](2026-12-24-cores/).
+
+## 2026-12-23: the music card, the first real Pi, and the network collected
+
+[Music card](2026-12-23-music-card/), [first real Pi](2026-12-23-first-real-pi/), [network collected](2026-12-23-network-collected/).
+
 ## 2026-12-23: the sound core does its own USB work, and its clock stops
 
 Our first changes to FreeBSD itself (`kernel/0001-*.patch`, `0002-*.patch`), each with a switch. The same never sleeping player each time, 5 pieces
