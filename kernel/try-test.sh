@@ -11,5 +11,14 @@ start() {   # start <text>: until it says that, then the power goes
     tr -d '\r' <console.txt >>all.txt; echo "--- the power goes" >>all.txt
 }
 start 'HANGS NOW|THE END'; start 'THE END'
-{ mtype -i run.img@@1M ::RESULTS.TXT || true; } | tr -d '\r' | tee results.txt
+# the card as a computer sees it: whole, and nothing changed but the notes, the step and which system is usual
+fat() { python3 -c 'import sys; open(sys.argv[2], "wb").write(open(sys.argv[1], "rb").read()[1048576:96 * 1048576])' "$1" "$2"; }
+fat run.img fat.img; fat "$1" first.img
+for f in first.img fat.img; do echo "$f"; xxd -l 64 $f; at=$(($(od -An -tu2 -j14 -N2 $f) * 512)); xxd -s $at -l 32 $f; done
+mtype -i run.img@@1M ::RESULTS.TXT >/dev/null || echo "mtools can't read it"
+fsck.vfat -n fat.img | tee fsck.txt || true
+mkdir -p m f; sudo mount -o loop,ro fat.img m; sudo mount -o loop,ro first.img f
+diff -rq f m | tee diff.txt || true
+tr -d '\r' <m/RESULTS.TXT | tee results.txt
 grep -q '^ALL PASSED' results.txt || { head -150 all.txt; tail -60 all.txt; exit 1; }
+! grep -vE 'RESULTS.TXT|STEP.TXT|TRIAL.TXT|loader.conf.local' diff.txt
