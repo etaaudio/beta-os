@@ -4,6 +4,10 @@ ident		CHECK
 options 	INVARIANTS
 options 	INVARIANT_SUPPORT
 options 	STACK
+options 	KDB
+options 	KDB_TRACE
+options 	KDB_UNATTENDED
+options 	DDB
 options 	WITNESS
 options 	WITNESS_SKIPSPIN
 options 	USB_DEBUG

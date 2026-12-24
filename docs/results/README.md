@@ -23,8 +23,9 @@ those, also when the chip is told not to. [Raw](2026-12-23-quiet-kernel/).
 | **Both** | **9-11** | **11-14** | 8 of 8 |
 
 What we got wrong on the way:
-- **The clock broken on purpose passed its check** (`WRAPBAD`), twice. So "CLOCK RIGHT" in these files proves little. A clock that is broken for certain
-  is being tried.
+- **The clock broken on purpose passed its check** (`WRAPBAD`), twice. So "CLOCK RIGHT" in those files proved nothing. In the third
+  build nobody winds the clock during the check: it said CLOCK WRONG, 60 s off. Both good kernels said CLOCK RIGHT, at most 0.5 ms off in 60 s,
+  one of them with a counter that starts over every 0.13 s.
 - **Two of 12 runs with a player that pauses for 12 ms said NOT CLEAN.** The test's fault: the last pause began as the run ended, and pieces that had
   finished meanwhile weren't counted (they add up to 10.012 s of a 10 s run). The test no longer pauses at the end.
 - FreeBSD's own fault checks (`CHECK`) didn't build: an option was missing.
