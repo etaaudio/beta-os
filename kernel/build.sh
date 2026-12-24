@@ -18,6 +18,8 @@ $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
 llvm-strip-18 root/sbin/init root/play
 makefs -t ffs -B little -o version=2 root.img root
 ls -l root.img root/play root/sbin/init
+# FreeBSD includes this only with KTRACE, but needs it always
+sed -i 's|^#include <sys/ktr.h>|&\n#include <sys/uio.h>|' src/sys/kern/subr_syscall.c; grep -q '^#include <sys/uio.h>' src/sys/kern/subr_syscall.c
 cp kernel/BETA kernel/FULL src/sys/arm64/conf/
 export MAKEOBJDIRPREFIX="$top/obj"; mkdir -p obj; cd src
 m() { ./tools/build/make.py --cross-bindir=/usr/lib/llvm-18/bin TARGET=arm64 TARGET_ARCH=aarch64 KERNCONF="$conf" NO_MODULES=yes WITH_KERNEL_BIN=1 MFS_IMAGE="$top/root.img" WERROR=-Wno-error -s -j"$(nproc)" "$@"; }
