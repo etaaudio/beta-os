@@ -28,6 +28,9 @@ What we got wrong on the way:
   one of them with a counter that starts over every 0.13 s.
 - **Two of 12 runs with a player that pauses for 12 ms said NOT CLEAN.** The test's fault: the last pause began as the run ended, and pieces that had
   finished meanwhile weren't counted (they add up to 10.012 s of a 10 s run). The test no longer pauses at the end.
+  Run again (`fourth-*`): on two of GitHub's machines all 40 runs were clean, the 8 with a pause too.
+- **On the third machine 13 of 20 runs had gaps**, 3 of the 4 with both switches off among them, and even its clock check was the least even (2.5 ms).
+  The same code was clean on the other two, so a busy machine is the likely cause, not proven. Its interrupts were as low as the others'.
 - FreeBSD's own fault checks (`CHECK`) didn't build: an option was missing.
 
 Not shown: USB interrupts on a real chip, network, a real DAC's feedback, and a pulled plug.
