@@ -1,6 +1,7 @@
 /* Two places on the card for the system, /boot/a and /boot/b. "Try once" is nextboot.conf on the card's small second partition: FreeBSD's loader
  * takes its settings for one start and turns YES into NO first. "Usual" is /boot/loader.conf.local. Both are 512 bytes and are overwritten in
- * place, so no file system ever changes. After card.h.   SPDX-License-Identifier: MIT */
+ * place, so no file system ever changes.   SPDX-License-Identifier: MIT */
+#include <sys/stat.h>
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stdio.h>
