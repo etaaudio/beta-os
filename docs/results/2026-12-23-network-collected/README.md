@@ -1,5 +1,8 @@
 # The sound core empties the network port; USB's blocks change size while music plays
 
+**Later, 2026-12-24:** blocks of 0.25 and 0.125 ms work, memory stays at 86 to 89 MB, and sends of 0.125 ms are taken ([small blocks](../2026-12-24-music7-real-pi/README.md),
+[fast mode](../2026-12-24-fast-mode/README.md)). What follows is what we knew the day before.
+
 Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 [run 51532191412](https://github.com/etaaudio/beta-os/actions/runs/51532191412) (2f5b02a).
 

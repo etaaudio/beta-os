@@ -1,7 +1,8 @@
 # What we tried, and what came out
 
 Everything goes here as it happens, newest first: what worked, what failed, and what we got wrong. Raw output lies next to this file.
-A failure stays in the list after it is fixed. Each entry says where it ran; an emulator proves nothing about a real DAC.
+A failure stays in the list after it is fixed, and older entries keep the numbers of their day: the newest are at the top,
+and the [front page](../../README.md) says where it stands. Each entry says where it ran; an emulator proves nothing about a real DAC.
 
 ## What counts as success
 

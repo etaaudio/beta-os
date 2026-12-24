@@ -1,6 +1,6 @@
 # Test 2: our small kernel on a real Pi 4
 
-**Set aside on 2026-12-23:** the owner wants a card with music first ([plan](designs/first-music-card.md)). It stays as our own check.
+**Set aside on 2026-12-23:** the owner wants a card with music first ([plan](designs/first-music-card.md)). It stays as our own check. That card plays by now: [how to use it](music-card.md).
 
 About 7 minutes. It plays a **test tone, not ETA music**: βETA OS has no receiver yet. You need a Raspberry Pi 4, your USB DAC and a
 **spare** SD card. Everything on that card is erased.
