@@ -6,6 +6,8 @@ A small system for the Raspberry Pi 4 with one job: it takes ETA audio from the 
 **[Download βETA OS](https://github.com/etaaudio/beta-os/releases/latest)** and [how to use it](docs/music-card.md). For a **spare** SD card: everything on it is erased. It doesn't update itself: for a
 new version you write the card again.
 
+**New here?** [Its history and tests](docs/history.md), on one page.
+
 **Tried on one Raspberry Pi 4 with one DAC**, a Schiit Eitr 2, from a Mac. Nobody expects it to sound different from Lyte OS or ODE.
 
 ## Where it stands
