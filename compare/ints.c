@@ -62,6 +62,12 @@ static void measure(int core, const char *name, char *const *program)
     printf("ended with %d\n\n", WIFEXITED(st) ? WEXITSTATUS(st) : -1); fflush(stdout);
 }
 
+static void work(void)
+{
+    static volatile char m[1 << 20];
+    for (;;) { for (unsigned k = 0; k < sizeof m; k += 64) m[k]++; syscall(SYS_getppid); }
+}
+
 int main(int argc, char **argv)
 {
     if (getpid() != 1) {
@@ -79,7 +85,7 @@ int main(int argc, char **argv)
     for (int load = 0; load < 2; load++) for (int busy = 0; busy < 2; busy++) {
         pid_t l[CORES];
         int nl = load ? (cores > 1 ? cores - 1 : 1) : 0;
-        for (int i = 0; i < nl; i++) if (!(l[i] = fork())) for (static volatile char m[1 << 20];;) { for (unsigned k = 0; k < sizeof m; k += 64) m[k]++; syscall(SYS_getppid); }
+        for (int i = 0; i < nl; i++) if (!(l[i] = fork())) work();
         char name[64];
         snprintf(name, sizeof name, "%s, other cores %s", busy ? "busy" : "sleeping", load ? "loaded" : "idle");
         char *play[] = { "/play", "-e", "-n", "5", "-s", "10", busy ? "-w" : NULL, NULL };
