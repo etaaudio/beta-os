@@ -1,8 +1,8 @@
 /* Can this system play straight to a USB DAC, and what does it cost? FreeBSD, and Linux to compare. Finds a USB Audio 2 DAC, plays silence or a
  * soft tone at the DAC's own pace, and says how it went. As root.   SPDX-License-Identifier: MIT
  *
- *   usbplay [-r rate] [-b bytes a sample] [-m ms a piece] [-n pieces] [-s seconds] [-t] [-w] [-e]
- *     -t: a soft 440 Hz tone, else silence   -w: never sleep   -e: the emulator's sound device, which gives no feedback */
+ *   usbplay [-r rate] [-b bytes a sample] [-m ms a piece] [-n pieces] [-s seconds] [-t] [-w] [-e] [-p ms]
+ *     -t: a soft 440 Hz tone, else silence   -w: never sleep   -e: the emulator's sound device, which gives no feedback   -p: do nothing for so long, once a second */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -236,15 +236,16 @@ static void compare(counts a, counts b, double s)
 
 int main(int argc, char **argv)
 {
-    unsigned rate = 44100, bytes = 0, ms = 4, n = 4, seconds = 10;
+    unsigned rate = 44100, bytes = 0, ms = 4, n = 4, seconds = 10, away = 0;
     bool tone = false, awake = false, emulator = false;
-    for (int o; (o = getopt(argc, argv, "r:b:m:n:s:twe")) != -1;)
+    for (int o; (o = getopt(argc, argv, "r:b:m:n:s:p:twe")) != -1;)
         switch (o) {
         case 'r': rate = (unsigned)atoi(optarg); break;
         case 'b': bytes = (unsigned)atoi(optarg); break;
         case 'm': ms = (unsigned)atoi(optarg); break;
         case 'n': n = (unsigned)atoi(optarg); break;
         case 's': seconds = (unsigned)atoi(optarg); break;
+        case 'p': away = (unsigned)atoi(optarg); break;
         case 't': tone = true; break;
         case 'w': awake = true; break;
         case 'e': emulator = true; break;
@@ -288,7 +289,8 @@ int main(int argc, char **argv)
     for (unsigned i = 0; i < n; i++) NEXT(i);
     counts was = interrupts();
     uint64_t began = now_ns(), end = began + seconds * 1000000000ull;
-    while (now_ns() < end) {
+    for (uint64_t leave = began + 1000000000; now_ns() < end;) {
+        if (away && now_ns() > leave) { while (now_ns() < leave + away * 1000000ull) ; leave += 1000000000; }
         int got = finished();
         if (got < 0) {
             if (now_ns() - (last ? last : began) > 1000000000) die("nothing came back for a second");
