@@ -4,7 +4,7 @@
 
 | Try | Outcome |
 |---|---|
-| The tone card's kernel, [run 51516860011](https://github.com/etaaudio/beta-os/actions/runs/51516860011) | Clean in all five ways, and clean again after the DAC was unplugged for 3 and 30 s. **GitHub called it failed, wrongly:** our check took "FAIL nothing came back", the message we want when the plug is out, for a fault. The second card run, with FreeBSD's fault checks, failed as well; we have not read why |
+| The tone card's kernel, [run 51516860011](https://github.com/etaaudio/beta-os/actions/runs/51516860011) | Clean in all five ways, and clean again after the DAC was unplugged for 3 and 30 s. **GitHub called it failed, wrongly:** our check took "FAIL nothing came back", the message we want when the plug is out, for a fault. The run with FreeBSD's fault checks was clean too and was called failed for the same reason. The kernel holds about 1.5 MB more after each unplug, in both; not looked into yet |
 | The same kernel on an emulated Pi 4 | It printed nothing. That says nothing either way: the real card starts through FreeBSD's own loader |
 | The new receiver on standard FreeBSD, emulated on a Mac | 10 s of a test signal from a stand-in sender: by the receiver's own counts no gap, nothing late. The sound itself wasn't compared here |
 | The sender stands still for a second | **Fault 1: USB froze for 2.0 s, up to four times in a row.** FreeBSD ties a transfer to a time slot when little is queued. When it comes too late for it, the emulated chip waits until its counter comes round, 2.048 s later. Every freeze we recorded began at such a transfer |
