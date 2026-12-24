@@ -1,0 +1,78 @@
+diff --git a/rx/eta.c b/rx/eta.c
+index 0dab90f..c7f3b5d 100644
+--- a/rx/eta.c
++++ b/rx/eta.c
+@@ -1,6 +1,7 @@
+ /* SPDX-License-Identifier: MIT */
+ #define _GNU_SOURCE
+ #include "eta.h"
++#include "eta_update.h"
+ #ifndef RX_LABEL
+ #define RX_LABEL "interrupts/s by source"
+ #endif
+@@ -19,6 +20,7 @@ typedef struct {   /* a paired sender */
+ } peer;
+ 
+ static struct {
++    const char *system;     /* NULL: no updates */
+     char name[33], dac[64], numbers[65], from[65];
+     unsigned buffer_us, nf;
+     unsigned block_least, block_us;   /* USB blocks: the smallest there can be, 0 = they are fixed; the one asked for, 0 = automatic */
+@@ -78,6 +80,7 @@ void rx_init(const char *name, unsigned buffer_ms, const uint8_t id[ETA_DEVID_LE
+     r.max_packet = max_packet < ETA_MAX_PACKET ? max_packet : ETA_MAX_PACKET;
+ }
+ 
++void rx_system(const char *system) { r.system = system; }
+ void rx_fast(unsigned buffer_us) { r.fast = true; r.buffer_us = buffer_us; }
+ 
+ void rx_blocks(unsigned least_us) { r.block_least = least_us; }
+@@ -119,6 +122,7 @@ static void send_caps(const peer *to)
+     ADD(ETA_TAG_STATE, &st, 1);
+     if (r.dac[0]) ADD(ETA_TAG_DAC_NAME, r.dac, strlen(r.dac));
+     ADD(ETA_TAG_DEVICE_ID, r.id, ETA_DEVID_LEN);
++    if (r.system) ADD(ETA_TAG_SYSTEM, r.system, strlen(r.system));
+     add16(ETA_TAG_BUFFER_MS, (uint16_t)(r.buffer_us < RX_BUFFER_MIN * 1000 ? RX_BUFFER_MIN : r.buffer_us / 1000));
+     if (r.fast) {
+         uint8_t us[8];
+@@ -303,6 +307,7 @@ static void on_open(peer *p, const eta_tlv_index *t, uint64_t now)
+     int me = (int)(p - r.p);
+     if (!r.open || r.owner != me || gen != r.gen) {   /* else a repeat: only answer again */
+         if (!r.nf) { send_error(p, ETA_ERR_NO_DAC, "no DAC", now); return; }
++        if (r.system && rx_update_busy(now)) { send_error(p, ETA_ERR_BUSY, "updating", now); return; }
+         eta_format fmt = (eta_format)*f;
+         uint32_t rate = eta_get32(ra), max = eta_get16(mp), bpf = eta_bytes_per_frame(fmt);
+         bool listed = false;
+@@ -391,6 +396,15 @@ void rx_packet(const uint8_t *b, size_t n, const rx_addr *from, uint64_t now)
+     p->heard = now;
+     const uint8_t *v;
+     if (h.type == ETA_T_OPEN) on_open(p, &t, now);
++    else if (h.type == ETA_T_UPDATE && r.system && p->has_id) {
++        uint8_t is[2];
++        uint32_t place;
++        if (!rx_update(p->id, r.open, b, n, now, is, &place)) return;
++        begin(ETA_T_UPDATE_STATE);
++        ADD(ETA_TAG_UPDATE_RESULT, is, 2);
++        if (is[0] == ETA_UPD_RECEIVING) add32(ETA_TAG_UPDATE_PLACE, place);
++        done(&p->at);
++    }
+     else if (h.type == ETA_T_PROBE && (v = field(&t, ETA_TAG_PROBE_SIZE, 2))) {
+         begin(ETA_T_PROBE_OK);
+         ADD(ETA_TAG_PROBE_SIZE, v, 2);
+diff --git a/rx/eta.h b/rx/eta.h
+index 4234e32..dc974b7 100644
+--- a/rx/eta.h
++++ b/rx/eta.h
+@@ -22,6 +22,13 @@ typedef struct { uint8_t format; uint32_t rate; } rx_format;
+ void rx_send(const rx_addr *to, const uint8_t *b, size_t n);
+ bool rx_output(eta_format f, uint32_t rate);   /* the DAC now runs in this format; false: it is gone */
+ 
++
++/* Updates over the network, for a program that can: rx_system names what runs, "beta-os 1.2.0", and says yes with it. Without that call nobody asks these two. */
++void rx_system(const char *system);
++bool rx_update_busy(uint64_t now);   /* an update is coming in or being written: no music */
++/* One UPDATE from the paired sender with this ID. False: no answer. Else state, reason, place (eta-protocol's docs/update.md). */
++bool rx_update(const uint8_t id[ETA_DEVID_LEN], bool playing, const uint8_t *b, size_t n, uint64_t now, uint8_t result[2], uint32_t *place);
++
+ void rx_init(const char *name, unsigned buffer_ms, const uint8_t id[ETA_DEVID_LEN], uint16_t epoch, uint32_t max_packet);
+ void rx_fast(unsigned buffer_us);   /* after rx_init: fast mode, with a core that never sleeps: small buffers may be asked for */
+ void rx_blocks(unsigned least_us);   /* this program can change its USB blocks, down to this, whenever rx_block() says so; 0: it can't */

@@ -1,14 +1,17 @@
 /* Memory the starter and the receiver share for an update: the receiver fills in header and system, asks, and reads the state.   SPDX-License-Identifier: MIT */
 #ifndef UPDATE_SHARED_H
 #define UPDATE_SHARED_H
+#include "eta_update.h"
 #include <stdatomic.h>
-#include <stdint.h>
-enum { UPDATE_FD = 4, UPDATE_HEADER = 256, UPDATE_MOST = 16 << 20 };
+enum { UPDATE_FD = 4, UPDATE_MOST = 16 << 20 };
 enum { UP_NOTHING, UP_WRITE, UP_KEEP };                                              /* ask */
 enum { UP_READY = 1, UP_TRIAL, UP_WRITING, UP_WRITTEN, UP_FAILED, UP_KEPT };         /* state */
 struct update_shared {
     _Atomic uint32_t ask, state;
+    uint32_t got;            /* so many bytes of the system are here, in order; for the receiver after a restart of its own */
     char why[64];
-    uint8_t header[UPDATE_HEADER], system[UPDATE_MOST];
+    uint8_t header[ETA_UPD_HDR], system[UPDATE_MOST];
 };
+/* Signed by one of our keys, for this system and board, newer than what runs, and small enough: 0, else -ETA_UPD_E... Both sides ask it. */
+int update_check(const uint8_t header[ETA_UPD_HDR], eta_update *u);
 #endif

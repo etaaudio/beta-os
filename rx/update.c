@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: MIT */
+#include "update.h"
+#include "eta_proto.h"
+#include <string.h>
+
+#define S 1000000000ull
+static struct update_shared *m;
+static uint8_t owner[16];
+static uint64_t last, looked;   /* the last new piece; the last signature checked: not more than one a second, it is slow */
+static bool going;
+
+void update_init(struct update_shared *shared) { m = shared; going = false; looked = 0; }
+
+/* a tag that isn't there has no length either, only no value */
+static const uint8_t *field(const eta_tlv_index *t, uint8_t tag, size_t n) { return t->v[tag] && t->n[tag] == n ? t->v[tag] : NULL; }
+static bool receiving(uint64_t now) { return going && now - last < 10 * S; }
+bool update_busy(uint64_t now)
+{
+    if (!m) return false;
+    uint32_t s = m->state;
+    return s == UP_WRITING || s == UP_WRITTEN || receiving(now);
+}
+
+static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_t now)   /* 0, or why not */
+{
+    eta_update u;
+    uint32_t s = m->state;
+    if (s == UP_TRIAL) return ETA_UPD_ETRIAL;
+    if (playing || s == UP_WRITING || s == UP_WRITTEN || (receiving(now) && memcmp(owner, who, 16))) return ETA_UPD_EBUSY;
+    if (looked && now - looked < S) return ETA_UPD_EBUSY;
+    if (eta_update_parse(h, ETA_UPD_HDR, &u)) return ETA_UPD_EHEADER;
+    looked = now;
+    int bad = update_check(h, &u);
+    if (bad) return (uint8_t)-bad;
+    if (memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length) m->got = 0;   /* else go on where it stopped */
+    memcpy(m->header, h, ETA_UPD_HDR);
+    memcpy(owner, who, 16);
+    m->state = UP_READY;
+    last = now;
+    going = true;
+    return 0;
+}
+
+bool update_message(const uint8_t who[16], bool playing, const uint8_t *b, size_t n, uint64_t now, update_answer *a)
+{
+    eta_tlv_index t;
+    if (!m || eta_tlv_index_build(b, n, &t) || !field(&t, ETA_TAG_UPDATE_STEP, 1)) return false;
+    const uint8_t *h = field(&t, ETA_TAG_UPDATE_HEADER, ETA_UPD_HDR);
+    uint8_t step = *field(&t, ETA_TAG_UPDATE_STEP, 1), why = 0;
+    uint32_t s = m->state;
+    bool same = h && !memcmp(h, m->header, ETA_UPD_HDR), mine = receiving(now) && !memcmp(owner, who, 16);
+    if (step == ETA_UPD_KEEP) {
+        const char *v = "beta-os " VERSION;
+        const uint8_t *is = field(&t, ETA_TAG_SYSTEM, strlen(v));
+        if (!is || memcmp(is, v, strlen(v))) why = ETA_UPD_ENOTBEGUN;
+        else if (s == UP_TRIAL) m->ask = UP_KEEP;
+        *a = (update_answer){ why ? ETA_UPD_REFUSED : s == UP_TRIAL ? ETA_UPD_WRITING : ETA_UPD_KEPT, why, 0 };
+        return true;
+    }
+    if (step == ETA_UPD_BEGIN || step == ETA_UPD_END) {
+        if (!h) return false;
+        if (same && (s == UP_WRITING || s == UP_WRITTEN)) {
+            *a = (update_answer){ s == UP_WRITING ? ETA_UPD_WRITING : ETA_UPD_WRITTEN, 0, 0 };
+            return true;
+        }
+    }
+    if (step == ETA_UPD_BEGIN) {
+        if (!(same && mine && s == UP_READY)) why = begin(h, who, playing, now);   /* else a repeat: only answer again */
+    } else if (step == ETA_UPD_PIECE) {
+        const uint8_t *at = field(&t, ETA_TAG_UPDATE_PLACE, 4);
+        uint8_t d[ETA_UPD_PIECE_MAX];
+        int k = eta_tlv_join(b, n, ETA_TAG_UPDATE_DATA, d, sizeof d);
+        if (!at || !k) return false;
+        eta_update u;
+        if (!mine || s != UP_READY || eta_update_parse(m->header, ETA_UPD_HDR, &u)) why = ETA_UPD_ENOTBEGUN;
+        else if (k > 0 && eta_get32(at) == m->got && (uint32_t)k <= u.length - m->got) {   /* else only say what is wanted */
+            memcpy(m->system + m->got, d, (size_t)k);
+            m->got += (uint32_t)k;
+            last = now;
+        }
+    } else if (step == ETA_UPD_END) {
+        eta_update u;
+        if (same && s == UP_FAILED) why = ETA_UPD_EWRITE;
+        else if (!same || !mine || eta_update_parse(m->header, ETA_UPD_HDR, &u)) why = ETA_UPD_ENOTBEGUN;
+        else if (m->got == u.length) {
+            going = false;
+            m->state = UP_WRITING;   /* before asking: the starter's own word on it comes later */
+            m->ask = UP_WRITE;
+            *a = (update_answer){ ETA_UPD_WRITING, 0, 0 };
+            return true;
+        }
+    } else return false;
+    *a = (update_answer){ why ? ETA_UPD_REFUSED : ETA_UPD_RECEIVING, why, why ? 0 : m->got };
+    return true;
+}
