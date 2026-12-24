@@ -9,9 +9,6 @@
 
 enum { TRIAL_S = 180 };
 
-/* From update_header.c. NULL: signed by one of our keys, for this system and board, and newer than what runs. Fills in the system's length and SHA-256. */
-const char *update_header(const uint8_t *h, size_t *len, uint8_t sha[32]);
-
 static struct update_shared *up;
 static int up_fd = -1;
 static pid_t writer = -1;
@@ -45,12 +42,9 @@ static void update_failed(const char *why)
 
 static void write_it(void)   /* a process of its own, so that the watchdog gets fed meanwhile */
 {
-    uint8_t h[UPDATE_HEADER], sha[32];
-    size_t len;
-    memcpy(h, up->header, sizeof h);
-    const char *why = update_header(h, &len, sha);
-    if (!why && len > sizeof up->system) why = "it doesn't fit";
-    if (!why) why = write_place(other, up->system, len, sha);
+    eta_update u;   /* a copy, checked: what the memory says after this no longer counts */
+    int bad = update_check(up->header, &u);
+    const char *why = bad ? "not a newer system signed for this one" : write_place(other, up->system, u.length, u.sha256);
     if (why) snprintf(up->why, sizeof up->why, "%s", why);
     _exit(!!why);
 }
@@ -85,6 +79,7 @@ static const char *update_step(double t)
     } else if (ask == UP_WRITE && writer < 0 && restart_at <= 0) {
         *up->why = 0;
         up->state = UP_WRITING;
+        say("update: all of it is here; writing system %c\n", other);
         writer = fork();
         if (!writer) write_it();
         if (writer < 0) update_failed("can't start the writing");
