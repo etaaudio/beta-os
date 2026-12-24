@@ -17,3 +17,18 @@
 
 **Fault 3, from reading the code:** after one damaged packet, FreeBSD's driver for the Pi's network port stays at that packet for good. Mended in
 `kernel/0003`; the emulator has no such port, so only a Pi can show it.
+
+## A fresh review of the code, before the first real test
+
+Six more faults, which the emulator with its always well-behaved DAC had not shown. All are mended:
+1. The watchdog would never have started on a real Pi: FreeBSD turns 10 s into 17 s, and the Pi's can do 15 s at most. It is 8 s now.
+2. Without a cleanly playing DAC, the card never counted our kernel as working and never saved its messages.
+3. "USB has stopped" could not notice a stopped USB chip, and could restart the Pi when somebody's own USB hub was switched off. It now asks the Pi 4's own hub.
+4. That question could take longer than the watchdog waits. It is asked by a separate program now.
+5. Lost USB packets were reported as good sound. They count as bad now.
+6. A DAC that doesn't answer got the receiver stopped, without a reason.
+
+Also: the card asks for the Pi's full speed, as our kernel can't change it.
+
+Tried after that on standard FreeBSD, emulated on a Mac: DAC out for 13 s. The receiver kept running, and played again 1 s after it found the DAC.
+Faults 1, 3 and 4 can only be shown on a real Pi.
