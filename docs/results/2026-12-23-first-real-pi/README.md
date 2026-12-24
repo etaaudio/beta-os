@@ -87,8 +87,9 @@ the player went on with silence. Whether Mac, cable or Pi was late isn't known.
 | 88.2/24 | 1 s | 20.7 to 26.5 | 0 | 165 | 99.6 |
 | 96/24 | 1 s | 20.4 to 24.0 | 0 | 168 | 100.0 |
 | 176.4/24 | 1 s | 18.9 to 25.5 | 0 | 162 | 101.2 |
+| 192/24 | 1 s | 21.8 to 27.7 | 0 | 162 | 101.5 |
 
-Silence can't show wrong samples or clicks, only that all of it came in time. 192 kHz: see `formats.txt`.
+Silence can't show wrong samples or clicks, only that all of it came in time.
 **Memory still grows,** by 0.2 to 1.2 MB with each new stream.
 
 ## GitHub's music test with the network on: our checker was wrong, the music right
@@ -97,3 +98,20 @@ Silence can't show wrong samples or clicks, only that all of it came in time. 19
 for, and the receiver never said "DAC good" a second time after an unplug, which the test waited for. The same recordings, judged again:
 the minute (2,880,000 frames), the DAC out for 3 and 30 s, the sender stopped for a second and the 300 ms buffer all have 0 wrong, 0 missing, 0 jumps.
 Because of that volume, this shows each sample in its place, to within one rounding step, not the last bit.
+
+## Smooth, and ten restarts, on the real Pi
+
+Silent files again, 22 s each (`smooth.txt`, `smooth300.txt`). Gaps, late and dry at the receiver: 0 in all of them.
+
+| Buffer, sends | Format | Level | Interrupts a second |
+|---|---|---|---|
+| 300 ms, 4 ms | 44.1/24 | 298.1 to 302.6 ms | 136 |
+| 300 ms, 4 ms | 192/24 | 296.8 to 304.6 | 158 |
+| 20 ms, 4 ms | 44.1/24 | 17.0 to 24.8 | 135 |
+| 20 ms, 4 ms | 192/24 | 17.9 to 22.8 | 162 |
+
+- Our mistake: the 20 ms rows were meant to be 300 ms. The `eta` command has no `rx buffer`; the status socket takes it.
+- The Mac's own counters rose between streams (short of sound 0 to 282 times, 3 gaps). They count on across streams; within the 22 s runs they stood still where two rows can be compared.
+- With a new stream every second or two the Pi made about 307 interrupts a second, and up to 202 in the 10 s around a single start.
+- **Memory: about 0.27 MB for each new stream** (102.5 to 109.1 MB over 25 of them), and none while one stream plays on. Not our log: the receiver's words on the card
+  are capped at 200 KB, and the growth this evening is 22 MB. The USB transfers are set up anew for each stream, so that is the first place to look. Not proven.
