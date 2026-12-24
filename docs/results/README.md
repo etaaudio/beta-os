@@ -31,7 +31,8 @@ What we got wrong on the way:
   Run again (`fourth-*`): on two of GitHub's machines all 40 runs were clean, the 8 with a pause too.
 - **On the third machine 13 of 20 runs had gaps**, 3 of the 4 with both switches off among them, and even its clock check was the least even (2.5 ms).
   The same code was clean on the other two, so a busy machine is the likely cause, not proven. Its interrupts were as low as the others'.
-- FreeBSD's own fault checks (`CHECK`) didn't build: an option was missing.
+  In the next round (`fifth-*`) three machines had 60 of 60 clean and one 15 of 20, again also with both switches off.
+- FreeBSD's own fault checks (`CHECK`) didn't build twice: options were missing. Then **20 of 20 clean, no wrong lock order and no broken assumption**.
 
 Not shown: USB interrupts on a real chip, network, a real DAC's feedback, and a pulled plug.
 
