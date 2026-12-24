@@ -3,7 +3,13 @@
 Everything goes here as it happens, newest first: what worked, what failed, and what we got wrong. Raw output lies next to this file.
 A failure stays in the list after it is fixed. Each entry says where it ran; an emulator proves nothing about a real DAC.
 
-## A player that sleeps on the USB core, without touching FreeBSD (2026-12-23)
+## What counts as success
+
+The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting (20 ms buffer, 0.5 ms sends). Test 1 plays it first, with
+the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
+which had 16 or 32 ms.
+
+## 2026-12-23: a player that sleeps on the USB core, without touching FreeBSD
 
 Emulator on GitHub, silence, 10 s runs, three each, all USB work on core 0. Interrupts a second **without USB** (the emulator always makes 1,000
 of those). [Raw](2026-12-23-sleeping-player/).
@@ -12,18 +18,12 @@ of those). [Raw](2026-12-23-sleeping-player/).
 |---|---|---|---|
 | Never sleeps, own core, 5 pieces of 4 ms | 484-491 | 485-488 | 6 of 6 |
 | Never sleeps, own core, 2 pieces of 10 ms | 336-337 | 338-339 | 6 of 6 |
-| Sleeps, on core 0, 5 pieces of 4 ms | 147-158 | 152-178 | 6 of 6 |
-| **Sleeps, on core 0, 2 pieces of 10 ms** | **9-13** | 14-15 | small 3 of 3, standard 1 of 3 |
+| Sleeps, on core 0, 5 pieces of 4 ms | 147-158 | 151-178 | 6 of 6 |
+| **Sleeps, on core 0, 2 pieces of 10 ms** | **8-13** | 14-15 | small 3 of 3, standard 1 of 3 |
 
 So the clock and the signals between cores do go away without changing FreeBSD, if the player rests. The cost is in the last column: with two
 pieces, one late turn is a gap (2.5 and 9.3 ms were lost). The FreeBSD changes aim for the same count with a player that never sleeps.
 Nothing else was running, and no network. Not run on a Pi.
-
-## What counts as success
-
-The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting (20 ms buffer, 0.5 ms sends). Test 1 plays it first, with
-the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
-which had 16 or 32 ms.
 
 ## 2026-12-23: the first small kernel
 
