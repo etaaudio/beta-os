@@ -36,8 +36,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { what: "4 cores, one only for sound", smp: 4, set: "" }
-          - { what: "ODE layout", smp: 4, set: "layout=ode" }
+          - { what: "ODE layout", smp: 4, set: "" }
+          - { what: "ODE layout, again", smp: 4, set: "" }
+          - { what: "sound on core 1", smp: 4, set: "layout=beta" }
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }

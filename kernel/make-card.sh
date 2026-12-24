@@ -50,9 +50,9 @@ name=Beta-OS
 # How much music waits in the Pi, in ms: 10 to 500. ETA can change it too.
 buffer_ms=20
 
-# Only until we know which is best: how the four cores are used.
-# beta: core 1 for sound. ode: core 3 for sound, core 1 for the other programs, core 2 free.
-layout=beta
+# Only until the real Pi has confirmed it: how the four cores are used.
+# ode: core 3 for sound, core 1 for the other programs, core 2 free. beta: core 1 for sound.
+layout=ode
 B
 sed -i '' -e 's/$/\r/' /mnt/BETA.TXT   # for Windows' Notepad
 # full speed from the start: our kernel can't change the Pi's speed, and it would stay at 600 MHz. No overvolting, so no mark in the chip
