@@ -1,6 +1,6 @@
 # The music card
 
-For [0.1.0-beta.1](https://github.com/etaaudio/beta-os/releases), called `beta-os-music8` in our results. You need a Raspberry Pi 4, your USB DAC, a network cable, a computer with
+For [the newest version](https://github.com/etaaudio/beta-os/releases/latest). You need a Raspberry Pi 4, your USB DAC, a network cable, a computer with
 ETA, and a **spare** SD card. Everything on that card is erased. Don't use your ODE or Lyte OS card.
 
 1. Download the file that ends in `card.img.xz`. No need to unpack it. Write it to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
@@ -15,11 +15,12 @@ ETA, and a **spare** SD card. Everything on that card is erased. Don't use your 
 |---|---|
 | `name=Beta-OS` | The name you see in ETA |
 | `buffer_ms=20` | The buffer at the start. ETA can change it while it plays, from 0.5 ms; that lasts until the Pi restarts. **5 ms is the smallest that proved clean** |
-| `layout=ode` | How the four cores are used. Only for our tests |
 
 **If something is wrong:** switch the Pi off, put the card in your computer, open the small drive and send `RESULTS.TXT`.
 
 **Good to know**
+- **A new version:** write the card again. It doesn't update itself.
+- You can switch the Pi off at any time. If your computer then offers to check or repair the card, that is harmless and not needed.
 - One sender plays at a time. If another one, BAE for example, is playing to the Pi, ETA has to wait.
 - Use the cable. Over Wi-Fi there were gaps.
 - Unplug the DAC and plug it in again: the music comes back by itself.
