@@ -31,8 +31,20 @@ Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
   7 to 52 interrupts a second, 9.8 on average; memory 119.9 to 120.2 MB; level 17.9 to 34.4 ms, one reading above 30. Meant for 0.5 ms sends: another
   test put the setting back to 4 ms as this one started. Ten minutes at 0.5 ms are still to do.
 
-**USB blocks** (`usb-blocks.txt`, 30 s each): 2, 1 and 0.5 ms took effect, 0.25 and 0.125 ms stayed at 2 ms (this DAC's slowest setting has a packet every
-0.5 ms, probably). 0 gaps, 9 to 10 interrupts a second whatever the size: no gain. The sends were 0.5 ms at first, then probably 4 ms, by our mistake above.
+**USB blocks**, 20 ms buffer, 0.5 ms sends, 5 s to settle and 30 s measured, changed while music played:
+
+| Block | Transfers | Gaps, dry | Level, ms | Interrupts a second |
+|---|---|---|---|---|
+| 2 ms (automatic) | 16 | 0 | 20.2 to 20.6 | 8 |
+| 1 ms | 16 | 0 | 19.8 to 24.8 | 10 |
+| 0.5 ms | 32 | 0 | 19.6 to 24.6 | 9 |
+| 0.25 ms | 64 | **failed** | | |
+| 0.125 ms | 120 | **failed** | | |
+
+No gain from smaller blocks. The two that failed (one try each): no sign of life from the receiver for 500 ms at a time, then no DAC, then the receiver
+started anew and music came back at 2 ms. Whether the Pi restarted or only the receiver wasn't seen; the cause is unknown. The many transfers are what sets
+them apart. The receiver now offers 0.5 ms as the smallest. A first run (`usb-blocks.txt`) had our other test's settings mixed in: its figures don't count,
+and its clean counters for 0.25 and 0.125 ms were those of the stream after the restart.
 
 ## Memory: every start of the DAC took 48 pages for good
 
