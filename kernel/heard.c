@@ -8,6 +8,19 @@
 
 enum { LONGEST = 48000 * 300, LOOK = 8, END = 384 };
 
+/* QEMU's DAC plays at 240/255 of full volume, and rounds. So this shows that each sample is there and in its place, not that its last bit is right. */
+static bool same(uint32_t sent, uint32_t heard)
+{
+    for (int i = 0; i < 2; i++, sent >>= 16, heard >>= 16)
+        if (abs((int16_t)heard * 255 - (int16_t)sent * 240) > 260) return false;
+    return true;
+}
+static bool match(const uint32_t *sent, const uint32_t *heard)
+{
+    for (int i = 0; i < LOOK; i++) if (!same(sent[i], heard[i])) return false;
+    return true;
+}
+
 int main(int argc, char **argv)
 {
     static uint32_t ref[LONGEST + LOOK];
@@ -34,7 +47,7 @@ int main(int argc, char **argv)
         size_t began = i, p = 0, start = 0, right = 0, wrong = 0, silent = 0, jumps = 0;
         bool placed = false;
         while (i < n) {
-            if (placed && p < LONGEST && w[i] == ref[p]) { right++; i++; p++; continue; }
+            if (placed && p < LONGEST && same(ref[p], w[i])) { right++; i++; p++; continue; }
             if (!w[i]) {
                 size_t z = 1;
                 while (i + z < n && !w[i + z]) z++;
@@ -43,7 +56,7 @@ int main(int argc, char **argv)
                 continue;
             }
             size_t q = LONGEST;   /* not what should come next: does another part of the signal go on here? */
-            if (looks < 3000 && i + LOOK <= n) for (looks++, q = 0; q < LONGEST && (ref[q] != w[i] || memcmp(ref + q, w + i, LOOK * 4)); q++) {}
+            if (looks < 3000 && i + LOOK <= n) for (looks++, q = 0; q < LONGEST && !match(ref + q, w + i); q++) {}
             if (q < LONGEST) {
                 if (placed) jumps++; else start = q;
                 placed = true;

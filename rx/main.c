@@ -88,9 +88,10 @@ static bool find_dac(void)   /* at the lowest rate and the largest sample size *
     return true;
 }
 
+static int said = -1;   /* what was said about the DAC last; -1: nothing yet */
+
 static void check_dac(void)   /* once a second */
 {
-    static int said = -1;
     uint64_t t = now_ns() - from;
     if (t < 1000 * MS) return;
     const usb_stats *c = usb_count();
@@ -130,6 +131,7 @@ int main(int argc, char **argv)
             rx_dac(usb_why(), NULL, 0);
             dac = false;
             dac_rate = 0;
+            said = -1;
             look = now_ns() + 500 * MS;
         }
         size_t n;
