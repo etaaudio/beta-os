@@ -26,3 +26,30 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.conf }}", path: "kernel.bin\nkernel.elf\nroot/receiver\nroot/sbin/init\n*.wav.xz\n*.log\npi4.txt\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
+  cores:   # the same kernel, its cores used in different ways
+    name: Cores, ${{ matrix.what }}
+    needs: kernel
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: "4 cores, one only for sound", smp: 4, set: "" }
+          - { what: "2 cores, one only for sound", smp: 2, set: "" }
+          - { what: "4 cores, all kept busy", smp: 4, set: "busy=1" }
+          - { what: "4 cores, sound on any", smp: 4, set: "sound_core=-1" }
+          - { what: "1 core for everything", smp: 1, set: "sound_core=0" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mtools dosfstools qemu-system-arm ipxe-qemu >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { name: MUSIC }
+      - env: { CORES: "${{ matrix.what }}", SMP: "${{ matrix.smp }}", SET: "${{ matrix.set }}" }
+        run: |
+          truncate -s 64M sd.img; echo "2048,,c" | sfdisk -q sd.img; mkfs.vfat -F 16 --offset 2048 sd.img $((63 * 1024)) >/dev/null
+          printf 'log=1\n%s\n' "$SET" >BETA.TXT; mcopy -i sd.img@@1M BETA.TXT ::
+          sudo env CORES="$CORES" SMP="$SMP" bash kernel/music-test.sh 2>&1 | tee results.txt
+          grep '^RESULT' results.txt >>"$GITHUB_STEP_SUMMARY"

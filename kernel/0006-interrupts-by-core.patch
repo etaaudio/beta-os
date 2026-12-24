@@ -1,0 +1,38 @@
+Interrupts by core. FreeBSD counts each source's, but a clock's interrupt for all cores together. hw.intr_by_cpu has for each core every
+interrupt it took, and its clock's.
+
+--- a/sys/kern/subr_intr.c
++++ b/sys/kern/subr_intr.c
+@@ -179,6 +179,11 @@ size_t sintrnames;
+ int nintrcnt;
+ static bitstr_t *intrcnt_bitmap;
+ 
++/* By CPU: every interrupt taken, and those of its own devices, its clock's. */
++static u_long intr_by_cpu[MAXCPU][2];
++SYSCTL_OPAQUE(_hw, OID_AUTO, intr_by_cpu, CTLFLAG_RD | CTLFLAG_MPSAFE,
++    intr_by_cpu, sizeof(intr_by_cpu), "LU", "Interrupts by CPU: all, private");
++
+ static struct intr_irqsrc *intr_map_get_isrc(u_int res_id);
+ static void intr_map_set_isrc(u_int res_id, struct intr_irqsrc *isrc);
+ static struct intr_map_data * intr_map_get_map_data(u_int res_id);
+@@ -248,9 +253,10 @@ static inline void
+ isrc_increment_count(struct intr_irqsrc *isrc)
+ {
+ 
+-	if (isrc->isrc_flags & INTR_ISRCF_PPI)
++	if (isrc->isrc_flags & INTR_ISRCF_PPI) {
+ 		atomic_add_long(&isrc->isrc_count[0], 1);
+-	else
++		intr_by_cpu[curcpu][1]++;
++	} else
+ 		isrc->isrc_count[0]++;
+ }
+ 
+@@ -345,6 +351,7 @@ intr_irq_handler(struct trapframe *tf, uint32_t rootnum)
+ 
+ 	VM_CNT_INC(v_intr);
+ 	critical_enter();
++	intr_by_cpu[curcpu][0]++;
+ 	td = curthread;
+ 	oldframe = td->td_intr_frame;
+ 	td->td_intr_frame = tf;

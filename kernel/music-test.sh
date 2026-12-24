@@ -1,5 +1,6 @@
 #!/bin/bash
 # ETA's real Linux sender plays over a network to the card's kernel in an emulator, and what reached the DAC is compared with what was sent.
+# CORES="<what>": instead, the interrupts of each core while music plays, 20 s after its start, 40 s long. SMP: how many cores there are.
 # Run by build.sh on GitHub's Ubuntu, as root, in the top folder: music-test.sh. Wants kernel.bin and sd.img. Leaves *.wav and *.log.   SPDX-License-Identifier: MIT
 set -u
 top=$PWD bad=0 c=lyte-os/eta-protocol/common
@@ -18,7 +19,7 @@ sysctl -qw net.ipv6.conf.tap0.disable_ipv6=0 net.ipv6.conf.tap0.accept_dad=0
 ip link set tap0 up
 guest=fe80::5054:ff:fe12:3456%tap0
 : >console.txt
-timeout 900 qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 1024 -display none -monitor unix:monitor,server=on,wait=off \
+timeout 900 qemu-system-aarch64 -M virt -cpu cortex-a72 -smp ${SMP:-4} -m 1024 -display none -monitor unix:monitor,server=on,wait=off \
     -netdev tap,id=n,ifname=tap0,script=no,downscript=no -device virtio-net-pci,netdev=n,mac=52:54:00:12:34:56,romfile= \
     -audiodev wav,id=a,path=heard.wav,out.frequency=48000,out.channels=2,out.format=s16 \
     -drive id=sd,if=none,format=raw,file=sd.img -device sdhci-pci -device sd-card,drive=sd \
@@ -110,6 +111,22 @@ step() {   # step <name> <what> <function> [more]: twice at most
     fail "$what"; tail -5 "$name.log" | cut -c1-200
 }
 
+if [ -n "${CORES:-}" ]; then
+    good 0 100 || { fail "the receiver never had the DAC playing"; tail -40 console.txt; exit 1; }
+    tr -d '\r' <console.txt | grep -a -E '^settings|not understood'
+    sleep 2; at=$(size); lines=$(wc -l <console.txt)
+    send --seconds 66 >cores.log 2>&1
+    judge cores "$at" 3167000 1 && sound=whole || sound="NOT whole"
+    # a count every 10 s: the two in the first 20 s are left out, the next four are the test
+    tail -n +$((lines + 1)) console.txt | tr -d '\r' | grep -a -E '^[0-9]+ s: (interrupts|core )' | awk -v what="$CORES" -v sound="$sound" '
+        /interrupts\/s/ { n++; next }
+        n > 2 && n < 7 { c = $4 + 0; sum[c] += $5; if (!(c in low) || $5 < low[c]) low[c] = $5; if ($5 > top[c]) top[c] = $5; for (i = 8; i < NF; i += 2) { v = $(i + 1) + 0; if ($i == "clock") $i = "clock"; from[c, $i] += v; name[$i] = 1 } if (c > most) most = c; seen[n] = 1 }
+        END { for (i in seen) k++; if (k < 4) { print "FAILED: only " k + 0 " counts"; exit 1 }
+            printf "RESULT %s; sound %s", what, sound
+            for (c = 0; c <= most; c++) { all += sum[c] / k; printf "; core %d %.1f (%.1f to %.1f:", c, sum[c] / k, low[c], top[c]; for (x in name) if (from[c, x] / k >= .1) printf " %s %.1f", x, from[c, x] / k; printf ")" }
+            printf "; total %.1f\n", all }' || { bad=1; tail -60 console.txt; }
+    exit $bad
+fi
 if good 0 150; then
     sleep 3
     step minute "a minute of ETA, sends of 0.5 ms, buffer 20 ms" minute
