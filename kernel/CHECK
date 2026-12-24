@@ -1,0 +1,8 @@
+# BETA with FreeBSD's own fault checks: wrong locks and broken assumptions stop it. Slow: its counts and gaps don't count. SPDX-License-Identifier: MIT
+include		BETA
+ident		CHECK
+options 	INVARIANTS
+options 	INVARIANT_SUPPORT
+options 	WITNESS
+options 	WITNESS_SKIPSPIN
+options 	USB_DEBUG
