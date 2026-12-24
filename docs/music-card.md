@@ -1,9 +1,9 @@
 # The music card
 
-For the newest card, `beta-os-music8`. There is no public download yet. You need a Raspberry Pi 4, your USB DAC, a network cable, a computer with
+For [0.1.0-beta.1](https://github.com/etaaudio/beta-os/releases), called `beta-os-music8` in our results. You need a Raspberry Pi 4, your USB DAC, a network cable, a computer with
 ETA, and a **spare** SD card. Everything on that card is erased. Don't use your ODE or Lyte OS card.
 
-1. Write the image to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
+1. Download the file that ends in `card.img.xz`. No need to unpack it. Write it to the spare card with Raspberry Pi Imager ("Use custom"). Choose "No" if it offers to change settings.
 2. Turn the volume **down**.
 3. Put the card in the Pi. Connect the DAC to a blue USB socket, and the network cable straight to your computer. Then the power.
 4. "Beta-OS" shows up in ETA by itself.
