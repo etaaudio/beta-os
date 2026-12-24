@@ -4,11 +4,13 @@ Research: can a BSD kernel do what [Lyte OS](https://github.com/etaaudio/lyte-os
 Pi 4 takes ETA audio from the network cable and plays it bit-perfect on a USB DAC.
 
 **Status (2026-12-24): it plays ETA music on a real Pi 4**, from its own small FreeBSD kernel, with 5 to 9 interrupts a second. It is still research: tried on
-one Pi with one DAC, and there is no download yet. Nobody expects it to sound different from Lyte OS or ODE.
+one Pi with one DAC. Nobody expects it to sound different from Lyte OS or ODE.
+
+**[Download the beta card](https://github.com/etaaudio/beta-os/releases)** and [how to use it](docs/music-card.md). For a **spare** SD card: everything on it is erased.
 
 ## Where it stands
 
-Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`.
+Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`, published as 0.1.0-beta.1.
 
 | | |
 |---|---|
@@ -70,4 +72,4 @@ and through Lyte OS [eta-protocol](https://github.com/etaaudio/eta-protocol). To
 
 ## Licence
 
-MIT, see `LICENSE`. FreeBSD keeps its own licences, mostly BSD.
+MIT, see `LICENSE`. FreeBSD and the Pi's start-up files on the card keep their own licences: see [NOTICE.md](NOTICE.md).
