@@ -15,6 +15,9 @@ which had 16 or 32 ms.
 The silent DAC (next entry), and DACs that report their speed in another scale: eta-usb b8e4be1. A DAC that counts in 10.14, or per millisecond, was never followed, so it would run
 dry or over after a while. eta-usb's own test covers that with a pretend DAC. QEMU's DAC reports no speed, so the card tests don't show it. No real DAC like that was tried.
 
+The published card (ca013131) in GitHub's Card test, run 51658864723, in QEMU: plays after 12 of 12 power cuts; starts without a DAC; a DAC plugged in plays after 1.2 to 4.8 s; the
+cable out for 5 s: no complaint. Not on a real Pi.
+
 ## 2026-12-24: a DAC that is plugged in but silent
 
 The receiver was stopped every 12 s and forgot its senders. Mended, shown with a pretend DAC only. [Details](2026-12-24-silent-dac/).
