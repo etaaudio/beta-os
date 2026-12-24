@@ -11,5 +11,5 @@ start() {   # start <text>: until it says that, then the power goes
     tr -d '\r' <console.txt >>all.txt; echo "--- the power goes" >>all.txt
 }
 start 'HANGS NOW|THE END'; start 'THE END'
-mtype -i run.img@@1M ::RESULTS.TXT | tr -d '\r' | tee results.txt
-grep -q '^ALL PASSED' results.txt || { tail -120 all.txt; exit 1; }
+{ mtype -i run.img@@1M ::RESULTS.TXT || true; } | tr -d '\r' | tee results.txt
+grep -q '^ALL PASSED' results.txt || { head -150 all.txt; tail -60 all.txt; exit 1; }
