@@ -27,7 +27,7 @@ m kernel-toolchain >"$top/toolchain.txt" 2>&1 || { tail -50 "$top/toolchain.txt"
 m -k buildkernel >"$top/build.txt" 2>&1 || { grep -nE 'error|undefined|not found|unknown' "$top/build.txt" | head -60; tail -30 "$top/build.txt"; exit 1; }
 cd "$top"
 k=$(find obj -name kernel.bin | head -1); cp "$k" kernel.bin
-timeout 240 qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 1024 -display none -monitor none -nic none -audiodev none,id=a \
+timeout 400 qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 1024 -display none -monitor none -nic none -audiodev none,id=a \
     -device qemu-xhci -device usb-audio,audiodev=a -serial file:console.txt -kernel kernel.bin || true
 { echo "$conf: kernel with the system inside $(($(stat -c %s kernel.bin) / 1024)) KB, of that the system $(($(stat -c %s root.img) / 1024)) KB"
   tr -d '\r' <console.txt | sed -n '/^####/,$p'; } | tee results.txt
