@@ -55,17 +55,27 @@ int main(void)
         if (p[i].ki_flag & P_KPROC) { kernel++; threads += (unsigned)p[i].ki_numthreads; } else programs++;
     }
     printf("programs %u, of the kernel's own %u with %u threads\n", programs, kernel, threads);
-    for (int r = 0; r < 10; r++) {
-        if (r == 4) usb_on_core_0();
+    static const struct { const char *name; int core; char *args[8]; } ways[] = {   /* core -1: anywhere */
+        { "sleeping, anywhere", -1, { "play", "-e", "-s", "10", "-n5" } },
+        { "busy, on core 1", 1, { "play", "-e", "-s", "10", "-n5", "-w" } },
+        /* from here USB is on core 0 */
+        { "busy, on core 1", 1, { "play", "-e", "-s", "10", "-n5", "-w" } },
+        { "busy, on core 1, pieces of 10 ms", 1, { "play", "-e", "-s", "10", "-n2", "-m10", "-w" } },
+        { "sleeping, on core 0", 0, { "play", "-e", "-s", "10", "-n5" } },
+        { "sleeping, on core 0, pieces of 10 ms", 0, { "play", "-e", "-s", "10", "-n2", "-m10" } },
+    };
+    for (int r = 0; r < 14; r++) {
+        int w = r < 2 ? r : 2 + (r - 2) % 4, st;
+        if (r == 2) usb_on_core_0();
         pid_t c = fork();
         if (!c) {
-            cpuset_t s; CPU_ZERO(&s); CPU_SET(1, &s);
-            if (r & 1) cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_PID, -1, sizeof s, &s);
-            printf("== %s\n", r & 1 ? "busy, on core 1" : "sleeping");
-            execl("/play", "play", "-e", "-n", "5", "-s", "10", r & 1 ? "-w" : NULL, NULL);
+            cpuset_t s; CPU_ZERO(&s); CPU_SET(ways[w].core < 0 ? 0 : ways[w].core, &s);
+            if (ways[w].core >= 0 && cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_PID, -1, sizeof s, &s)) printf("FAIL not on core %d\n", ways[w].core);
+            printf("== %s\n", ways[w].name);
+            execv("/play", ways[w].args);
             _exit(127);
         }
-        int st; waitpid(c, &st, 0);
+        waitpid(c, &st, 0);
     }
     printf("THE END\n");
     sleep(1);
