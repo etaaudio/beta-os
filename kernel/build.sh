@@ -18,7 +18,8 @@ e=eta-update
 sign="-Ieta-update/common -Ilyte-os/eta-protocol/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c rx/update_check.c"
 cc="clang-18 --target=aarch64-unknown-freebsd15.1 --sysroot=$top/base -fuse-ld=lld-18 -O2 -mcpu=cortex-a72+nocrypto -flto -Wall -Wextra -static -Iusbtest"
 patch -d lyte-os -p1 <eta-update/lyte-os.patch
-version=$(cat VERSION) keys=
+version=$(cat VERSION)
+keys="-DUPDATE_KEYS=$(grep -v '^#' kernel/update-keys | sed 's/../0x&,/g; s/^/{/; s/$/},/' | tr -d '\n')"
 [ $name != UPDATE ] || {   # a key only for this test: made here, and gone with this computer
     gcc -O2 -std=c11 $sign -DVERSION='""' eta-update/tools/eta-mkupdate.c -o mkupdate
     (umask 077; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' >test.key); keys="-DUPDATE_KEYS={$(./mkupdate --public --key-fd 3 3<test.key | sed 's/../0x&,/g')}"; }
