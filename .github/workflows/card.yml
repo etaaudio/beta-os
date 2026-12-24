@@ -1,0 +1,34 @@
+name: Card
+
+# The card as people download it: starting without a DAC, DAC and cable pulled, the power cut again and again. Started by hand, with a release's name.
+on:
+  workflow_dispatch:
+    inputs: { release: { description: "The release, such as v1.1.0", required: true } }
+  pull_request:
+    paths: ["kernel/card-test.py", ".github/workflows/card.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  card:
+    name: ${{ matrix.what }} ${{ matrix.seed }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ what: dac }, { what: cuts, seed: 1 }, { what: cuts, seed: 2 }, { what: cuts, seed: 3 }, { what: cuts, seed: 4 }] }
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends qemu-system-arm qemu-efi-aarch64 dosfstools >/dev/null
+      - env: { GH_TOKEN: "${{ github.token }}", RELEASE: "${{ inputs.release || 'v0.1.0-beta.1' }}" }
+        run: |
+          gh release download "$RELEASE" -p '*-card.img.xz' -p SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS
+          xz -dc ./*-card.img.xz >card.img && truncate -s 128M card.img   # an emulated card has to be a power of two
+          python3 kernel/card-test.py card.img ${{ matrix.what }} ${{ matrix.seed }}
+      - if: always()
+        run: |
+          python3 -c 'd = open("card.img", "rb").read(); open("fat.img", "wb").write(d[1048576:1048576 + 194560 * 512])'
+          fsck.vfat -n fat.img | tee fsck.txt || true
+          mkdir -p m; sudo mount -o loop,ro fat.img m; xz -dc ./*-card.img.xz >first.img; mkdir -p f; sudo mount -o loop,ro,offset=1048576 first.img f
+          diff -rq f m | tee diff.txt || true; [ -z "$(grep -v 'RESULTS.TXT' diff.txt)" ]   # nothing but its notes may have changed
