@@ -6,9 +6,11 @@
 #include <sys/user.h>
 #include <sys/wait.h>
 #include <fcntl.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 static long num(const char *name)
@@ -35,6 +37,42 @@ static void usb_on_core_0(void)
     printf("#### USB on core 0: %u interrupts and %u threads moved\n", irqs, threads);
 }
 
+static bool set(const char *name, int v) { return !sysctlbyname(name, NULL, NULL, &v, sizeof v); }
+
+static void on_core(int n)
+{
+    cpuset_t s; CPU_ZERO(&s); CPU_SET(n, &s);
+    if (cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_PID, -1, sizeof s, &s)) printf("FAIL not on core %d\n", n);
+}
+
+/* The processor's own counter, which no kernel winds */
+static double raw(void)
+{
+    unsigned long n, hz;
+    __asm__ volatile("isb; mrs %0, cntvct_el0; mrs %1, cntfrq_el0" : "=r"(n), "=r"(hz));
+    return (double)n / (double)hz;
+}
+
+static double told(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
+
+/* On the core without a clock: does time still run right, and does a nap last as long as asked? */
+static void check_clock(void)
+{
+    double r = raw(), t = told(), worst = 0;
+    while (raw() - r < 60) { double off = (told() - t) - (raw() - r); if (off < 0) off = -off; if (off > worst) worst = off; }
+    printf("clock against the processor's counter, 60 s busy: at most %.3f ms apart\n", worst * 1e3);
+    bool bad = worst > .02;   /* the emulator may pause between the two readings */
+    static const double naps[] = { .02, .2, .5, 2 };
+    for (int k = 0; k < 12; k++) {
+        double nap = naps[k % 4], busy = raw();
+        while (raw() - busy < .37) ;   /* so the last tick is long ago */
+        double a = raw(); usleep((useconds_t)(nap * 1e6)); double got = raw() - a;
+        printf("nap of %.0f ms took %.1f ms\n", nap * 1e3, got * 1e3);
+        bad |= got < nap || got > nap + .2;
+    }
+    printf("%s\n", bad ? "CLOCK WRONG" : "CLOCK RIGHT");
+}
+
 int main(void)
 {
     int fd = open("/dev/console", O_RDWR);
@@ -55,28 +93,26 @@ int main(void)
         if (p[i].ki_flag & P_KPROC) { kernel++; threads += (unsigned)p[i].ki_numthreads; } else programs++;
     }
     printf("programs %u, of the kernel's own %u with %u threads\n", programs, kernel, threads);
-    static const struct { const char *name; int core; char *args[8]; } ways[] = {   /* core -1: anywhere */
-        { "sleeping, anywhere", -1, { "play", "-e", "-s", "10", "-n5" } },
-        { "busy, on core 1", 1, { "play", "-e", "-s", "10", "-n5", "-w" } },
-        /* from here USB is on core 0 */
-        { "busy, on core 1", 1, { "play", "-e", "-s", "10", "-n5", "-w" } },
-        { "busy, on core 1, pieces of 10 ms", 1, { "play", "-e", "-s", "10", "-n2", "-m10", "-w" } },
-        { "sleeping, on core 0", 0, { "play", "-e", "-s", "10", "-n5" } },
-        { "sleeping, on core 0, pieces of 10 ms", 0, { "play", "-e", "-s", "10", "-n2", "-m10" } },
+    /* the same busy player each time; only the two switches change */
+    static const struct { const char *name; int collect, quiet; } ways[] = {
+        { "as it was", 0, -1 }, { "collects its USB", 1, -1 }, { "no clock on its core", 0, 1 }, { "both", 1, 1 },
     };
-    for (int r = 0; r < 14; r++) {
-        int w = r < 2 ? r : 2 + (r - 2) % 4, st;
-        if (r == 2) usb_on_core_0();
+    usb_on_core_0();
+    for (int r = 0; r < 16; r++) {
+        int w = r % 4, st;
+        if (!set("hw.usb.owner_collects", ways[w].collect) || !set("kern.eventtimer.quietcpu", ways[w].quiet)) printf("FAIL no such switch\n");
         pid_t c = fork();
         if (!c) {
-            cpuset_t s; CPU_ZERO(&s); CPU_SET(ways[w].core < 0 ? 0 : ways[w].core, &s);
-            if (ways[w].core >= 0 && cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_PID, -1, sizeof s, &s)) printf("FAIL not on core %d\n", ways[w].core);
+            on_core(1);
             printf("== %s\n", ways[w].name);
-            execv("/play", ways[w].args);
+            execv("/play", (char *[]){ "play", "-e", "-s", "10", "-n5", "-w", NULL });
             _exit(127);
         }
         waitpid(c, &st, 0);
     }
+    set("kern.eventtimer.quietcpu", 1);
+    on_core(1);
+    check_clock();
     printf("THE END\n");
     sleep(1);
     reboot(RB_POWEROFF);
