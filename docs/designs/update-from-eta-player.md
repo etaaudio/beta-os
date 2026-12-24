@@ -8,19 +8,20 @@ A new βETA OS or Lyte OS means taking the SD card out, writing it on a computer
 
 ## What it does
 
-ETA Player shows **"Beta-OS 1.2.0: version 1.3.0 is available"** and a button, **Update**. A click stops the music, sends the new system to the Pi and restarts it. If the new system
-does not work, the Pi goes back to the old one.
+You download the update file in your browser. In ETA Player you click **Update the Pi** and choose that file, or drop it on the window. ETA Player says **"Beta-OS 1.2.0 becomes
+1.3.0"** and asks for a yes. Then the music stops, the new system goes to the Pi, and the Pi restarts. If the new system does not work, the Pi goes back to the old one.
+
+**ETA Player never looks for updates by itself.** The owner decided that. It asks nothing of GitHub or anyone else.
 
 **Goals**
-- One click, over the network or a single cable. The Pi needs no internet.
+- Choose a file and say yes, over the network or a single cable. Neither the Pi nor ETA Player needs the internet.
 - A failed update, or the power going off during one, leaves a Pi that starts.
 - Only systems made by ETA Audio are accepted.
 - While music plays: no extra interrupts, and nothing more written to the card than now.
 - βETA OS and Lyte OS work the same way.
 
 **Not in the first version**
-- Updating by itself, without a click.
-- Pre-releases in the window. For tests there is a command, `eta rx update <file>`.
+- Looking for updates, downloading them, or updating without a yes.
 - ETA Player on Windows, and ODE.
 - The Pi's own start-up files, and going back to an older version. Both need a new card, as now.
 
@@ -29,15 +30,15 @@ does not work, the Pi goes back to the old one.
 ## How it works
 
 ```
- GitHub --download--> ETA Player --> ETA on the Mac --network--> receiver on the Pi --> starter on the Pi --> SD card
-                      asks, shows    sends the pieces            no rights: only       checks the
-                      progress       and "keep"                  collects              signature, writes
+ file you chose --> ETA Player --> ETA on the Mac --network--> receiver on the Pi --> starter on the Pi --> SD card
+                    asks, shows    sends the pieces            no rights: only       checks the
+                    progress       and "keep"                  collects              signature, writes
 ```
 
 1. **Which version runs.** The Pi adds its system and version to the message that already carries its name (CAPS), for example `beta-os 1.2.0`. An older card sends none: ETA Player
    then says that the card must be written once by hand.
-2. **Is there a newer one.** ETA Player asks GitHub for the latest normal release when its window opens, at most once a day. GitHub sees the Mac's internet address, as with any
-   download. Nothing about the Pi is sent. The Mac and the Pi compare versions with the same code; 1.3.0-beta.1 is older than 1.3.0.
+2. **Is it newer.** ETA Player reads the version in the file's header and compares it with the Pi's. A file that is older, the same, or for another system is refused at once, in plain
+   words. The Mac and the Pi compare with the same code; 1.3.0-beta.1 is older than 1.3.0. Pre-releases work the same way: whoever downloads one has chosen it.
 3. **The update file.** Each release gets one more file, for example `beta-os-1.3.0.update`: a short header, then the system file. The header has the system's name, the board, the
    version, the length, the SHA-256 of the system file, and an Ed25519 signature over all of that.
 4. **Sending.** The header goes first. The Pi refuses it at once if the signature is wrong, it is for another system or board, it isn't newer than the running version, or **the Pi is
@@ -102,6 +103,7 @@ In both cases the card knows two public keys. The second private key is a spare,
 ## Alternatives
 
 - **ETA Player writes the SD card.** Simple, but the card still has to come out, and it needs administrator rights and a way to never pick the wrong disk.
+- **ETA Player looks for new versions,** once a day or with a button. The owner doesn't want it to search.
 - **The Pi downloads by itself.** Not with only a cable to the Mac. It would need internet, encryption and certificates in a system that has two programs.
 - **Overwrite the running system, no second place.** Less work. A power cut or a bad version leaves a Pi that doesn't start.
 - **Two whole partitions, as the Pi's documentation shows.** Also updates the start-up files, but βETA OS starts through U-Boot, which looks for its files by itself.
@@ -134,10 +136,10 @@ real Pi only.
 **`eta-sender`** (the ETA session)
 - `mac/Daemon/control.c`, `etad.h`, `status_sock.c`, `build.mk`: send the pieces, repeat lost ones, send "keep", report progress. ETA's service may not read the user's folders, so ETA
   Player and the command open the file and hand it over.
-- `mac/CLI`: `eta rx update <file>`.
+- `mac/CLI`: `eta rx update <file>`, for tests.
 
 **`eta`** (the ETA session)
-- `mac/App/ETAPlayer.swift`: the version, the button, progress, and the results in plain words.
+- `mac/App/ETAPlayer.swift`: the Pi's version, choosing or dropping the file, the yes, progress, and the results in plain words.
 
 **`beta-os`** (this session)
 - `rx/main.c`: collect the pieces, answer. The rules themselves are in `lyte-os/rx/eta.c` and `eta.h`, shared with Lyte OS; the links to `lyte-os` and `eta-protocol` move.
@@ -152,5 +154,5 @@ real Pi only.
 - `rx/eta.c`, `rx/eta.h`: the shared rules. `rx/main.c`, `init/starter.c`: as for βETA OS. `kernel/lyte.config`: SD card and FAT; `build.sh`: the check that forbids them, and the two places.
   `boot/config.txt`, `boot/tryboot.txt` (new). `tests/`: as above.
 
-**Order:** the proofs; the protocol; βETA OS with `eta rx update`; ETA Player's button; Lyte OS. All of it in pre-releases first. A normal release needs an update and a failed update on
+**Order:** the proofs; the protocol; βETA OS with `eta rx update`; ETA Player's window; Lyte OS. All of it in pre-releases first. A normal release needs an update and a failed update on
 the real Pi, and the owner's yes.
