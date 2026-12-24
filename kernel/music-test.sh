@@ -97,6 +97,15 @@ s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(sys.argv[1]); s.se
     stop_sender
     judge "$1" "$at" 384000 0
 }
+small() {   # small <name> <ms>: is the buffer taken, and does music play? Gaps are told, not judged: GitHub's computers stand still for longer than this
+    local at; at=$(size)
+    send >"$1.log" 2>&1 &
+    sleep 4; ask "rx buffer $2" | tee "$1.ask"; sleep 12
+    stop_sender
+    judge "$1" "$at" 384000 0 && echo "  $2 ms: no gaps" || echo "  $2 ms: with gaps"
+    grep -q '"ok": *true' "$1.ask" && awk '/^stream/ { for (i = 2; i <= NF; i++) if ($i ~ /^frames/) n += $(i - 1) } END { exit !(n >= 384000) }' "$1.heard.log"
+}
+back() { local at; at=$(size); send >"$1.log" 2>&1 & sleep 4; ask "rx buffer 20"; sleep 14; stop_sender; judge "$1" "$at" 384000 0; }
 step() {   # step <name> <what> <function> [more]: twice at most
     local name=$1 what=$2 how=$3 try ok; shift 3
     for try in 1 2; do
@@ -135,6 +144,9 @@ if good 0 150; then
     step unplug30 "the DAC unplugged for 30 s" unplug 30
     step stall "the sender stands still for a second" stall
     step blocks "USB blocks of 1 ms, then automatic, while it plays" blocks
+    step small5 "a buffer of 5 ms" small 5
+    step small3 "a buffer of 3 ms" small 3
+    step back "back to 20 ms" back
     step buffer "the buffer set to 300 ms by the sender" buffer
 else fail "the receiver never had the DAC playing"; fi
 echo "== the receiver's own words"; tr -d '\r' <console.txt | grep -a 'receiver:' | tail -40
