@@ -1,0 +1,9 @@
+# The card that plays ETA music: CARD and the emulator's network port, so that the kernel
+# that is tested is the one on the card. SPDX-License-Identifier: MIT
+include		CARD
+ident		MUSIC
+device		virtio
+device		virtio_pci
+device		vtnet
+# for the Pi 4's own processor, which has no crypto instructions: docs/results/2026-12-24-compilers
+makeoptions	COPTFLAGS="-O2 -pipe -mcpu=cortex-a72+nocrypto"
