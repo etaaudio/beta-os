@@ -2,7 +2,9 @@
  * restarts the Pi if USB has died. Also runs under standard FreeBSD, as the card's fallback.   SPDX-License-Identifier: MIT */
 #include "first.h"
 #include "card.h"
-#include "again.h"
+#include "once.h"
+#include "place.h"
+#include "update.h"
 #include <sys/ioctl.h>
 #include <sys/rtprio.h>
 #include <sys/socket.h>
@@ -241,7 +243,9 @@ static pid_t start_receiver(int *alive, int *words)
     if (!pid) {
         fcntl(w[1], F_SETFL, 0);
         if (dup2(numbers[0], 0) < 0 || dup2(w[1], 1) < 0 || dup2(w[1], 2) < 0) _exit(126);
+        int m = up_fd < 0 ? -1 : fcntl(up_fd, F_DUPFD, 10);   /* before 3 and 4 are taken */
         if (a[1] == 3 ? fcntl(3, F_SETFD, 0) : dup2(a[1], 3) < 0) _exit(126);
+        if (m >= 0) { if (dup2(m, UPDATE_FD) < 0) _exit(126); close(m); } else close(UPDATE_FD);
         if (opt.sound_core >= 0) on_core(opt.sound_core);
         const char *path = small ? "/receiver" : "/usr/local/sbin/receiver";
         execl(path, "receiver", port, opt.name, ms, emulator ? "emulator" : NULL, (char *)NULL);
@@ -283,6 +287,10 @@ static void restart(const char *why)
     reboot(RB_AUTOBOOT);
 }
 
+static int dog = -1;
+static sbintime_t patience = 8 * SBT_1S;   /* FreeBSD makes it 2^33 ns; the Pi's can do 15 s at most, and 10 s would become 17 */
+static void feed(void) { if (dog >= 0) ioctl(dog, WDIOC_SETTIMEOUT, &patience); }   /* not WDIOC_PATPAT: 15.1 has it in its header only */
+
 int main(void)
 {
     small = getpid() == 1;
@@ -291,7 +299,10 @@ int main(void)
     if (small) {
         int fd = open("/dev/console", O_RDWR);
         for (int i = 0; i < 3; i++) dup2(fd, i);
-        for (int i = 0; i < 40 && !mount_card("/dev/mmcsd0s1"); i++) usleep(500000);
+        dog = open("/dev/fido", O_RDWR | O_CLOEXEC);   /* first of all: a new system on trial that gets stuck has to end by itself */
+        if (dog >= 0 && ioctl(dog, WDIOC_SETTIMEOUT, &patience)) { close(dog); dog = -1; }
+        for (int i = 0; i < 40 && !mount_card("/dev/mmcsd0s1"); i++) { feed(); usleep(500000); }
+        feed();
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
     out = fopen(small ? "/card/RESULTS.TXT" : "/boot/efi/RESULTS.TXT", "a");
@@ -316,9 +327,8 @@ int main(void)
     keep();
     if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
 
-    int dog = small ? open("/dev/fido", O_RDWR | O_CLOEXEC) : -1;
-    sbintime_t patience = 8 * SBT_1S   /* FreeBSD makes it 2^33 ns; the Pi's can do 15 s at most, and 10 s would become 17 */;
-    if (dog >= 0 && ioctl(dog, WDIOC_SETTIMEOUT, &patience)) { close(dog); dog = -1; }
+    feed();
+    if (small) update_open();
     if (small) say("watchdog: %s\n", dog >= 0 ? "on" : "none");
     pid_t rx = -1, asked = -1;
     int alive = -1, words = -1, reports = 0;
@@ -330,7 +340,7 @@ int main(void)
         if (words >= 0) while (pass_on(words)) {}
         if (t - second < .9) continue;
         second = t;
-        if (dog >= 0) ioctl(dog, WDIOC_SETTIMEOUT, &patience);   /* not WDIOC_PATPAT: 15.1 has it in its header only */
+        feed();
         give_usb();
         int st;
         for (pid_t p; (p = waitpid(-1, &st, WNOHANG)) > 0;) if (p == rx) {
@@ -343,7 +353,9 @@ int main(void)
             answer = WIFEXITED(st) && !WEXITSTATUS(st);
             had_hub |= answer;
             asked = -1;
-        }
+        } else if (p == writer) update_ended(st);
+        const char *again = small ? update_step(t) : NULL;
+        if (again) restart(again);
         if (rx < 0 && t >= retry) {
             rx = start_receiver(&alive, &words);
             heard = t; retry = t + 1;
@@ -372,7 +384,7 @@ int main(void)
         if (rx < 0 || t - heard > 3 || !*port) well = t;
         if (!noted && t - well >= 20) {   /* also without a DAC: what counts is that system and receiver run */
             noted = true;
-            if (small) say("#### the small kernel runs; next start: %s\n", start_us_again() ? "again" : "standard FreeBSD");
+            if (small) say("#### the small kernel runs; next start: %s\n", once_set() == 1 ? "a trial" : "this system");
             messages("BETA OS, music card");
             keep();
             count_from = now(); { char top[65]; interrupts(1, top, sizeof top); }
