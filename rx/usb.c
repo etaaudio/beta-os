@@ -56,7 +56,7 @@ const usb_stats *usb_count(void) { return &n; }
 
 unsigned usb_least(void)   /* the smallest block this DAC can have: one packet of its slowest setting */
 {
-    unsigned us = 125;
+    unsigned us = 500;   /* ponytail: under it (64 and 120 transfers) the real Pi lost the DAC until the receiver started anew, cause unknown, and nothing was gained */
     for (unsigned i = 0; i < 3; i++) if (d.set[i].alt && 125u << d.set[i].out_shift > us) us = 125u << d.set[i].out_shift;
     return us;
 }
