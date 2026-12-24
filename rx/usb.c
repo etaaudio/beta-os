@@ -12,7 +12,7 @@
 #include "usb.h"
 #include "../eta-usb/usb_dac.h"
 
-enum { MAX_OUT = 120, N_FB = 4, ALL = MAX_OUT + N_FB /* FreeBSD: 126 at most */, MAX_PACKS = 64, SLOT = 16 * 1024 /* 2 ms of the largest packets */, FB_US = 8000 };
+enum { MAX_OUT = 60 /* FreeBSD: 63 at most for one endpoint */, N_FB = 4, ALL = MAX_OUT + N_FB, MAX_PACKS = 64, SLOT = 16 * 1024 /* 2 ms of the largest packets */, FB_US = 8000 };
 #define SILENT_NS 250000000ull
 
 typedef struct {
@@ -56,7 +56,7 @@ const usb_stats *usb_count(void) { return &n; }
 
 unsigned usb_least(void)   /* the smallest block this DAC can have: one packet of its slowest setting */
 {
-    unsigned us = 500;   /* ponytail: under it (64 and 120 transfers) the real Pi lost the DAC until the receiver started anew, cause unknown, and nothing was gained */
+    unsigned us = 125;
     for (unsigned i = 0; i < 3; i++) if (d.set[i].alt && 125u << d.set[i].out_shift > us) us = 125u << d.set[i].out_shift;
     return us;
 }
@@ -64,7 +64,7 @@ unsigned usb_least(void)   /* the smallest block this DAC can have: one packet o
 void usb_block(unsigned us)
 {
     block = us;
-    pieces = us >= 2000 ? 16 : 16000 / us;   /* about as long a queue whatever the size: 15 to 32 ms */
+    pieces = us >= 2000 ? 16 : 16000 / us;   /* 15 to 32 ms of queue, but 7.5 ms with blocks of 0.125 ms */
     if (pieces > MAX_OUT) pieces = MAX_OUT;
 }
 const char *usb_name(void) { return name; }
