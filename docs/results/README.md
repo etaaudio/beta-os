@@ -11,7 +11,7 @@ which had 16 or 32 ms.
 
 ## 2026-12-24: fast mode, buffers under 10 ms
 
-In a simulation clean down to 1 ms. In the emulator 5 ms was whole once and had 2 gaps once; 3 ms had gaps. Not on the real Pi yet.
+On the real Pi, 20 s each: 20, 10, 5 and 4 ms clean, 3 ms had 2 gaps, 2 ms 35. The DAC never ran dry. 6 to 9 interrupts a second.
 [Details](2026-12-24-fast-mode/).
 
 ## 2026-12-24: music7 on the real Pi
