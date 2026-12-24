@@ -73,3 +73,27 @@ Memory: 96.3 MB before, 98.1 MB after two new streams. So a start does not take 
 
 **One gap** with 15 late packets in the stream before that, during ten pauses. Those pauses did not reach the Pi:
 the player went on with silence. Whether Mac, cable or Pi was late isn't known.
+
+## The network cable, and other formats, on the real Pi
+
+- **Network cable out and in:** music back 23 s after ETA lost the Pi, without a restart. Most of that the cable was out.
+- **Silent files through ETA's own player,** 22 s each, 20 ms and 0.5 ms sends, picture from ETA's side:
+
+| | Started within | Buffer | Gaps, late, dry | Interrupts a second | Memory |
+|---|---|---|---|---|---|
+| 44.1 kHz/24 bit | 1 s | 20.2 to 24.2 ms | 0 | 165 | 98.5 MB |
+| 48/16 | 1 s | 20.6 to 22.9 | 0 | 166 | 98.7 |
+| 48/24 | 1 s | 20.4 to 25.6 | 0 | 163 | 99.1 |
+| 88.2/24 | 1 s | 20.7 to 26.5 | 0 | 165 | 99.6 |
+| 96/24 | 1 s | 20.4 to 24.0 | 0 | 168 | 100.0 |
+| 176.4/24 | 1 s | 18.9 to 25.5 | 0 | 162 | 101.2 |
+
+Silence can't show wrong samples or clicks, only that all of it came in time. 192 kHz: see `formats.txt`.
+**Memory still grows,** by 0.2 to 1.2 MB with each new stream.
+
+## GitHub's music test with the network on: our checker was wrong, the music right
+
+[Run 51524888144](https://github.com/etaaudio/beta-os/actions/runs/51524888144) called all of it failed. QEMU's DAC plays at 240/255 of full volume, which `kernel/heard.c` didn't allow
+for, and the receiver never said "DAC good" a second time after an unplug, which the test waited for. The same recordings, judged again:
+the minute (2,880,000 frames), the DAC out for 3 and 30 s, the sender stopped for a second and the 300 ms buffer all have 0 wrong, 0 missing, 0 jumps.
+Because of that volume, this shows each sample in its place, to within one rounding step, not the last bit.
