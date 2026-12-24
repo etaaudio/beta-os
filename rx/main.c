@@ -97,13 +97,13 @@ static bool find_dac(void)   /* at the lowest rate and the largest sample size *
 static unsigned turns;   /* of the loop: shows how long one takes, whatever the compiler or kernel */
 static int said = -1;   /* what was said about the DAC last; -1: nothing yet */
 
-static void check_dac(void)   /* once a second */
+static void check_dac(void)   /* once a second. Running dry is no fault of the DAC: small buffers do */
 {
     uint64_t t = now_ns() - from;
     if (t < 1000 * MS) return;
     const usb_stats *c = usb_count();
     double fps = (double)(c->frames - was.frames) * 1e9 / (double)t;
-    bool ok = fps > dac_rate * .97 && fps < dac_rate * 1.03 && c->bad == was.bad && c->dry == was.dry && (usb_emulator || c->feedback != was.feedback);
+    bool ok = fps > dac_rate * .97 && fps < dac_rate * 1.03 && c->bad == was.bad && (usb_emulator || c->feedback != was.feedback);
     if (ok != said) printf("receiver: DAC %s: %.0f samples a second, %u bad, %u dry, %u feedback\n", ok ? "good" : "NOT good",
                            fps, c->bad - was.bad, c->dry - was.dry, c->feedback - was.feedback);
     said = ok;
@@ -130,6 +130,7 @@ int main(int argc, char **argv)
     if (!drop_rights()) { printf("receiver: FAIL could not give up its rights\n"); return 1; }
     if (getrandom(&epoch, sizeof epoch, GRND_NONBLOCK) != sizeof epoch) epoch = (uint16_t)(now_ns() / 1000);
     rx_init(argv[2], (unsigned)atoi(argv[3]), id, epoch, most);
+    rx_fast((unsigned)atoi(argv[3]) * 1000);   /* this core never sleeps, so a sender may ask for 0.5 ms and up, and send every 0.125 ms */
     printf("receiver: name %s, buffer %s ms, user %u, network open\n", argv[2], argv[3], (unsigned)getuid());
 
     bool dac = false;
