@@ -1,5 +1,5 @@
 #!/bin/sh
-# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
+# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK|MUSICO2|MUSICO3: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
 set -eu
 cd "$(dirname "$0")/.."
 top=$PWD name=$1 conf=$1 first=init
@@ -34,11 +34,14 @@ case $name in WRAPBAD) sed -i 's/if (count >= tc_tick) {/if (count >= tc_tick \&
 cp kernel/BETA kernel/FULL kernel/CHECK kernel/CARD kernel/MUSIC src/sys/arm64/conf/
 sed "s/BETA$/CHECK/; s/^ident.*/ident CARDCHECK/" kernel/CARD > src/sys/arm64/conf/CARDCHECK; grep -q "CHECK$" src/sys/arm64/conf/CARDCHECK
 sed "s/CARD$/CARDCHECK/; s/^ident.*/ident MUSICCHECK/" kernel/MUSIC > src/sys/arm64/conf/MUSICCHECK; grep -q "CARDCHECK$" src/sys/arm64/conf/MUSICCHECK
+# the same kernel, built for the Pi 4's processor, which has no crypto instructions
+for o in 2 3; do { sed "s/^ident.*/ident MUSICO$o/" kernel/MUSIC; echo "makeoptions COPTFLAGS=\"-O$o -pipe -mcpu=cortex-a72+nocrypto\""; } > src/sys/arm64/conf/MUSICO$o; done
 export MAKEOBJDIRPREFIX="$top/obj"; mkdir -p obj; cd src
 m() { ./tools/build/make.py --cross-bindir=/usr/lib/llvm-18/bin TARGET=arm64 TARGET_ARCH=aarch64 KERNCONF="$conf" NO_MODULES=yes WITH_KERNEL_BIN=1 MFS_IMAGE="$top/root.img" WERROR=-Wno-error -s -j"$(nproc)" "$@"; }
 m kernel-toolchain >"$top/toolchain.txt" 2>&1 || { tail -50 "$top/toolchain.txt"; exit 1; }
 m -k buildkernel >"$top/build.txt" 2>&1 || { grep -nE 'error|undefined|not found|unknown' "$top/build.txt" | head -60; tail -30 "$top/build.txt"; exit 1; }
 cd "$top"
+case $name in MUSICO*) cat $(find obj -path "*/$name/Makefile") | grep '^COPTFLAGS=.*cortex-a72'; esac   # it was really built for it
 k=$(find obj -name kernel.bin | head -1); cp "$k" kernel.bin; cp "${k%.bin}" kernel.elf
 sd_card() { truncate -s 64M sd.img; echo "2048,,c" | sfdisk -q sd.img; mkfs.vfat -F 16 --offset 2048 sd.img $((63 * 1024)) >/dev/null; }
 # does it start on an emulated Pi 4? That one has no USB and no network. Only to look at.
