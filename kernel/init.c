@@ -94,23 +94,26 @@ int main(void)
     }
     printf("programs %u, of the kernel's own %u with %u threads\n", programs, kernel, threads);
     /* the same busy player each time; only the two switches change */
-    static const struct { const char *name; int collect, quiet; } ways[] = {
-        { "as it was", 0, -1 }, { "collects its USB", 1, -1 }, { "no clock on its core", 0, 1 }, { "both", 1, 1 },
+    static const struct { const char *name; int collect, quiet; const char *away; } ways[] = {
+        { "as it was", 0, -1, "0" }, { "collects its USB", 1, -1, "0" }, { "no clock on its core", 0, 1, "0" }, { "both", 1, 1, "0" },
+        { "both, and away for 12 ms every second", 1, 1, "12" },
     };
     usb_on_core_0();
-    for (int r = 0; r < 16; r++) {
-        int w = r % 4, st;
-        if (!set("hw.usb.owner_collects", ways[w].collect) || !set("kern.eventtimer.quietcpu", ways[w].quiet)) printf("FAIL no such switch\n");
+    for (int r = 0; r < 20; r++) {
+        int w = r % 5, st;
+        if (!set("hw.usb.owner_collects", ways[w].collect) || !set("kern.eventtimer.quietcpu", ways[w].quiet)
+            || !set("kern.timecounter.alloweddeviation", ways[w].quiet < 0 ? 5 : 0)) printf("FAIL no such switch\n");
         pid_t c = fork();
         if (!c) {
             on_core(1);
             printf("== %s\n", ways[w].name);
-            execv("/play", (char *[]){ "play", "-e", "-s", "10", "-n5", "-w", NULL });
+            execv("/play", (char *[]){ "play", "-e", "-s", "10", "-n5", "-w", "-p", (char *)ways[w].away, NULL });
             _exit(127);
         }
         waitpid(c, &st, 0);
     }
     set("kern.eventtimer.quietcpu", 1);
+    set("kern.timecounter.alloweddeviation", 0);   /* naps go by the exact time, not by that of the last tick */
     on_core(1);
     check_clock();
     printf("THE END\n");
