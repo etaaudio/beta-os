@@ -9,6 +9,28 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-23: the sound core does its own USB work, and its clock stops
+
+Our first changes to FreeBSD itself (`kernel/0001-*.patch`, `0002-*.patch`), each with a switch. The same never sleeping player each time, 5 pieces
+of 4 ms, on its own core. Emulator on GitHub, silence, 10 s, four runs each. Interrupts a second **without USB**: the emulator always makes 1,000 of
+those, also when the chip is told not to. [Raw](2026-12-23-quiet-kernel/).
+
+| | First version | Corrected after review | Clean |
+|---|---|---|---|
+| As it was | 487-490 | 491-495 | 8 of 8 |
+| Collects its own USB | 235-239 | 240-242 | 8 of 8 |
+| No clock on its core | 261-262 | 262-268 | 8 of 8 |
+| **Both** | **9-11** | **11-14** | 8 of 8 |
+
+What we got wrong on the way:
+- **The clock broken on purpose passed its check** (`WRAPBAD`), twice. So "CLOCK RIGHT" in these files proves little. A clock that is broken for certain
+  is being tried.
+- **Two of 12 runs with a player that pauses for 12 ms said NOT CLEAN.** The test's fault: the last pause began as the run ended, and pieces that had
+  finished meanwhile weren't counted (they add up to 10.012 s of a 10 s run). The test no longer pauses at the end.
+- FreeBSD's own fault checks (`CHECK`) didn't build: an option was missing.
+
+Not shown: USB interrupts on a real chip, network, a real DAC's feedback, and a pulled plug.
+
 ## 2026-12-23: a player that sleeps on the USB core, without touching FreeBSD
 
 Emulator on GitHub, silence, 10 s runs, three each, all USB work on core 0. Interrupts a second **without USB** (the emulator always makes 1,000
