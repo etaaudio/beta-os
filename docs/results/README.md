@@ -10,6 +10,10 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: a DAC that is plugged in but silent
+
+The receiver was stopped every 12 s and forgot its senders. Mended, shown with a pretend DAC only. [Details](2026-12-24-silent-dac/).
+
 ## 2026-12-24: the published card, treated roughly
 
 In the emulator only, the exact file of 0.1.0-beta.1 (`kernel/card-test.py`, [run 51650906330](https://github.com/etaaudio/beta-os/actions/runs/51650906330)):

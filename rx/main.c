@@ -134,8 +134,8 @@ int main(int argc, char **argv)
     printf("receiver: name %s, buffer %s ms, user %u, network open\n", argv[2], argv[3], (unsigned)getuid());
 
     bool dac = false;
-    uint64_t look = 0;
-    for (int tries = 0;; turns++) {
+    uint64_t look = 0, tell = now_ns() + 1000 * MS;
+    for (;; turns++) {
         if (dac && !usb_collect()) {   /* look for it again; the senders stay paired */
             usb_close();
             printf("receiver: %s\n", usb_why());
@@ -149,6 +149,7 @@ int main(int argc, char **argv)
         rx_addr a;
         for (int k = 0; k < 64 && net_next(b, sizeof b, &n, &a); k++) rx_packet(b, n, &a, now_ns());   /* a flood must not hold up USB */
         uint64_t now = now_ns();
+        if (!dac && now >= tell) { tell = now + 1000 * MS; beat('n'); }   /* before every search too: one can wait seconds for a DAC that doesn't answer */
         if (now >= look) {   /* ten times a second */
             look = now + 95 * MS;
             if (!net_cable()) rx_cable_out();
@@ -159,7 +160,6 @@ int main(int argc, char **argv)
                     printf("receiver: %s\n", why);
                     rx_dac(why, NULL, 0);
                 }
-                if (++tries % 10 == 9) beat('n');
             }
         }
         if (dac && rx_block() != block && !dac_start(dac_bytes, dac_rate)) continue;   /* `eta rx usb`: a short break */
