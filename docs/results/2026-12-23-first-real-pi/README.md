@@ -1,5 +1,7 @@
 # The first real Pi, 2026-12-23
 
+**Overtaken:** the newest card makes 5 to 9 interrupts a second ([newest results](../README.md)).
+
 **In short:** βETA OS's receiver plays real ETA music on a real Pi 4 with a real DAC. This was standard FreeBSD 15.1, not our small kernel.
 
 Card `beta-os-music0`, Pi 4, Schiit Eitr 2 (USB Audio 2), 44.1 kHz/16 bit, buffer 20 ms, sends of 0.5 ms. The Mac sent **over Wi-Fi**, not over a direct cable.

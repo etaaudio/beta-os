@@ -2,6 +2,9 @@
 
 2026-12-23. A draft: not approved. The facts behind it are in [research.md](../research.md).
 
+**Overtaken, 2026-12-24.** Kept as the plan was written; numbers and "not yet" in it are of that day. Steps 1 to 6 have run on a real Pi 4 in some form, except the
+full hardening and starting without U-Boot. The goal of under 200 interrupts a second is met with 5 to 9. Where it stands: [README](../../README.md).
+
 ## Why
 
 To learn whether a BSD kernel is a better or worse base for one job: ETA in from the network cable, bit-perfect out to a USB DAC.
