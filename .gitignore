@@ -7,3 +7,8 @@ freebsd.raw*
 heard.wav
 console.txt
 /results.txt
+build.txt
+/obj/
+/src/
+/base/
+/root/
