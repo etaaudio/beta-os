@@ -11,7 +11,7 @@ which had 16 or 32 ms.
 
 ## 2026-12-24: fast mode, buffers under 10 ms
 
-On the real Pi, 20 s each: 20, 10, 5 and 4 ms clean, 3 ms had 2 gaps, 2 ms 35. The DAC never ran dry. 6 to 9 interrupts a second.
+On the real Pi, 20 s each: 20, 10, 5 and 4 ms clean, 3 ms had 2 gaps, 2 ms 35. The DAC never ran dry. 6 to 9 interrupts a second. Music at 5 ms: 6.5 minutes, 0 gaps.
 [Details](2026-12-24-fast-mode/).
 
 ## 2026-12-24: music7 on the real Pi
