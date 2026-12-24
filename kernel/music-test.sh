@@ -115,8 +115,8 @@ if [ -n "${CORES:-}" ]; then
     good 0 100 || { fail "the receiver never had the DAC playing"; tail -40 console.txt; exit 1; }
     tr -d '\r' <console.txt | grep -a -E '^settings|^layout|^FAIL|not understood'
     sleep 2; at=$(size); lines=$(wc -l <console.txt)
-    send --seconds 66 >cores.log 2>&1
-    judge cores "$at" 3167000 1 && sound=whole || sound="NOT whole"
+    send --seconds 76 >cores.log 2>&1
+    judge cores "$at" 3647000 1 && sound=whole || sound="NOT whole"
     # a count every 10 s: the two in the first 20 s are left out, the next four are the test
     tail -n +$((lines + 1)) console.txt | tr -d '\r' | grep -a -E '^[0-9]+ s: (interrupts|core )' | awk -v what="$CORES" -v sound="$sound" '
         /interrupts\/s/ { n++; next }

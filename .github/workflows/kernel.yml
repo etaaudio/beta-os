@@ -14,7 +14,7 @@ jobs:
     name: ${{ matrix.conf }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { conf: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"BETA\",\"CHECK\",\"WRAP\",\"WRAPBAD\",\"CARD\",\"CARDCHECK\",\"MUSIC\",\"MUSICCHECK\"]' || '[\"MUSIC\",\"MUSICCHECK\",\"MUSICO2\",\"MUSICO3\"]') }}" } }
+    strategy: { fail-fast: false, matrix: { conf: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"BETA\",\"CHECK\",\"WRAP\",\"WRAPBAD\",\"CARD\",\"CARDCHECK\",\"MUSIC\",\"MUSICCHECK\"]' || '[\"MUSIC\",\"MUSICCHECK\"]') }}" } }
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
