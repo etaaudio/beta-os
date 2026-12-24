@@ -113,7 +113,7 @@ step() {   # step <name> <what> <function> [more]: twice at most
 
 if [ -n "${CORES:-}" ]; then
     good 0 100 || { fail "the receiver never had the DAC playing"; tail -40 console.txt; exit 1; }
-    tr -d '\r' <console.txt | grep -a -E '^settings|not understood'
+    tr -d '\r' <console.txt | grep -a -E '^settings|^layout|^FAIL|not understood'
     sleep 2; at=$(size); lines=$(wc -l <console.txt)
     send --seconds 66 >cores.log 2>&1
     judge cores "$at" 3167000 1 && sound=whole || sound="NOT whole"
