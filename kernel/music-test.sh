@@ -13,6 +13,14 @@ echo "eta-sender $(git -C eta-sender rev-parse --short HEAD)"
 (cd eta-sender/linux && p=../eta-protocol/common && gcc -O2 -std=c11 -D_GNU_SOURCE -I$p eta-send/{main,net_tx,net_tx_udp,status,player}.c ../tests/stub_drv.c \
     $p/eta_{conf,proto,timeline,clock,testsignal,format,decode,flac}.c -o "$top/eta-send" -lm -lpthread) || exit 1
 gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I$c kernel/heard.c $c/eta_{testsignal,proto}.c -o heard || exit 1
+# burst.wav: the start of the same test signal as a file of 0.6 s, for the sender's player
+gcc -O2 -std=gnu11 -I$c -x c - -x none $c/eta_{testsignal,proto}.c -o burst <<'END' || exit 1
+#include "eta_testsignal.h"
+#include <stdio.h>
+int main(void) { static uint8_t b[28800 * 4]; eta_ts t = { 7, 0, 16 }; return eta_ts_fill(&t, ETA_FMT_S16_LE, 0, 28800, b) || fwrite(b, 4, 28800, stdout) != 28800; }
+END
+./burst | python3 -I -c 'import sys, wave
+w = wave.open("burst.wav", "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); w.writeframes(sys.stdin.buffer.read())' || exit 1
 
 ip tuntap add tap0 mode tap || exit 1
 sysctl -qw net.ipv6.conf.tap0.disable_ipv6=0 net.ipv6.conf.tap0.accept_dad=0
@@ -106,6 +114,44 @@ small() {   # small <name> <ms>: is the buffer taken, and does music play? Gaps 
     grep -q '"ok": *true' "$1.ask" && awk '/^stream/ { for (i = 2; i <= NF; i++) if ($i ~ /^frames/) n += $(i - 1) } END { exit !(n >= 384000) }' "$1.heard.log"
 }
 back() { local at; at=$(size); send >"$1.log" 2>&1 & sleep 4; ask "rx buffer 20"; sleep 14; stop_sender; judge "$1" "$at" 384000 0; }
+# whole <name> <first byte> <how many> <DAC starts before> <console lines before>: every stream has to be whole, 28800 frames, and the DAC never started again
+whole() {
+    sleep 3
+    ./heard heard.wav 7 "$2" >"$1.heard.log"
+    tail -n +$(($5 + 1)) console.txt | tr -d '\r' | grep -aoE 'sound [0-9]+: .*' >"$1.sounds.log"   # with -DSOUNDS: what the receiver says it handed to USB
+    sed 's/^/  /' "$1.heard.log"; sed 's/^/  receiver: /' "$1.sounds.log"
+    local n said starts=$(($(count 'blocks of') - $4)) ok=0
+    n=$(grep -c '^stream.*: from 0, 28800 frames, 0 wrong, 0 silent inside, 0 jumps' "$1.heard.log")
+    said=$(grep -c ': 600 ms' "$1.sounds.log")
+    echo "  BURSTS $1: $3 sent, $(grep -c '^stream' "$1.heard.log") heard, $n whole; the receiver counted $(wc -l <"$1.sounds.log"), $said of 600 ms; DAC starts $starts"
+    [ "$n" = "$3" ] && [ "$(grep -c '^stream' "$1.heard.log")" = "$3" ] && [ $starts = 0 ] || ok=1
+    [ ! -s "$1.sounds.log" ] || { [ "$said" = "$3" ] && [ "$(wc -l <"$1.sounds.log")" = "$3" ]; } || ok=1
+    # the pauses, ms: recorded (the log has 10 ms steps), and counted by the receiver
+    echo "  pauses recorded: $(awk '/^stream/ { t = $3 * 1000; if (n++) printf "%.0f ", t - was; was = t + $7 / 48 }' "$1.heard.log")"
+    echo "  pauses counted:  $(awk 'n++ { printf "%s ", $(NF - 3) }' "$1.sounds.log")"
+    return $ok
+}
+bursts() {   # one sender process: the stream opens for each file and closes at its end, 10 times with 0.1 s between and 10 times with 1 s
+    local at starts lines i; at=$(size); starts=$(count 'blocks of'); lines=$(wc -l <console.txt)
+    chrt -f 40 ./eta-send --iface tap0 --udp --device-id-file "$top/pc" --status-socket "$top/ask" --cycle 500 --player >"$1.log" 2>&1 &
+    sleep 3
+    python3 -I -c 'import socket, sys, time
+t = time.monotonic()
+for pause in [.1] * 10 + [1] * 10:
+    s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(sys.argv[1]); s.sendall(b"play files 0\t" + sys.argv[2].encode() + b"\n")
+    r = s.recv(4096).decode().strip()
+    if "true" not in r: print("  the player:", r)
+    t += .6 + pause; time.sleep(max(0, t - time.monotonic()))' "$top/ask" "$top/burst.wav"
+    sleep 1; stop_sender
+    echo "  the sender opened $(grep -c 'streaming generation' "$1.log") streams"
+    whole "$1" "$at" 20 "$starts" "$lines"
+}
+senders() {   # a new sender process for each burst
+    local at starts lines i; at=$(size); starts=$(count 'blocks of'); lines=$(wc -l <console.txt)
+    for i in 1 2 3 4 5; do send --seconds 0.6; done >"$1.log" 2>&1
+    for i in 1 2 3 4 5; do sleep 1; send --seconds 0.6; done >>"$1.log" 2>&1
+    whole "$1" "$at" 10 "$starts" "$lines"
+}
 step() {   # step <name> <what> <function> [more]: twice at most
     local name=$1 what=$2 how=$3 try ok; shift 3
     for try in 1 2; do
@@ -147,6 +193,8 @@ if good 0 150; then
     step small5 "a buffer of 5 ms" small 5
     step small3 "a buffer of 3 ms" small 3
     step back "back to 20 ms" back
+    step bursts "20 bursts of 0.6 s, the stream closed and opened between them" bursts
+    step senders "10 bursts of 0.6 s, each from a new sender" senders
     step buffer "the buffer set to 300 ms by the sender" buffer
 else fail "the receiver never had the DAC playing"; fi
 echo "== the receiver's own words"; tr -d '\r' <console.txt | grep -a 'receiver:' | tail -40

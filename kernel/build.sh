@@ -20,7 +20,7 @@ $cc -Dioctl=dac_ioctl -c eta-usb/usb_dac.c -o usb_dac.o
 $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
 case $name in MUSIC*)
     rm root/play; p=lyte-os/eta-protocol/common
-    $cc -I$p rx/main.c rx/usb.c rx/net.c lyte-os/rx/eta.c $p/eta_proto.c $p/eta_timeline.c usb_dac.o -lm -o root/receiver
+    $cc ${DEFS-} -I$p rx/main.c rx/usb.c rx/net.c lyte-os/rx/eta.c $p/eta_proto.c $p/eta_timeline.c usb_dac.o -lm -o root/receiver
 esac
 llvm-strip-18 $(find root -type f)
 makefs -t ffs -B little root.img root
