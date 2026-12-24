@@ -15,6 +15,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/mman.h>
+#include "update.h"
 
 enum { RX_USER = 1000, NUMBERS_FD = 0, ALIVE_FD = 3 };
 #define MS 1000000ull
@@ -94,6 +96,23 @@ static bool find_dac(void)   /* at the lowest rate and the largest sample size *
     return true;
 }
 
+bool rx_update_busy(uint64_t now) { return update_busy(now); }
+bool rx_update(const uint8_t id[ETA_DEVID_LEN], bool playing, const uint8_t *b, size_t n, uint64_t now, uint8_t is[2], uint32_t *place)
+{
+    update_answer a;
+    if (!update_message(id, playing, b, n, now, &a)) return false;
+    is[0] = a.state; is[1] = a.why; *place = a.place;
+    return true;
+}
+
+static bool updates(void)   /* the starter gives us memory for one, if this card can be updated. Before anything else gets that number */
+{
+    void *m = mmap(NULL, sizeof(struct update_shared), PROT_READ | PROT_WRITE, MAP_SHARED, UPDATE_FD, 0);
+    close(UPDATE_FD);
+    if (m != MAP_FAILED) update_init(m);
+    return m != MAP_FAILED;
+}
+
 static unsigned turns;   /* of the loop: shows how long one takes, whatever the compiler or kernel */
 static int said = -1;   /* what was said about the DAC last; -1: nothing yet */
 
@@ -123,6 +142,7 @@ int main(int argc, char **argv)
     uint32_t most = 0;
     if (argc < 4) return 2;
     setvbuf(stdout, NULL, _IOLBF, 0);
+    bool can = updates();
     net_if = argv[1];
     usb_emulator = argc > 4;
     if (!net_open(&most)) { sleep(1); return 4; }   /* the starter tries again */
@@ -131,6 +151,7 @@ int main(int argc, char **argv)
     if (getrandom(&epoch, sizeof epoch, GRND_NONBLOCK) != sizeof epoch) epoch = (uint16_t)(now_ns() / 1000);
     rx_init(argv[2], (unsigned)atoi(argv[3]), id, epoch, most);
     rx_fast((unsigned)atoi(argv[3]) * 1000);   /* this core never sleeps, so a sender may ask for 0.5 ms and up, and send every 0.125 ms */
+    if (can) rx_system("beta-os " VERSION);
     printf("receiver: name %s, buffer %s ms, user %u, network open\n", argv[2], argv[3], (unsigned)getuid());
 
     bool dac = false;
