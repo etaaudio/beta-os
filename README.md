@@ -3,7 +3,7 @@
 Research: can a BSD kernel do what [Lyte OS](https://github.com/etaaudio/lyte-os) does with Linux? The job is the same. A Raspberry
 Pi 4 takes ETA audio from the network cable and plays it bit-perfect on a USB DAC.
 
-**Status (2026-12-23): a plan, a first test and a first small kernel, nothing to install.** They play in an emulator. Nothing here has run on a Pi yet. It may fail, and then what we learned is the result.
+**Status (2026-12-23): a plan, two tests and a first small kernel, nothing to install.** They play a test tone in an emulator, not ETA music. Nothing here has run on a Pi yet. It may fail, and then what we learned is the result.
 Nobody expects it to sound different from Lyte OS or ODE.
 
 - **Base:** FreeBSD. NetBSD and OpenBSD don't let a program send sound straight to a USB DAC.
@@ -14,6 +14,7 @@ Nobody expects it to sound different from Lyte OS or ODE.
 |---|---|
 | [docs/research.md](docs/research.md) | What FreeBSD, NetBSD and OpenBSD can do on a Pi 4, from their own code |
 | [usbtest](usbtest/README.md) | Test 1: does FreeBSD play straight to your DAC? For a spare SD card |
+| [docs/designs/first-music-card.md](docs/designs/first-music-card.md) | The plan for the first card that plays ETA music |
 | [kernel](kernel) | The small kernel: 7 MB with everything in it, built by GitHub |
 | [compare](compare) | Interrupts of Lyte OS, ODE and FreeBSD, and Lyte OS's cores, on GitHub |
 | [docs/results](docs/results/README.md) | Everything we tried, with the numbers, failures included |
