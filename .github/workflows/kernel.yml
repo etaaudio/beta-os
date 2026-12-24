@@ -1,6 +1,6 @@
 name: Kernel
 
-# βETA OS's own small kernel next to FreeBSD's standard one: size, memory and interrupts in an emulated Arm machine.
+# βETA OS's own small kernel in an emulated Arm machine: interrupts, FreeBSD's own fault checks, and whether time stays right.
 on:
   workflow_dispatch:
   push:
@@ -14,7 +14,7 @@ jobs:
     name: ${{ matrix.conf }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { conf: [BETA, FULL] } }
+    strategy: { fail-fast: false, matrix: { conf: [BETA, CHECK, WRAP, WRAPBAD] } }
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
