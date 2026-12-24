@@ -1,0 +1,4 @@
+# FreeBSD's standard kernel with the same clock, to compare with.
+include		GENERIC
+ident		FULL
+options 	HZ=100

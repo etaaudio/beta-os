@@ -1,0 +1,55 @@
+15.1-RELEASE
+kern.hz: 100
+hw.ncpu: 4
+programs:       18
+== at rest
+gic0,p11:-ic_timer0                                   12319         85 1.1
+cpu0:preempt                                           2312         16 1.3
+cpu1:preempt                                           2982         21 2.6
+cpu2:preempt                                           2864         20 3.0
+cpu3:preempt                                           3583         25 2.6
+cpu0:hardclock                                           19          0 0.3
+Total                                                 25750        178 11.0
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -6.3 ms, longest wait 5.09 ms
+interrupts a second: gic0,p11:-ic_timer0 39, gic0,s5: xhci0 1001, cpu0:preempt 222, cpu1:preempt 258, cpu2:preempt 245, cpu3:preempt 117, total 1884
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2501, failed 0, time lost -5.7 ms, longest wait 5.04 ms
+interrupts a second: gic0,p11:-ic_timer0 265, gic0,s5: xhci0 1000, cpu0:preempt 269, cpu1:preempt 1, cpu2:preempt 313, cpu3:preempt 24, total 1873
+OK
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -6.5 ms, longest wait 6.21 ms
+interrupts a second: gic0,p11:-ic_timer0 38, gic0,s5: xhci0 1001, cpu0:preempt 223, cpu1:preempt 285, cpu2:preempt 221, cpu3:preempt 104, total 1873
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2496, failed 0, time lost 14.5 ms, longest wait 31.51 ms
+interrupts a second: gic0,p11:-ic_timer0 263, gic0,s5: xhci0 998, cpu1:ast 1, cpu0:preempt 252, cpu1:preempt 1, cpu2:preempt 344, cpu3:preempt 18, total 1877
+NOT CLEAN
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -5.5 ms, longest wait 5.18 ms
+interrupts a second: gic0,p11:-ic_timer0 41, gic0,s5: xhci0 1001, cpu0:preempt 216, cpu1:preempt 252, cpu2:preempt 259, cpu3:preempt 118, total 1888
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2501, failed 0, time lost -6.2 ms, longest wait 5.65 ms
+interrupts a second: gic0,p11:-ic_timer0 266, gic0,s5: xhci0 1001, cpu1:ast 1, cpu0:preempt 315, cpu1:preempt 1, cpu2:preempt 263, cpu3:preempt 31, total 1877
+OK
+
+THE END

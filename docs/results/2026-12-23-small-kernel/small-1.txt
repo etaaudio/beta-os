@@ -1,0 +1,39 @@
+BETA: kernel with the system inside 7007 KB, of that the system 1928 KB
+#### kernel BETA, clock 100, cores 4
+memory: machine 1048576 KB, for programs 1015444 KB, free 990520 KB, held by the kernel 22436 KB
+programs 1, of the kernel's own 13 with 46 threads
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2500, failed 0, time lost -2.7 ms, longest wait 5.07 ms
+interrupts a second: gic0,p11:-ic_timer0 11, gic0,s48: xhci0 1001, cpu0:preempt 207, cpu1:preempt 237, cpu2:preempt 92, cpu3:preempt 244, total 1792
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+random: unblocking device.
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -1.6 ms, longest wait 5.16 ms
+interrupts a second: gic0,p11:-ic_timer0 233, gic0,s48: xhci0 1001, cpu0:preempt 284, cpu2:preempt 12, cpu3:preempt 235, cpu0:hardclock 1, total 1767
+OK
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2500, failed 0, time lost -0.9 ms, longest wait 5.38 ms
+interrupts a second: gic0,p11:-ic_timer0 28, gic0,s48: xhci0 1000, cpu0:preempt 244, cpu1:preempt 208, cpu2:preempt 49, cpu3:preempt 275, cpu0:hardclock 1, total 1806
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -1.3 ms, longest wait 5.35 ms
+interrupts a second: gic0,p11:-ic_timer0 232, gic0,s48: xhci0 1000, cpu1:ast 1, cpu0:preempt 385, cpu2:preempt 5, cpu3:preempt 142, cpu0:hardclock 1, total 1766
+OK
+
+THE END
+Waiting (max 60 seconds) for system process `vnlru' to stop... done
+Waiting (max 60 seconds) for system process `syncer' to stop... 
+Syncing disks, vnodes remaining... 0 0 done
+All buffers synced.
+Uptime: 52s

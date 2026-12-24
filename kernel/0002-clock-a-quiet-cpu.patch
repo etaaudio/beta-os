@@ -1,0 +1,69 @@
+--- a/sys/kern/kern_clocksource.c
++++ b/sys/kern/kern_clocksource.c
+@@ -109,6 +109,10 @@ static int		periodic;	/* Periodic or one-shot mode. */
+ static int		want_periodic;	/* What mode to prefer. */
+ TUNABLE_INT("kern.eventtimer.periodic", &want_periodic);
+ 
++int		quietcpu = -1;	/* Busy, but ticks no more than an idle one. */
++SYSCTL_INT(_kern_eventtimer, OID_AUTO, quietcpu, CTLFLAG_RWTUN, &quietcpu,
++    0, "CPU that skips ticks also when busy; not the first one");
++
+ struct pcpu_state {
+ 	struct mtx	et_hw_mtx;	/* Per-CPU timer mutex. */
+ 	u_int		action;		/* Reconfiguration requests. */
+@@ -215,7 +219,7 @@ handleevents(sbintime_t now, int fake)
+ 	ET_HW_LOCK(state);
+ 	t = getnextcpuevent(state, 0);
+ 	if (!busy) {
+-		state->idle = 0;
++		state->idle = curcpu == quietcpu;	/* so cpu_activeclock() works */
+ 		state->nextevent = t;
+ 		loadtimer(now, (fake == 2) &&
+ 		    (timer->et_flags & ET_FLAGS_PERCPU));
+@@ -233,6 +237,8 @@ getnextcpuevent(struct pcpu_state *state, int idle)
+ 	sbintime_t event;
+ 	u_int hardfreq;
+ 
++	if (curcpu == quietcpu)
++		idle = 1;
+ 	/* Handle hardclock() events, skipping some if CPU is idle. */
+ 	event = state->nexthard;
+ 	if (idle) {
+@@ -808,6 +814,17 @@ cpu_activeclock(void)
+ 	spinlock_exit();
+ }
+ 
++/*
++ * For a quiet CPU that is busy: does the ticks that are due, so that nothing
++ * has to interrupt it for them.
++ */
++void
++cpu_quietclock(void)
++{
++	if (curcpu == quietcpu)
++		cpu_activeclock();
++}
++
+ /*
+  * Change the frequency of the given timer.  This changes et->et_frequency and
+  * if et is the active timer it reconfigures the timer on all CPUs.  This is
+--- a/sys/kern/kern_timeout.c
++++ b/sys/kern/kern_timeout.c
+@@ -72,6 +72,7 @@
+ #endif
+ 
+ DPCPU_DECLARE(sbintime_t, hardclocktime);
++extern int quietcpu;
+ 
+ SDT_PROVIDER_DEFINE(callout_execute);
+ SDT_PROBE_DEFINE1(callout_execute, , , callout__start, "struct callout *");
+@@ -903,7 +904,8 @@ callout_when(sbintime_t sbt, sbintime_t precision, int flags,
+ 		to_sbt = DPCPU_GET(hardclocktime);
+ 		spinlock_exit();
+ #endif
+-		if (cold && to_sbt == 0)
++		/* on a quiet CPU the last tick can be a second ago */
++		if ((cold && to_sbt == 0) || curcpu == quietcpu)
+ 			to_sbt = sbinuptime();
+ 		if ((flags & C_HARDCLOCK) == 0)
+ 			to_sbt += tick_sbt;

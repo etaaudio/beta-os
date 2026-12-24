@@ -1,0 +1,158 @@
+#### 6.18.70-v8-ode-rt-quiet+
+console=ttyAMA0 ode.system=LABEL=ODE_SYSTEM ode.data=LABEL=ODE_DATA rootwait ode.slot=a isolcpus=2-3 nohz_full=2-3 rcu_nocbs=2-3 loglevel=4
+{"pid": 1989, "at": 396.40999999999997, "mode": "pure"}
+
+
+
+   ██████  ██████  ███████
+  ██    ██ ██   ██ ██     
+  ██    ██ ██   ██ █████     Open Design Endpoint
+  ██    ██ ██   ██ ██     
+   ██████  ██████  ███████
+
+  Raspberry Pi 4 · ode
+  Control panel: http://10.0.2.15/  or  http://ode.local/
+
+ode login: programs: 28
+init [3]   
+supervise-daemon rpi-persist --start --stdout-logger logger -t rpi-persist -p daemon.info 
+/bin/sh -c sleep 120; while :; do /usr/sbin/rpi-persist save; sleep 600; done 
+logger -t rpi-persist -p daemon info 
+logger -t rpi-persist -p daemon err 
+sleep 120 
+supervise-daemon dbus --start --notify fd:3 /usr/bin/dbus-daemon -- --system --print-addre
+/usr/bin/dbus-daemon --system --print-address=3 --nofork 
+/usr/sbin/syslogd -F -m 0 -s -s -r 1M:3 
+dhcpcd: [manager] [ip4] 
+avahi-daemon: running [ode.local] 
+avahi-daemon: chroot helper 
+/usr/sbin/chronyd -f /etc/chrony/chrony.conf -u ntp -F 2 
+supervise-daemon eta-rx --start --stdout-logger logger -t eta-rx -p daemon.info --stderr-l
+/usr/bin/eta-rx --foreground 
+logger -t eta-rx -p daemon info 
+logger -t eta-rx -p daemon info 
+supervise-daemon rpi-audio-web --start --stdout-logger logger -t rpi-audio-web -p daemon.i
+sshd: /usr/sbin/sshd -o PidFile=/run/sshd.pid -f /etc/ssh/sshd_config [listener] 0 of 10-1
+/usr/bin/python3.14 -I /usr/lib/rpi-audio-web/svcctl hifi-run 
+sh /etc/test/run 
+/sbin/agetty --noclear 38400 tty1 linux 
+/sbin/agetty 38400 tty2 linux 
+/sbin/agetty 38400 tty3 linux 
+/sbin/agetty 38400 tty4 linux 
+/sbin/agetty 38400 tty5 linux 
+/sbin/agetty 38400 tty6 linux 
+/sbin/agetty 9600 ttyAMA0 vt100 
+/etc/test/run: line 3: /proc/2167/cmdline: No such file or directory
+/etc/test/run: line 3: /proc/2168/cmdline: No such file or directory
+/etc/test/run: line 3: /proc/2169/cmdline: No such file or directory
+sh /etc/test/run 
+grep . 
+/usr/lib/systemd/systemd-udevd 
+== Pure, ETA waiting for music
+clock, per core: 1506.6 715.6 0.0 0.0
+between cores, per core: 649.0 637.1 0.0 0.0
+USB, per core: 0.0 0.0 0.0 0.0
+other, per core: 0.0 0.0 0.0 0.0
+ended with 0
+
+ * Stopping eta-rx ...
+ [ ok ]
+== Pure, playing
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2499, failed 0, time lost -0.3 ms, longest wait 5.53 ms
+interrupts a second: GIC-0  27 Level     arch_timer 155, GICv2m-PCI-MSIX-0000:00:02.0   0 Edge      xhci_hcd 1000, Rescheduling interrupts 12, Function call interrupts 4, total 1172
+OK
+
+clock, per core: 100.5 54.9 0.0 0.4
+between cores, per core: 8.9 8.2 0.0 2.3
+USB, per core: 996.2 0.0 0.0 0.0
+other, per core: 0.5 0.0 0.0 0.0
+ended with 0
+
+eta-tune: ok: sched_rt_runtime_us = -1
+eta-tune: fair_server_ns not set in /etc/eta-rx.conf; leaving the kernel default
+eta-tune: ok: record fair server cpu3 = 50000000 ns
+eta-tune: ok: rcuc/3 -> SCHED_FIFO 81
+eta-tune: ok: ktimers/3 -> SCHED_FIFO 81
+eta-tune: ok: irq_work/3 -> SCHED_FIFO 81
+eta-tune: no interrupts found for enp0s1; leaving them where they are
+eta-tune: no interrupts found for DAC 0; leaving them where they are
+eta-tune: ok: enp0s1 mtu 9000
+eta-tune: ethtool not installed; skipping coalescing and EEE (apt install ethtool)
+eta-tune: FAILED: hardware timestamps on enp0s1: eta-hwstamp: enp0s1: Operation not supported (no hardware timestamps; eta-rx uses software ones)
+eta-tune: ok: cpu 3 is isolated
+ * Starting eta-rx ...
+ * supervise-daemon: Please decrease the value of --respawn-period to less than 50 to avoid infinite respawning
+ [ ok ]
+at 412 s:
+{"pid": 1989, "at": 396.40999999999997, "mode": "pure", "stopped": ["chronyd", "sshd", "rpi-audio-web", "sysklogd"]}
+
+cat: /etc/rpi-audio/hifi-last.json: No such file or directory
+
+programs: 28
+init [3]   
+supervise-daemon rpi-persist --start --stdout-logger logger -t rpi-persist -p daemon.info 
+/bin/sh -c sleep 120; while :; do /usr/sbin/rpi-persist save; sleep 600; done 
+logger -t rpi-persist -p daemon info 
+logger -t rpi-persist -p daemon err 
+supervise-daemon dbus --start --notify fd:3 /usr/bin/dbus-daemon -- --system --print-addre
+/usr/bin/dbus-daemon --system --print-address=3 --nofork 
+dhcpcd: [manager] [ip4] 
+avahi-daemon: running [ode.local] 
+avahi-daemon: chroot helper 
+/usr/bin/python3.14 -I /usr/lib/rpi-audio-web/svcctl hifi-run 
+sh /etc/test/run 
+/sbin/agetty --noclear 38400 tty1 linux 
+/sbin/agetty 38400 tty2 linux 
+/sbin/agetty 38400 tty3 linux 
+/sbin/agetty 38400 tty4 linux 
+/sbin/agetty 38400 tty5 linux 
+/sbin/agetty 38400 tty6 linux 
+/sbin/agetty 9600 ttyAMA0 vt100 
+supervise-daemon eta-rx --start --stdout-logger logger -t eta-rx -p daemon.info --stderr-l
+/usr/bin/eta-rx --foreground 
+logger -t eta-rx -p daemon info 
+logger -t eta-rx -p daemon info 
+sleep 600 
+sh /etc/test/run 
+grep . 
+/usr/lib/systemd/systemd-udevd 
+== Pure and Hi-Fi, ETA waiting for music
+clock, per core: 100.0 2118.5 0.0 0.0
+between cores, per core: 50.5 37.7 0.0 0.0
+USB, per core: 0.0 0.0 0.0 0.0
+other, per core: 0.3 1.0 0.0 0.0
+ended with 0
+
+ * Stopping eta-rx ...
+ [ ok ]
+== Pure and Hi-Fi, playing
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2499, failed 0, time lost -0.4 ms, longest wait 5.22 ms
+interrupts a second: GIC-0  27 Level     arch_timer 118, GICv2m-PCI-MSIX-0000:00:02.0   0 Edge      xhci_hcd 1000, Rescheduling interrupts 5, total 1124
+OK
+
+clock, per core: 100.4 18.4 0.0 0.1
+between cores, per core: 2.5 3.9 0.0 1.5
+USB, per core: 998.2 0.0 0.0 0.0
+other, per core: 0.0 0.0 0.0 0.0
+ended with 0
+
+eta-tune: ok: sched_rt_runtime_us = -1
+eta-tune: fair_server_ns not set in /etc/eta-rx.conf; leaving the kernel default
+eta-tune: ok: record fair server cpu3 = 50000000 ns
+eta-tune: ok: rcuc/3 -> SCHED_FIFO 81
+eta-tune: ok: ktimers/3 -> SCHED_FIFO 81
+eta-tune: ok: irq_work/3 -> SCHED_FIFO 81
+eta-tune: no interrupts found for enp0s1; leaving them where they are
+eta-tune: no interrupts found for DAC 0; leaving them where they are
+eta-tune: ok: enp0s1 mtu 9000
+eta-tune: ethtool not installed; skipping coalescing and EEE (apt install ethtool)
+eta-tune: FAILED: hardware timestamps on enp0s1: eta-hwstamp: enp0s1: Operation not supported (no hardware timestamps; eta-rx uses software ones)
+eta-tune: ok: cpu 3 is isolated
+ * Starting eta-rx ...
+ * supervise-daemon: Please decrease the value of --respawn-period to less than 50 to avoid infinite respawning
+ [ ok ]
+THE END

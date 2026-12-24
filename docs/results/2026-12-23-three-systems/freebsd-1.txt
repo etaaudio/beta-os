@@ -1,0 +1,54 @@
+15.1-RELEASE
+kern.hz: 100
+hw.ncpu: 4
+programs:       18
+== at rest
+gic0,p11:-ic_timer0                                   10714         76 1.1
+cpu0:preempt                                           2394         17 1.1
+cpu1:preempt                                           2630         19 2.7
+cpu2:preempt                                           3224         23 2.9
+cpu3:preempt                                           3406         24 2.6
+Total                                                 24067        171 10.4
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -6.5 ms, longest wait 4.56 ms
+interrupts a second: gic0,p11:-ic_timer0 39, gic0,s5: xhci0 1001, cpu0:preempt 229, cpu1:preempt 335, cpu2:preempt 219, cpu3:preempt 74, total 1897
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2502, failed 0, time lost -8.2 ms, longest wait 5.06 ms
+interrupts a second: gic0,p11:-ic_timer0 265, gic0,s5: xhci0 1000, cpu0:preempt 285, cpu1:preempt 1, cpu2:preempt 306, cpu3:preempt 20, total 1879
+OK
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -5.4 ms, longest wait 4.75 ms
+interrupts a second: gic0,p11:-ic_timer0 41, gic0,s5: xhci0 1001, cpu0:preempt 101, cpu1:preempt 490, cpu2:preempt 134, cpu3:preempt 111, total 1877
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2494, failed 0, time lost 22.9 ms, longest wait 30.68 ms
+interrupts a second: gic0,p11:-ic_timer0 264, gic0,s5: xhci0 996, cpu1:ast 1, cpu0:preempt 321, cpu1:preempt 1, cpu2:preempt 266, cpu3:preempt 19, total 1869
+NOT CLEAN
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -5.8 ms, longest wait 4.85 ms
+interrupts a second: gic0,p11:-ic_timer0 43, gic0,s5: xhci0 1001, gic0,s6:-irtio_pci1 1, cpu0:preempt 94, cpu1:preempt 266, cpu2:preempt 304, cpu3:preempt 177, total 1885
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2501, failed 0, time lost -5.0 ms, longest wait 5.39 ms
+interrupts a second: gic0,p11:-ic_timer0 265, gic0,s5: xhci0 1001, cpu0:preempt 346, cpu1:preempt 1, cpu2:preempt 245, cpu3:preempt 20, total 1880
+OK
+
+THE END

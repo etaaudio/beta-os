@@ -1,6 +1,6 @@
 # βETA OS: draft plan
 
-2026-12-23. A draft: not reviewed, not approved. The facts behind it are in [research.md](../research.md).
+2026-12-23. A draft: not approved. The facts behind it are in [research.md](../research.md).
 
 ## Why
 
@@ -48,6 +48,79 @@ From the owner: a hardened kernel, compiled into one file, loaded into memory, a
 Stopping is a result: write down why, and keep the repository as a record.
 
 Step 1 comes before any kernel work because it costs least and decides most.
+
+## Proposal for steps 3 and 4, second version (2026-12-23)
+
+**Status:** changes 1 and 2 are built (`kernel/0001-*.patch`, `0002-*.patch`; the owner's go-ahead, 2026-12-23: "tests in emulation are good enough"):
+11 to 14 a second without USB in the emulator, from about 493 ([results](../results/README.md)). Change 3 waits for a Pi, and the network port's own collecting comes
+first (`docs/research.md`, ZeeFlow). Where this text and the patches differ, the patches hold: a cushion of 6 pieces of 4 ms, interrupts again when nobody has collected for 50 ms.
+
+The first version was reviewed and was not ready: it left out up to 250 a second for the DAC's
+feedback, its network step brought the clock back, and larger pieces with fewer USB interrupts could overflow the USB chip's list of finished work.
+
+**The idea:** the sound core never sleeps, so it needs nobody to wake it and nobody to work for it. It does its own USB work, its clock stops, and it
+empties the network port itself. The first of these comes from Lyte OS's quiet test, which has not run on a Pi yet.
+
+Today, measured in the emulator with all USB work on core 0: 485 a second without USB (clock 233, signals between cores 252).
+
+| | Change | Saves, calculated | Proof |
+|---|---|---|---|
+| 1 | The sound core hands over and collects its own USB transfers | all signals (250, more with a real DAC's feedback) and nearly all USB interrupts | signals: emulator. USB: only the Pi |
+| 2 | No clock on the sound core, but once a second | about 230 | emulator |
+| 3 | The sound core empties the network port | up to 2,000 at sends of 0.5 ms | only the Pi |
+
+What is left, a guess: 10 to 50 a second, nearly all of it core 0's clock while it rests (11 to 42 was measured with a sleeping player).
+Built and measured one at a time, in this order. Each has a switch, so one kernel can run with and without it.
+
+### 1. The sound core does its own USB work (about 40 lines)
+
+Now, every transfer is handed to FreeBSD's USB thread, which sleeps on core 0 and has to be woken: `usbd_transfer_start` always defers
+(`usb_transfer.c:1970`), and so does every finished transfer (`usbd_callback_ss_done_defer`). But `usbd_callback_wrapper` runs the work on the spot
+when the caller holds the transfer's lock, and the two calls a player makes (`USB_FS_START`, `USB_FS_COMPLETE`) hold that lock or can.
+
+- A mark on a transfer, "its owner collects". Set in `USB_FS_OPEN` for isochronous endpoints only, when the switch (a sysctl) is on.
+- `USB_FS_START` on a marked transfer: run its queue in place, not through the thread.
+- `USB_FS_COMPLETE` with nothing ready: read the chip's list (`xfer_poll`, which exists), at most once a millisecond, then run the marked queues in place.
+- A finished marked transfer is put in its queue without waking the thread, whichever core found it.
+- The chip is told not to interrupt for marked transfers: BEI on every one of their TRBs that asks for a report, the link ones too (`xhci.c`, two places).
+- Stopping or closing clears the mark first, and wakes the thread if anything is still in the queue. Otherwise closing could wait forever.
+- Not `usbd_transfer_poll`, which does nearly all of this: it marks the USB threads as awake when they aren't, so unplugging could go unnoticed.
+
+The list holds 232 reports. At 8,000 packets a second with two reports each, plus feedback, it fills in about 10 ms if nobody collects. Collected every
+millisecond, it holds about 25. A player away for 10 ms has a gap anyway; what the chip does when the list is full has to be tried.
+Unplugging and errors interrupt as before. Pieces can stay at 4 ms: their size no longer costs interrupts.
+
+### 2. No clock on the sound core (about 20 lines)
+
+- `getnextcpuevent` (`kern_clocksource.c`): a core with the switch on is treated as a resting one is today, with one turn a second.
+- `callout_when` (`kern_timeout.c`) uses the real time there, not the time of the last tick, which can be a second old.
+- On that core: running time is counted up to a second late, and threads of equal priority may wait that long. Only the player belongs there.
+- Any core's tick winds the clock. It goes wrong only if **all** cores miss their turns for 79 seconds on a Pi.
+
+Tests, minutes each, in the emulator:
+- The counter cut to 27 bits, so that it wraps in about two seconds: the clock must agree with the raw counter for two minutes.
+- Sleeps of 0.2, 0.5 and 2 s on the sound core must not return early.
+- All cores' ticks stopped once: the first test must then fail, or it proves nothing.
+
+### 3. The sound core empties the network port (about 30 lines, in `if_genet.c`)
+
+The player calls the driver's own receive routine (`gen_rxintr`) twice a millisecond, with the port's receive interrupt off. If nobody has called for
+50 ms, the interrupt comes back on. The emulator doesn't have this port. If it fails: the chip can group packets itself, as Linux's driver sets it to.
+
+### Without touching FreeBSD: a player that sleeps, on core 0
+
+Being measured now. It is the way back if 1 or 2 fails. Not the aim: the owner wants direct mode never to sleep, and sound would share its core with all
+else.
+
+### After that
+
+Hardening, each part tried by a program that attempts the forbidden thing: memory cleared (`INIT_ALL=zero`), no memory both writable and runnable
+(`kern.elf64.allow_wx=0`), `securelevel` 1, the receiver locked in by Capsicum with a connected socket handed to it. Then the start on a Pi, straight from
+its own start-up software; if that fails, by U-Boot.
+
+**Better means:** fewer interrupts in total, and at the safe preset (20 ms buffer, sends of 0.5 ms) no gaps, as without the change.
+
+**Stop if** 2 can't be made to keep time, or the Pi is still over 200 after all three.
 
 ## Ways it could go wrong
 
