@@ -35,7 +35,7 @@ static void read_options(const char *path)   /* one "name=value" a line; # start
         if (!*l) continue;
         if (!strncmp(l, "name=", 5) && l[5] && strlen(l + 5) < sizeof opt.name && strspn(l + 5, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == strlen(l + 5)) strcpy(opt.name, l + 5);
         else if (sscanf(l, "buffer_ms=%d", &v) == 1 && v >= 10 && v <= 500) opt.buffer_ms = v;
-        else if (sscanf(l, "sound_core=%d", &v) == 1 && v >= -1 && v <= 3) opt.sound_core = v;   /* -1: whichever is free */
+        else if (sscanf(l, "sound_core=%d", &v) == 1 && v >= -1 && v <= 3) { opt.sound_core = v; opt.ode = 0; }   /* -1: whichever is free */
         else if (sscanf(l, "busy=%d", &v) == 1) opt.busy = v != 0;   /* no other core ever sleeps either */
         else if (sscanf(l, "log=%d", &v) == 1) opt.log = v != 0;     /* every count onto the card */
         else if (!strcmp(l, "layout=ode") && num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* core 0 USB, 1 programs, 2 network, 3 sound */
@@ -299,6 +299,7 @@ int main(void)
     sysctlbyname("kern.ident", v, &n, NULL, 0);
     emulator = strstr(m, "dummy-virt") != NULL;
     say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n%s", m, v, num("kern.hz"), num("hw.ncpu"), now(), out ? "" : "FAIL can't write to the card\n");
+    if (num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* ODE's layout, the best of seven ways: docs/results/2026-12-24-cores */
     read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
     if (small) {
         if (!set("hw.usb.owner_collects", 1) || !set("kern.eventtimer.quietcpu", opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", 0)) say("FAIL no such switch\n");
