@@ -14,7 +14,7 @@ jobs:
     name: ${{ matrix.conf }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { conf: [BETA, CHECK, WRAP, WRAPBAD] } }
+    strategy: { fail-fast: false, matrix: { conf: [BETA, CHECK, WRAP, WRAPBAD, CARD, CARDCHECK] } }
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
@@ -23,4 +23,4 @@ jobs:
         run: '[ ! -f results.txt ] || { echo "~~~"; cat results.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY"'
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.conf }}", path: "kernel.bin\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
+        with: { name: "${{ matrix.conf }}", path: "kernel.bin\nkernel.elf\npi4.txt\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
