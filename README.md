@@ -1,16 +1,16 @@
 # βETA OS
 
-Research: can a BSD kernel do what [Lyte OS](https://github.com/etaaudio/lyte-os) does with Linux? The job is the same. A Raspberry
-Pi 4 takes ETA audio from the network cable and plays it bit-perfect on a USB DAC.
+A small system for the Raspberry Pi 4 with one job: it takes ETA audio from the network cable and plays it bit-perfect on a USB DAC. It does what
+[Lyte OS](https://github.com/etaaudio/lyte-os) does, but on FreeBSD instead of Linux. "βETA" is its name; it is no longer a test version.
 
-**Status (2026-12-24): it plays ETA music on a real Pi 4**, from its own small FreeBSD kernel, with 5 to 9 interrupts a second. It is still research: tried on
-one Pi with one DAC. Nobody expects it to sound different from Lyte OS or ODE.
+**[Download βETA OS](https://github.com/etaaudio/beta-os/releases/latest)** and [how to use it](docs/music-card.md). For a **spare** SD card: everything on it is erased. It doesn't update itself: for a
+new version you write the card again.
 
-**[Download the beta card](https://github.com/etaaudio/beta-os/releases)** and [how to use it](docs/music-card.md). For a **spare** SD card: everything on it is erased.
+**Tried on one Raspberry Pi 4 with one DAC**, a Schiit Eitr 2, from a Mac. Nobody expects it to sound different from Lyte OS or ODE.
 
 ## Where it stands
 
-Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`, published as 0.1.0-beta.1.
+Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`. Version 1.1.0 has the same kernel and programs.
 
 | | |
 |---|---|
@@ -20,6 +20,8 @@ Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `bet
 | Programs | 2 |
 | Start-up, by the kernel's own clock | 4.7 s, measured on an earlier card |
 | Card image | 9 MB |
+
+**Suggested:** a buffer of 20 ms; 5 ms for low latency.
 
 | Buffer, sends of 0.5 ms | Gaps | Played for |
 |---|---|---|
