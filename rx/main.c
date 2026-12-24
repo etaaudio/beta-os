@@ -16,6 +16,10 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifdef SOUNDS
+#include "sounds.h"
+#endif
+
 enum { RX_USER = 1000, NUMBERS_FD = 0, ALIVE_FD = 3 };
 #define MS 1000000ull
 
@@ -31,8 +35,17 @@ static void beat(char how)   /* once a second: 'd' the DAC plays as it should, '
     if (write(ALIVE_FD, &how, 1) < 0 && errno != EAGAIN) _exit(2);
     if (poll(&(struct pollfd){ NUMBERS_FD, POLLIN, 0 }, 1, 0) == 1 && (n = read(NUMBERS_FD, t, sizeof t - 1)) > 0) {
         t[n] = 0;
+#ifdef SOUNDS
+        snprintf(snd.numbers, sizeof snd.numbers, "%.*s", (int)strcspn(t, " "), t);
+        if (!*snd.last)
+#endif
         rx_numbers(t);
     }
+#ifdef SOUNDS
+    char u[160];
+    snprintf(u, sizeof u, "%s %s", snd.numbers, snd.last);
+    if (*snd.last && *snd.numbers) rx_numbers(u);   /* it only tells ETA what has changed */
+#endif
 }
 
 static bool drop_rights(void)
@@ -165,7 +178,12 @@ int main(int argc, char **argv)
         if (dac && rx_block() != block && !dac_start(dac_bytes, dac_rate)) continue;   /* `eta rx usb`: a short break */
         uint8_t *p;
         uint32_t k;
-        while (dac && (p = usb_piece(&k)) && rx_take(p, k, usb_left_ns()) && usb_send()) {}
+        while (dac && (p = usb_piece(&k)) && rx_take(p, k, usb_left_ns())) {
+#ifdef SOUNDS
+            sounds(p, k, dac_bytes, dac_rate);
+#endif
+            if (!usb_send()) break;
+        }
         rx_tick(now, dac ? usb_left_ns() : 0, usb_count()->dry);
         if (dac) check_dac(); else net_wait(100);
     }
