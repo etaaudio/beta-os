@@ -38,3 +38,17 @@ ODE's Pure mode gives core 0 to USB and the system, core 1 to every other progra
 - Not shown here: the Pi's own network port and USB, its timing, its heat.
 
 Decided after this: the network is always collected. The switches for that, for collecting USB, for the quiet clock and for the groups are gone.
+
+## Once more: the totals are the same, the sound core is not
+
+Run 51548707182:
+
+| Layout | Core 0 without USB | Core 1 | Core 2 | Core 3 | All but USB | Sound core | Sound |
+|---|---|---|---|---|---|---|---|
+| sound on core 1 (30 s) | 8.4 | 2.1 | 2.9 | 2.4 | 15.8 | 2.1 | whole |
+| ODE's, collecting | 8.8 | 6.1 | 0.0 | 1.0 | 15.9 | 1.0 | whole |
+
+- So the earlier 23.5 against 14.0 was chance, as suspected: in all, both layouts make about the same. What ODE's does is move the small work off the sound
+  core (0.9 and 1.0 against 2.1 to 2.5) and leave core 2 with none.
+- The first row's job failed: the last of its four counts came after the emulator had closed. Read by hand from the three it had. The test is 10 s longer now.
+- ODE's layout is the default from here on, for the sound core's sake; `layout=beta` goes back.
