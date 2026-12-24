@@ -9,6 +9,114 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-23: the sound core does its own USB work, and its clock stops
+
+Our first changes to FreeBSD itself (`kernel/0001-*.patch`, `0002-*.patch`), each with a switch. The same never sleeping player each time, 5 pieces
+of 4 ms, on its own core. Emulator on GitHub, silence, 10 s, four runs each. Interrupts a second **without USB**: the emulator always makes 1,000 of
+those, also when the chip is told not to. [Raw](2026-12-23-quiet-kernel/).
+
+| | First version | Corrected after review | Clean |
+|---|---|---|---|
+| As it was | 487-490 | 491-495 | 8 of 8 |
+| Collects its own USB | 235-239 | 240-242 | 8 of 8 |
+| No clock on its core | 261-262 | 262-268 | 8 of 8 |
+| **Both** | **9-11** | **11-14** | 8 of 8 |
+
+What we got wrong on the way:
+- **The clock broken on purpose passed its check** (`WRAPBAD`), twice. So "CLOCK RIGHT" in those files proved nothing. In the third
+  build nobody winds the clock during the check: it said CLOCK WRONG, 60 s off. Both good kernels said CLOCK RIGHT, at most 0.5 ms off in 60 s,
+  one of them with a counter that starts over every 0.13 s.
+- **Two of 12 runs with a player that pauses for 12 ms said NOT CLEAN.** The test's fault: the last pause began as the run ended, and pieces that had
+  finished meanwhile weren't counted (they add up to 10.012 s of a 10 s run). The test no longer pauses at the end.
+  Run again (`fourth-*`): on two of GitHub's machines all 40 runs were clean, the 8 with a pause too.
+- **On the third machine 13 of 20 runs had gaps**, 3 of the 4 with both switches off among them, and even its clock check was the least even (2.5 ms).
+  The same code was clean on the other two, so a busy machine is the likely cause, not proven. Its interrupts were as low as the others'.
+  In the next round (`fifth-*`) three machines had 60 of 60 clean and one 15 of 20, again also with both switches off.
+- FreeBSD's own fault checks (`CHECK`) didn't build twice: options were missing. Then **20 of 20 clean, no wrong lock order and no broken assumption**.
+
+Not shown: USB interrupts on a real chip, network, a real DAC's feedback, and a pulled plug.
+
+## 2026-12-23: a player that sleeps on the USB core, without touching FreeBSD
+
+Emulator on GitHub, silence, 10 s runs, three each, all USB work on core 0. Interrupts a second **without USB** (the emulator always makes 1,000
+of those). [Raw](2026-12-23-sleeping-player/).
+
+| Player | Small kernel | Standard kernel | Clean |
+|---|---|---|---|
+| Never sleeps, own core, 5 pieces of 4 ms | 484-491 | 485-488 | 6 of 6 |
+| Never sleeps, own core, 2 pieces of 10 ms | 336-337 | 338-339 | 6 of 6 |
+| Sleeps, on core 0, 5 pieces of 4 ms | 147-158 | 151-178 | 6 of 6 |
+| **Sleeps, on core 0, 2 pieces of 10 ms** | **8-13** | 14-15 | small 3 of 3, standard 1 of 3 |
+
+So the clock and the signals between cores do go away without changing FreeBSD, if the player rests. The cost is in the last column: with two
+pieces, one late turn is a gap (2.5 and 9.3 ms were lost). The FreeBSD changes aim for the same count with a player that never sleeps.
+Nothing else was running, and no network. Not run on a Pi.
+
+## 2026-12-23: the first small kernel
+
+`kernel/BETA` starts from nothing and holds only the Pi 4's parts, the network, USB and one read-only system inside the file. FreeBSD's standard
+kernel was built the same way to compare. Both on GitHub, started directly (no U-Boot) in an emulated 4-core Arm computer, safe preset,
+silence. Raw: [2026-12-23-small-kernel](2026-12-23-small-kernel).
+
+| | Small | Standard |
+|---|---|---|
+| File, with a 1.9 MB system inside | **7.0 MB** | 16.8 MB |
+| Memory the kernel holds | **22 MB** | 27 MB |
+| The kernel's own threads | **46** | 80 |
+| Safe preset, both runs | 10 of 10 and 4 of 4 clean | 10 of 10 and 4 of 4 clean |
+
+Interrupts a second without USB, averages of run 2 (the emulator can't measure USB):
+
+| Busy player on core 1 | Clock | Between cores | Together |
+|---|---|---|---|
+| Small, as it comes | 236 | 528 | **about 765** |
+| Small, all USB work on core 0 | 233 | 252 | **about 485** |
+| Standard, all USB work on core 0 | 241 | 248 | about 490 |
+
+- **Shrinking saves size and some memory, not interrupts.**
+- **USB work on one core removes about half of the signals between cores.** What stays is about 250 a second, as many as there are pieces (4 ms
+  each). Likely: the player's core wakes core 0 to hand over each piece. Pieces of 10 ms should make it 100. Not tried.
+- **Failed on the way:** build 1, a warning counts as an error; build 2, FreeBSD includes `sys/uio.h` in `subr_syscall.c` only with KTRACE
+  but needs it always; build 3 started but couldn't read its own files, Ubuntu's `makefs` writes the UFS2 format wrong (UFS1 works).
+- **Not proven:** that it starts on a Pi. No strict hardening yet. The network port was built in, but the emulator doesn't have that one.
+
+## 2026-12-23: Lyte OS, ODE and FreeBSD, interrupts
+
+On GitHub (`compare/`), an emulated Cortex-A72 with 4 cores, the same player, safe preset, silence, never sleeping. Without USB, and no music from the network.
+Raw: [2026-12-23-three-systems](2026-12-23-three-systems).
+
+| System | Clock | Between cores | Together | Clean |
+|---|---|---|---|---|
+| Lyte OS's kernel, 2 cores, one for sound | 7 | 2 | **about 9** | 3 of 3 |
+| ODE 0.3.1-beta.2, Pure, quiet kernel, Hi-Fi | 119 | 8 | **about 127** | 1 of 1 |
+| The same before Hi-Fi | 156 | 19 | **about 175** | 1 of 1 |
+| FreeBSD 15.1 as it comes, `kern.hz=100` | 265 | about 605 | **about 870** | 4 of 6 (late by 22.9 and 14.5 ms) |
+
+- ODE's kernel is a rebuild with its published settings plus the emulator's drivers, from Linux 6.18.70 instead of 6.18.50. Lyte OS's row is its kernel without its own two programs.
+- **Not explained:** ODE with ETA only waiting for music had 2,300 to 3,500 interrupts a second on cores 0 and 1. It may be the emulator. The Pi's own count settles it.
+- **Failed first:** ODE's settings weren't where the script looked; our counter didn't compile on GitHub's older compiler; the player picked up FreeBSD's USB header on Linux.
+
+## 2026-12-23: Lyte OS, cores and busy mode
+
+Its kernel, safe preset, 10 seconds, three times each. On a Mac (hardware speed) and on GitHub (emulated processor). Clean runs of 3:
+
+| Set-up | Player | Mac, quiet | Mac, loaded | GitHub, quiet | GitHub, loaded | Interrupts a second, quiet, without USB (Mac) |
+|---|---|---|---|---|---|---|
+| 1 core | sleeps | 3 | 3 | 2 | 1 | 100 |
+| 1 core | busy | 3 | **1** | 3 | 3 | 100 |
+| 2 cores | sleeps | 3 | 3 | 3 | 3 | about 360 |
+| 2 cores | busy | 2 | 3 | 3 | 3 | about 105 |
+| 2 cores, one for sound | sleeps | 3 | 2 | 3 | 3 | about 9 |
+| **2 cores, one for sound (Lyte OS)** | **busy** | 3 | 3 | 3 | 3 | **about 6** |
+| 4 cores | sleeps | 3 | **1** | 3 | 3 | about 357 |
+| 4 cores | busy | 3 | 2 | 3 | 3 | about 105 |
+| 4 cores, one for sound | sleeps | 3 | 3 | 3 | 2 | about 257 |
+| 4 cores, one for sound | busy | 3 | **0** | 3 | 3 | about 8 |
+
+- **Nothing here is a reason to change Lyte OS.** A core of its own takes the busy player from about 105 to about 6.
+- The 0 of 3 on the Mac didn't repeat on GitHub. The Mac has four fast cores, all needed for that run.
+- A sleeping player on another core than the USB chip's costs a signal per piece, 250 a second. On the Mac "2 cores, one for sound, sleeps" shows only 9: not explained, on GitHub it was about 258.
+
 ## 2026-12-23: FreeBSD and Lyte OS's kernel, side by side
 
 On one Mac, by turns, three rounds: the same emulated computer (2 cores, 1 GB), pretend DAC, program (`usbplay`, with `eta-usb`), tone and

@@ -1,0 +1,26 @@
+name: Kernel
+
+# βETA OS's own small kernel in an emulated Arm machine: interrupts, FreeBSD's own fault checks, and whether time stays right.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["kernel/**", "usbtest/usbplay.c", ".github/workflows/kernel.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    name: ${{ matrix.conf }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { conf: [BETA, CHECK, WRAP, WRAPBAD] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sh kernel/build.sh ${{ matrix.conf }}
+      - if: always()
+        run: '[ ! -f results.txt ] || { echo "~~~"; cat results.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY"'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.conf }}", path: "kernel.bin\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
