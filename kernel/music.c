@@ -241,7 +241,7 @@ int main(void)
         if (words >= 0) while (pass_on(words)) {}
         if (t - second < .9) continue;
         second = t;
-        if (dog >= 0) ioctl(dog, WDIOC_PATPAT, &patience);
+        if (dog >= 0) ioctl(dog, WDIOC_SETTIMEOUT, &patience);   /* not WDIOC_PATPAT: 15.1 has it in its header only */
         give_usb();
         int st;
         for (pid_t p; (p = waitpid(-1, &st, WNOHANG)) > 0;) if (p == rx) {
