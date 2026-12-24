@@ -46,3 +46,13 @@ So the VL805 USB chip does honour the "no interrupt" mark, which no emulator cou
 one's start-up scripts do that, our first program did not. The tests on GitHub had shown it ("address unreachable"), hidden behind the watchdog's panic.
 
 This kernel was GitHub's from commit b38b762, with our two programs replaced on the Mac by ones with both faults mended.
+
+## 10 minutes at the safe preset, our small kernel: nothing missing
+
+20 ms buffer, 0.5 ms sends, 44.1 kHz/16 bit, over the cable, real music. 396 readings (`small-kernel-10-minutes.csv`: time, state, receiver, rate, format, send
+in µs, buffer, level, ppm, interrupts, memory, stream, then the receiver's gaps, late, dry and the sender's gaps, dry, dropped).
+
+- Gaps 0, late 0, ran dry 0, dropped 0. The music was stopped and started once, after 8 minutes.
+- Interrupts a second: 161 to 173, 164 on average.
+- Buffer level 20.1 ms on average, 15.4 to 40.9. Eleven single readings were over 26 ms. Not explained; no sound was lost by them.
+- **Memory went from 88.0 to 96.3 MB,** 7.8 of it when the music was started again. If every start takes that much, it will run out one day. To be tested.
