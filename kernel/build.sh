@@ -16,7 +16,7 @@ $cc kernel/init.c -o root/sbin/init
 $cc -Dioctl=dac_ioctl -c eta-usb/usb_dac.c -o usb_dac.o
 $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
 llvm-strip-18 root/sbin/init root/play
-makefs -t ffs -B little -o version=2 root.img root
+makefs -t ffs -B little root.img root
 ls -l root.img root/play root/sbin/init
 # FreeBSD includes this only with KTRACE, but needs it always
 sed -i 's|^#include <sys/ktr.h>|&\n#include <sys/uio.h>|' src/sys/kern/subr_syscall.c; grep -q '^#include <sys/uio.h>' src/sys/kern/subr_syscall.c
