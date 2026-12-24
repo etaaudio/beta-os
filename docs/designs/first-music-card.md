@@ -1,6 +1,6 @@
 # The first βETA OS card that plays music
 
-2026-12-23. A draft: waits for the owner's yes. The owner's words: "skip the test tone, give me the one with the latest ode and lyte updates".
+2026-12-23. **Done:** approved, built, and playing on a real Pi 4 the same evening ([results](../results/README.md)). The text below is the plan as it was written. It waited for the owner's yes. The owner's words: "skip the test tone, give me the one with the latest ode and lyte updates".
 
 **Done when** a Pi 4 with this card shows up in ETA as "Beta-OS", pairs by itself, and plays ETA from the network cable to the USB DAC with a 20 ms
 buffer and sends of 0.5 ms, nothing missing in 10 minutes.
