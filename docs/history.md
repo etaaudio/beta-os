@@ -81,7 +81,10 @@ Still to check: the Mac's sender, the network, and the card's real USB connectio
 | Works, but nobody keeps it: the old one comes back | passed | passed |
 | Crashes: the old one comes back | passed | passed |
 | Works and is kept | passed | passed |
-| Hangs, and the power is cut: the old one comes back | passed | the last step isn't confirmed yet |
+| Hangs, and the power is cut: the old one comes back | passed | passed |
+
+Not tested yet: a power cut at the very moment the card saves which system starts next, and the card getting out of a hang by itself. In this trial, someone had to switch
+the power off and on.
 
 ## What we don't know yet
 
