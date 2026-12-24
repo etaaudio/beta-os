@@ -94,6 +94,7 @@ static bool find_dac(void)   /* at the lowest rate and the largest sample size *
     return true;
 }
 
+static unsigned turns;   /* of the loop: shows how long one takes, whatever the compiler or kernel */
 static int said = -1;   /* what was said about the DAC last; -1: nothing yet */
 
 static void check_dac(void)   /* once a second */
@@ -106,6 +107,9 @@ static void check_dac(void)   /* once a second */
     if (ok != said) printf("receiver: DAC %s: %.0f samples a second, %u bad, %u dry, %u feedback\n", ok ? "good" : "NOT good",
                            fps, c->bad - was.bad, c->dry - was.dry, c->feedback - was.feedback);
     said = ok;
+    static unsigned checks, before;
+    if (++checks % 30 == 0 && checks <= 300) printf("receiver: round its loop %.0f times a second\n", (double)(turns - before) * 1e9 / (double)t);
+    before = turns;
     was = *c;
     from += t;
     beat(ok ? 'd' : 'n');
@@ -130,7 +134,7 @@ int main(int argc, char **argv)
 
     bool dac = false;
     uint64_t look = 0;
-    for (int tries = 0;;) {
+    for (int tries = 0;; turns++) {
         if (dac && !usb_collect()) {   /* look for it again; the senders stay paired */
             usb_close();
             printf("receiver: %s\n", usb_why());
