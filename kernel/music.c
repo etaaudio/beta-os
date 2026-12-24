@@ -4,6 +4,7 @@
 #include "card.h"
 #include "again.h"
 #include <sys/ioctl.h>
+#include <sys/rtprio.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/watchdog.h>
@@ -22,7 +23,7 @@ enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went
 
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
-static struct { char name[33]; int buffer_ms, collect, quiet, group_us, net_collect; } opt = { "Beta-OS", 20, 1, 1, 8000, 1 };
+static struct { char name[33]; int buffer_ms, collect, quiet, group_us, net_collect, sound_core, busy, log; } opt = { "Beta-OS", 20, 1, 1, 8000, 1, 1, 0, 0 };
 
 static void read_options(const char *path)   /* one "name=value" a line; # starts a remark */
 {
@@ -38,6 +39,9 @@ static void read_options(const char *path)   /* one "name=value" a line; # start
         else if (sscanf(l, "net_collect=%d", &v) == 1) opt.net_collect = v != 0;
         else if (sscanf(l, "quiet=%d", &v) == 1) opt.quiet = v != 0;
         else if (sscanf(l, "group_us=%d", &v) == 1 && v >= 0 && v <= 10000) opt.group_us = v;
+        else if (sscanf(l, "sound_core=%d", &v) == 1 && v >= -1 && v <= 3) opt.sound_core = v;   /* -1: whichever is free */
+        else if (sscanf(l, "busy=%d", &v) == 1) opt.busy = v != 0;   /* no other core ever sleeps either */
+        else if (sscanf(l, "log=%d", &v) == 1) opt.log = v != 0;     /* every count onto the card */
         else if (!strcmp(l, "emulator=1")) emulator = true;   /* only for our own tests: QEMU's sound device is a DAC */
         else say("BETA.TXT: \"%.40s\" not understood, left out\n", l);
     }
@@ -103,6 +107,23 @@ static pid_t ask_hub(void)   /* in a program of its own: FreeBSD may keep it wai
     return p;
 }
 
+enum { CORES = 8 };
+static struct { double all, clock; char from[200]; } core[CORES];   /* since the last call, a second; [0].from has the devices too: they are all on core 0 */
+static int cores;
+
+static void by_core(double seconds)
+{
+    static unsigned long now_[1024][2], was[CORES][2];   /* the kernel's MAXCPU */
+    size_t n = sizeof now_;
+    cores = sysctlbyname("hw.intr_by_cpu", now_, &n, NULL, 0) ? 0 : (int)num("hw.ncpu");
+    if (cores > CORES) cores = CORES;
+    for (int c = 0; c < cores; c++) {
+        core[c].all = (double)(now_[c][0] - was[c][0]) / seconds;
+        core[c].clock = (double)(now_[c][1] - was[c][1]) / seconds;
+        memcpy(was[c], now_[c], sizeof was[c]);
+    }
+}
+
 /* Since the last call: the total a second, and the three busiest as "xhci0:100,cpu1:timer:50". */
 static double interrupts(double seconds, char *top, size_t cap)
 {
@@ -121,9 +142,18 @@ static double interrupts(double seconds, char *top, size_t cap)
     char *names = calloc(1, k + 1);
     if (!bytes || !names || (memcpy(was, is, bytes), sysctlbyname("hw.intrcnt", is, &n, NULL, 0)) || sysctlbyname("hw.intrnames", names, &k, NULL, 0)) { free(names); return -1; }
     char *p = names;
+    by_core(seconds);
+    for (int c = 0; c < CORES; c++) core[c].from[0] = 0;
     for (size_t i = 0; i < n / sizeof *is && p < names + k; i++, p += strlen(p) + 1) {
         double each = (double)(is[i] - was[i]) / seconds;
         sum += each;
+        if (each >= .05 && !strstr(p, "-ic_timer")) {   /* the clock is counted by core */
+            int c = 0, skip = 0;
+            if (sscanf(p, "cpu%d:%n", &c, &skip) != 1 || !skip || c < 0 || c >= CORES) c = skip = 0;
+            const char *word = strrchr(p, ' ');   /* "gic0,s51: xhci0" */
+            size_t l = strlen(core[c].from);
+            snprintf(core[c].from + l, sizeof core[c].from - l, ", %.30s %.1f", skip ? p + skip : word && word[1] ? word + 1 : p, each);
+        }
         for (int t = 0; t < 3; t++) if (each > most[t]) {
             for (int j = 2; j > t; j--) { most[j] = most[j - 1]; who[j] = who[j - 1]; }
             most[t] = each; who[t] = p;
@@ -159,10 +189,15 @@ static void report(double seconds, double ready, bool log)
     double each = interrupts(seconds, top, sizeof top), page = getpagesize() / 1048576.;
     double used = (double)(num("vm.stats.vm.v_page_count") - num("vm.stats.vm.v_free_count") - num("vm.stats.vm.v_inactive_count")) * page;
     int k = snprintf(t, sizeof t, "interrupts/s:%.0f,memory:%.1fMB,programs:%d", each, used, programs());
-    if (ready > 0 && small) k += snprintf(t + k, sizeof t - (size_t)k, ",started-in:%.1fs", ready);
+    if (cores && ready > 0 && now() - ready > 60) for (int c = 0; c < cores; c++) k += snprintf(t + k, sizeof t - (size_t)k, "%s%.0f", c ? "+" : ",cores:", core[c].all);
+    else if (ready > 0 && small) k += snprintf(t + k, sizeof t - (size_t)k, ",started-in:%.1fs", ready);
     snprintf(t + k, sizeof t - (size_t)k, " %s", top);
     write(numbers[1], t, strlen(t));   /* full: the receiver is busy */
-    if (log) { say("%.0f s: %s spare-dma-pages:%ld\n", now(), t, num("hw.busdma.total_bpages")); keep(); }
+    if (log) {
+        say("%.0f s: %s spare-dma-pages:%ld\n", now(), t, num("hw.busdma.total_bpages"));
+        for (int c = 0; c < cores; c++) say("%.0f s: core %d: %.1f a second: clock %.1f%s\n", now(), c, core[c].all, core[c].clock, core[c].from);
+        keep();
+    }
 }
 
 static pid_t start_receiver(int *alive, int *words)
@@ -176,7 +211,7 @@ static pid_t start_receiver(int *alive, int *words)
         fcntl(w[1], F_SETFL, 0);
         if (dup2(numbers[0], 0) < 0 || dup2(w[1], 1) < 0 || dup2(w[1], 2) < 0) _exit(126);
         if (a[1] == 3 ? fcntl(3, F_SETFD, 0) : dup2(a[1], 3) < 0) _exit(126);
-        on_core(1);
+        if (opt.sound_core >= 0) on_core(opt.sound_core);
         const char *path = small ? "/receiver" : "/usr/local/sbin/receiver";
         execl(path, "receiver", port, opt.name, ms, emulator ? "emulator" : NULL, (char *)NULL);
         _exit(127);
@@ -185,6 +220,16 @@ static pid_t start_receiver(int *alive, int *words)
     if (pid < 0) { close(a[0]); close(w[0]); return -1; }
     *alive = a[0]; *words = w[0];
     return pid;
+}
+
+static void keep_awake(void)   /* every core but the sound's: a program that only runs when nothing else wants to */
+{
+    for (int c = 0; c < num("hw.ncpu"); c++) if (c != opt.sound_core && !fork()) {
+        on_core(c);
+        struct rtprio r = { RTP_PRIO_IDLE, 0 };
+        if (rtprio(RTP_SET, 0, &r)) _exit(1);
+        for (;;) __asm__ volatile("yield");
+    }
 }
 
 static bool pass_on(int fd)   /* what the receiver says, onto the card */
@@ -225,15 +270,16 @@ int main(void)
     say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n%s", m, v, num("kern.hz"), num("hw.ncpu"), now(), out ? "" : "FAIL can't write to the card\n");
     read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
     if (small) {
-        if (!set("hw.usb.owner_collects", opt.collect) || !set("kern.eventtimer.quietcpu", opt.quiet ? 1 : -1) || !set("kern.timecounter.alloweddeviation", opt.quiet ? 0 : 5)) say("FAIL no such switch\n");
+        if (!set("hw.usb.owner_collects", opt.collect) || !set("kern.eventtimer.quietcpu", opt.quiet && opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", opt.quiet ? 0 : 5)) say("FAIL no such switch\n");
         if (!set("hw.genet.rx_group_us", opt.group_us)) say("FAIL no network groups\n");
         if (!set("net.link.ether.owner_collects", opt.net_collect)) say("FAIL no collecting from the network\n");
         set("net.inet6.ip6.dad_count", 0);
         if (!network_up()) say("FAIL network port\n");
         usb_on_core_0();
     } else if (!network_up()) say("FAIL network port\n");
-    on_core(0);
-    say("settings: name %s, buffer %d ms, collect %d, quiet %d, group %d us, net_collect %d, port %s\n", opt.name, opt.buffer_ms, opt.collect, opt.quiet, opt.group_us, opt.net_collect, port);
+    if (opt.busy) keep_awake();
+    if (opt.sound_core >= 0) on_core(0);
+    say("settings: name %s, buffer %d ms, collect %d, quiet %d, group %d us, net_collect %d, sound core %d, others busy %d, port %s\n", opt.name, opt.buffer_ms, opt.collect, opt.quiet, opt.group_us, opt.net_collect, opt.sound_core, opt.busy, port);
     keep();
     if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
 
@@ -285,7 +331,7 @@ int main(void)
         else if (had_hub && !answer && t - fine >= USB_GONE_S) restart("USB has stopped");   /* no answer yet leaves the last one standing */
         if (asked < 0 && !(good && had_hub)) asked = ask_hub();
         if (count_from > 0 && t - count_from >= COUNT_S) {
-            bool log = t >= next_log;
+            bool log = opt.log || t >= next_log;
             report(t - count_from, ready, log);
             if (log) next_log = t + (++reports < 3 ? 50 : 600);
             count_from = now();
