@@ -122,6 +122,25 @@ its own start-up software; if that fails, by U-Boot.
 
 **Stop if** 2 can't be made to keep time, or the Pi is still over 200 after all three.
 
+## What Lyte OS showed on a real Pi 4 (2026-12-23)
+
+The same idea, on Linux: [its measurements](https://github.com/etaaudio/lyte-os/blob/main/README.md). It is a different kernel, so this says what to expect here, not what we have.
+
+| Tried there | Result | For βETA OS |
+|---|---|---|
+| The sound core collects USB's reports | 142 interrupts a second became 41-42; USB from 100 to 0; nothing missing in 10 minutes | Change 1 is the right one to do first |
+| The network chip kept quiet for 500 ms, not 50 | No change | Don't spend time on that limit |
+| DAC unplugged for 3 seconds | Came back | Test 2 checks it |
+| DAC unplugged for longer | The receiver hung, then the Pi restarted. Why isn't known | Test 2 checks 30 seconds, before there is a receiver |
+
+A suspicion for the last one: collecting waits for transfers that never finish. Here, stopping a transfer hands it back to FreeBSD's own USB thread first.
+
+**Rules for the receiver (step 5):**
+
+- A sender that stays more than 50 ms behind: end the stream, so that ETA starts a new one.
+- A lost DAC may restart the Pi. About 9 seconds after the loss, never twice within
+  9 seconds, and not if the DAC is back and works.
+
 ## Ways it could go wrong
 
 - **The clock tick.** Linux had a setting for it and still needed a patch of ours. FreeBSD has no such setting. It may touch how time is kept.
