@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
       - run: |
-          sudo apt-get update -qq; n=18; for v in 19 20 21; do apt-cache show clang-$v >/dev/null 2>&1 && n=$v; done
+          sudo apt-get update -qq; n=18; for v in 19 20 21; do apt-cache policy clang-$v | grep -q "Candidate: [0-9]" && n=$v || true; done
           sudo apt-get install -y -qq --no-install-recommends clang-18 lld-18 llvm-18 clang-$n lld-$n llvm-$n gcc-14 >/dev/null
       - run: bash compilers/run.sh | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
