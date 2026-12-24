@@ -1,0 +1,35 @@
+name: Release
+
+# From a branch release-<version>: the card and the signed update file, as a draft that only the owner sees. Publishing it is done by hand.
+on:
+  push:
+    branches: ["release-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: '[ "$GITHUB_REF_NAME" = "release-$(cat VERSION)" ]'
+      - run: sh kernel/build.sh MUSIC
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends mtools makefs dosfstools >/dev/null
+          curl -sfL --retry 3 -o card.img.xz https://github.com/etaaudio/beta-os/releases/download/v1.1.1-beta.1/beta-os-1.1.1-beta.1-card.img.xz
+          echo "ca01313135c8fc24d1abebdfac2ee0c3ea3fd71d3c0c04b1a206d0b4ad9390cf  card.img.xz" | sha256sum -c
+          xz -d card.img.xz; sh kernel/make-two-places.sh card.img kernel.elf
+          mv card.img "beta-os-$(cat VERSION)-card.img"; xz -T0 -9 "beta-os-$(cat VERSION)-card.img"
+          e=eta-update; gcc -O2 -std=c11 -Ilyte-os/eta-protocol/common -I$e/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c \
+              $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c $e/tools/eta-mkupdate.c -o mkupdate
+      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}" }
+        run: |
+          [ "$(./mkupdate --public)" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
+          ./mkupdate --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(cat VERSION); sha256sum beta-os-$v*
+          gh release create "v$v" --draft --prerelease --target "$GITHUB_SHA" --title "βETA OS $v" --notes-file "docs/release-$v.md" "beta-os-$v-card.img.xz" "beta-os-$v.update"
