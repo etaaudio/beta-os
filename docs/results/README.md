@@ -9,6 +9,10 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: interrupts under ZeeFlow's conditions
+
+Real Pi, buffer 300 ms, up to 7,681 packets a second: 5 to 7 a second. ZeeFlow's authors give 226 at 705.6 kHz. [Details](2026-12-24-zeeflow-conditions/).
+
 ## 2026-12-24: fast mode, buffers under 10 ms
 
 On the real Pi, 20 s each: 20, 10, 5 and 4 ms clean, 3 ms had 2 gaps, 2 ms 35. The DAC never ran dry. 6 to 9 interrupts a second. Music at 5 ms: 6.5 minutes, 0 gaps.
