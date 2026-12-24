@@ -1,0 +1,30 @@
+name: Kernel
+
+# βETA OS's own small kernel next to FreeBSD's standard one: size, memory and interrupts in an emulated Arm machine.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["kernel/**", ".github/workflows/kernel.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kernel:
+    name: ${{ matrix.conf }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { conf: [BETA, FULL] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sh kernel/build.sh ${{ matrix.conf }}
+      - if: always()
+        run: '[ ! -f results.txt ] || { echo "~~~"; cat results.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY"'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.conf }}", path: "kernel.bin\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
