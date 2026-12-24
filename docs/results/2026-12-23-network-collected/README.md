@@ -25,7 +25,21 @@ Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 - About 50 a second in a reading that has a stream's or the DAC's start in it. Memory 90.1 MB, 93.6 after some restarts.
 - Over Wi-Fi the gaps came in bursts of late packets; on the cable none. Same card, same minutes: so the Wi-Fi, most likely. The first card had gaps over Wi-Fi too.
 - Our mistake: two sessions changed settings at once during the cable check at 0.5 ms (send cycle, USB block), so the stream restarted in it and part of it
-  may not have run at the settings named. Ten minutes in a row on the cable are still to do.
+  may not have run at the settings named.
+
+- **Ten minutes in a row** on the cable, 20 ms buffer, **4 ms** sends, one stream, 589 readings (`ten-minutes.csv`): 0 gaps, 0 late, 0 dry, nothing lost on the Mac;
+  7 to 52 interrupts a second, 9.8 on average; memory 119.9 to 120.2 MB; level 17.9 to 34.4 ms, one reading above 30. Meant for 0.5 ms sends: another
+  test put the setting back to 4 ms as this one started. Ten minutes at 0.5 ms are still to do.
+
+**USB blocks** (`usb-blocks.txt`, 30 s each): 2, 1 and 0.5 ms took effect, 0.25 and 0.125 ms stayed at 2 ms (this DAC's slowest setting has a packet every
+0.5 ms, probably). 0 gaps, 9 to 10 interrupts a second whatever the size: no gain. The sends were 0.5 ms at first, then probably 4 ms, by our mistake above.
+
+## Memory: every start of the DAC took 48 pages for good
+
+90 MB grew to 117.5 MB with the tests above. In the test FreeBSD (its own standard kernel, `usbtest/restart.c`): 0.19 MB a start, in a straight line, and
+`hw.busdma.total_bpages` 4110, 4622, 5134 after 0, 11 and 22 starts, which is all of it. FreeBSD on arm64 reserves "bounce" pages for every DMA tag and USB makes
+new tags for every transfer; the pages are never given back, nor used for the next tag. The limit of 4,096 pages doesn't hold for new tags.
+Patch 0005 hands them on. Not yet run anywhere when this was written.
 
 ## What the emulator could not show
 
@@ -34,6 +48,5 @@ Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 Failed on the way:
 - Run 51530978085: a missing declaration in the emulator's network driver; nothing was built.
 - Runs 51527725816 and 51532191412 are red although the music passed: the test read the results with mtools, which refuses a card that was never unmounted
-  ("Error reading FAT"). It now mounts it. The corrected reading has not run yet.
+  ("Error reading FAT"). It now mounts it, which works (run 51534398074, music clean again; red only because `xz` warned about the owner of the recordings).
 - Run 51527725816, fault-checking kernel: FreeBSD asked for its root instead of taking it, once. Cause unknown. The root's name is now fixed in the kernel; the card's loader names it too.
-- Memory still grows with each new stream and each replug.
