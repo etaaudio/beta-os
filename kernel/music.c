@@ -15,7 +15,7 @@
 #include <net/if.h>
 #include <signal.h>
 
-enum { RX_USER = 1000, HANG_S = 5, USB_GONE_S = 9, COUNT_S = 10 };
+enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went, and we may ask twice */, USB_GONE_S = 9, COUNT_S = 10 };
 
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
@@ -34,6 +34,7 @@ static void read_options(const char *path)   /* one "name=value" a line; # start
         else if (sscanf(l, "collect=%d", &v) == 1) opt.collect = v != 0;
         else if (sscanf(l, "quiet=%d", &v) == 1) opt.quiet = v != 0;
         else if (sscanf(l, "group_us=%d", &v) == 1 && v >= 0 && v <= 10000) opt.group_us = v;
+        else if (!strcmp(l, "emulator=1")) emulator = true;   /* only for our own tests: QEMU's sound device is a DAC */
         else say("BETA.TXT: \"%.40s\" not understood, left out\n", l);
     }
     if (f) fclose(f);
@@ -87,29 +88,38 @@ static bool hub(void)   /* the Pi has one of its own on its USB chip. If that is
 /* Since the last call: the total a second, and the three busiest as "xhci0:100,cpu1:timer:50". */
 static double interrupts(double seconds, char *top, size_t cap)
 {
-    enum { MOST = 1024 };
-    static unsigned long was[MOST], now_[MOST];
-    static char names[65536];
-    size_t n = sizeof now_, k = sizeof names - 1;
-    double sum = 0, each[MOST] = { 0 };
-    char *name[MOST] = { 0 };
-    memcpy(was, now_, sizeof was);
+    static unsigned long *was, *is;
+    static size_t bytes;
+    size_t n = 0, k = 0;
+    double sum = 0, most[3] = { 0 };
+    const char *who[3] = { 0 };
     top[0] = 0;
-    if ((sysctlbyname("hw.intrcnt", now_, &n, NULL, 0) && errno != ENOMEM) || sysctlbyname("hw.intrnames", names, &k, NULL, 0)) return -1;
-    names[k] = 0;
+    if (sysctlbyname("hw.intrcnt", NULL, &n, NULL, 0) || sysctlbyname("hw.intrnames", NULL, &k, NULL, 0)) return -1;
+    if (n > bytes) {   /* the first time, or a new device */
+        free(was); free(is);
+        was = calloc(1, n); is = calloc(1, n);
+        bytes = was && is ? n : 0;
+    }
+    char *names = calloc(1, k + 1);
+    if (!bytes || !names || (memcpy(was, is, bytes), sysctlbyname("hw.intrcnt", is, &n, NULL, 0)) || sysctlbyname("hw.intrnames", names, &k, NULL, 0)) { free(names); return -1; }
     char *p = names;
-    for (size_t i = 0; i < n / sizeof *now_ && p < names + k; i++, p += strlen(p) + 1) { name[i] = p; sum += each[i] = (double)(now_[i] - was[i]) / seconds; }
-    for (int t = 0; t < 3; t++) {
-        int m = 0;
-        for (int i = 1; i < MOST; i++) if (each[i] > each[m]) m = i;
-        if (each[m] < .5) break;
-        char s[24]; size_t j = 0;
-        for (const char *c = name[m]; *c && j < 14; c++) if (*c > ' ' && *c <= '~') s[j++] = *c;
+    for (size_t i = 0; i < n / sizeof *is && p < names + k; i++, p += strlen(p) + 1) {
+        double each = (double)(is[i] - was[i]) / seconds;
+        sum += each;
+        for (int t = 0; t < 3; t++) if (each > most[t]) {
+            for (int j = 2; j > t; j--) { most[j] = most[j - 1]; who[j] = who[j - 1]; }
+            most[t] = each; who[t] = p;
+            break;
+        }
+    }
+    for (int t = 0; t < 3 && most[t] >= .5; t++) {
+        char s[16]; size_t j = 0;
+        for (const char *c = who[t]; *c && j < 14; c++) if (*c > ' ' && *c <= '~') s[j++] = *c;
         s[j] = 0;
         size_t l = strlen(top);
-        snprintf(top + l, cap - l, "%s%s:%.0f", l ? "," : "", s, each[m]);
-        each[m] = 0;
+        snprintf(top + l, cap - l, "%s%s:%.0f", l ? "," : "", s, most[t]);
     }
+    free(names);
     return sum;
 }
 
@@ -166,7 +176,7 @@ static bool pass_on(int fd)   /* what the receiver says, onto the card */
     ssize_t n = read(fd, b, sizeof b - 1);
     if (n <= 0) return false;
     b[n] = 0;
-    if ((total += (size_t)n) < 200000) { say("%s", b); keep(); }   /* never fills the card */
+    if ((total += (size_t)n) < 200000) { say("%.1f s: %s", now(), b); keep(); }   /* never fills the card */
     return true;
 }
 

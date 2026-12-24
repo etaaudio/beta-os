@@ -13,6 +13,7 @@
 #include "../eta-usb/usb_dac.h"
 
 enum { MAX_OUT = 16, N_FB = 4, ALL = MAX_OUT + N_FB, MAX_PACKS = 64, SLOT = MAX_PACKS * 1024, FB_US = 8000, PIECE_US = 2000 };
+#define SILENT_NS 250000000ull
 #define PIECE_NS (PIECE_US * 1000ll)
 
 typedef struct {
@@ -30,7 +31,7 @@ static uint8_t desc[16384];
 static size_t ndesc;
 static char name[128], why[96], lost_why[64];
 static usb_stats n;
-static bool dead = true, transfers, ran;
+static bool dead = true, transfers, ran, stuck;
 static unsigned head, queued;
 static uint64_t began;   /* the oldest queued piece */
 
@@ -82,7 +83,7 @@ static bool lost(const char *step)   /* kept until a DAC plays again: "nothing o
     return false;
 }
 
-void usb_close(void) { if (ctl >= 0) lost("it stopped"); }
+void usb_close(void) { if (ctl >= 0) lost(stuck ? "nothing came back" : "it stopped"); stuck = false; }
 
 bool usb_open(void)
 {
@@ -165,5 +166,6 @@ bool usb_collect(void)
         began = now_ns();              /* we look all the time: the next one has just begun */
         lost_why[0] = 0;
     }
+    if (!dead && queued && now_ns() - began > SILENT_NS) { stuck = true; dead = true; }   /* the chip has forgotten us: take the DAC anew */
     return !dead;
 }

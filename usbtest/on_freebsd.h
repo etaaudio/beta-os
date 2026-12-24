@@ -118,7 +118,7 @@ static int finished(void)   /* which piece came back, -1: none yet, -2: the DAC 
     return c.ep_index;
 }
 
-static void rest(void) { poll(&(struct pollfd){ io, POLLIN | POLLOUT | POLLRDNORM | POLLWRNORM, 0 }, 1, 200); }
+__attribute__((unused)) static void rest(void) { poll(&(struct pollfd){ io, POLLIN | POLLOUT | POLLRDNORM | POLLWRNORM, 0 }, 1, 200); }
 static bool failed(unsigned i) { return ep[i].status; }
 
 static void finish(unsigned n)

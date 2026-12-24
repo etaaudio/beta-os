@@ -1,0 +1,8 @@
+# The card that plays ETA music: CARD, the part of the card with standard FreeBSD, and the emulator's network port, so that the kernel
+# that is tested is the one on the card. SPDX-License-Identifier: MIT
+include		CARD
+ident		MUSIC
+options 	GEOM_PART_BSD
+device		virtio
+device		virtio_pci
+device		vtnet
