@@ -1,0 +1,40 @@
+Attempt to find boot zone recovery data.
+Finding an alternate superblock failed.
+Check for only non-critical errors in standard superblock
+UFS2 superblock failed: fs->fs_sblockloc (0x2000) != SBLOCK_UFS2 (0x10000)
+Failed, superblock has critical errors
+UFS2 superblock failed: fs->fs_sblockloc (0x2000) != SBLOCK_UFS2 (0x10000)
+Attempted recovery for standard superblock: failed
+Attempted extraction of recovery data from standard superblock: failed
+Attempt to find boot zone recovery data.
+Finding an alternate superblock failed.
+Check for only non-critical errors in standard superblock
+UFS2 superblock failed: fs->fs_sblockloc (0x2000) != SBLOCK_UFS2 (0x10000)
+Failed, superblock has critical errors
+UFS2 superblock failed: fs->fs_sblockloc (0x2000) != SBLOCK_UFS2 (0x10000)
+Attempted recovery for standard superblock: failed
+Attempted extraction of recovery data from standard superblock: failed
+Attempt to find boot zone recovery data.
+Finding an alternate superblock failed.
+Check for only non-critical errors in standard superblock
+UFS2 superblock failed: fs->fs_sblockloc (0x2000) != SBLOCK_UFS2 (0x10000)
+Failed, superblock has critical errors
+Mounting from ufs:/dev/md0 failed with error 2.
+
+Loader variables:
+
+Manual root filesystem specification:
+  <fstype>:<device> [options]
+      Mount <device> using filesystem <fstype>
+      and with the specified (optional) option list.
+
+    eg. ufs:/dev/da0s1a
+        zfs:zroot/ROOT/default
+        cd9660:/dev/cd0 ro
+          (which is equivalent to: mount -t cd9660 -o ro /dev/cd0 /)
+
+  ?               List valid disk boot devices
+  .               Yield 1 second (for background tasks)
+  <empty line>    Abort manual input
+
+mountroot> random: unblocking device.
