@@ -9,6 +9,11 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: fast mode, buffers under 10 ms
+
+In a simulation clean down to 1 ms. In the emulator 5 ms was whole once and had 2 gaps once; 3 ms had gaps. Not on the real Pi yet.
+[Details](2026-12-24-fast-mode/).
+
 ## 2026-12-24: music7 on the real Pi
 
 Seven short tests, all clean, at 20 and 10 ms, also with the 0.25 and 0.125 ms USB blocks that failed before. 7 to 25 interrupts a second,
