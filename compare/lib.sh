@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 sudo_() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 programs() {   # static, so they run on any system here
     gcc -std=gnu11 -O2 -Wall -Wextra -Werror -static compare/ints.c -o ints
-    gcc -std=gnu11 -O2 -Wall -Wextra -static -Iusbtest usbtest/usbplay.c eta-usb/usb_dac.c -lm -o play
+    gcc -std=gnu11 -O2 -Wall -Wextra -static usbtest/usbplay.c eta-usb/usb_dac.c -lm -o play
 }
 pi() {   # pi SECONDS LOG qemu options...: until the log says THE END
     s=$1 log=$2; shift 2; rm -f "$log"
