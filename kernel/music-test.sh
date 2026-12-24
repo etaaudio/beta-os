@@ -123,8 +123,10 @@ else fail "the receiver never had the DAC playing"; fi
 echo "== the receiver's own words"; tr -d '\r' <console.txt | grep -a 'receiver:' | tail -40
 sleep 2; monitor quit; wait $vm
 kill -0 $vm 2>/dev/null && fail "the emulator did not stop"
-echo "== RESULTS.TXT"; mtype -i sd.img@@1M ::RESULTS.TXT 2>mtype.log | tr -d '\r' >card.log; cat card.log
-[ -s card.log ] || { fail "no RESULTS.TXT on the card"; cat mtype.log; mdir -i sd.img@@1M ::; }
+echo "== RESULTS.TXT"   # by the computer's own FAT: mtools refuses a card that was never unmounted
+mkdir -p sd; mount -t vfat -o loop,ro,offset=1048576 sd.img sd; cat sd/RESULTS.TXT | tr -d '\r' >card.log; cat card.log
+[ -s card.log ] || { fail "no RESULTS.TXT on the card"; ls -la sd; }
+umount sd
 grep -aE 'lock order reversal|^panic|KDB: (enter|stack)' console.txt && fail "the kernel complained"
 [ $bad = 0 ] && echo "ok ETA's own sender" || { echo "--- console"; tail -80 console.txt; }
 exit $bad
