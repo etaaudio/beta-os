@@ -88,3 +88,15 @@ Read, not tried. We found nobody who stopped the tick on a **busy** FreeBSD core
 | [Tickless try for FreeBSD 8, 2010](https://lists.freebsd.org/pipermail/freebsd-hackers/2010-March/031346.html) | Skipped ticks; the `ticks` counter, scheduler and profiler went wrong | The same places our clock change has to get right |
 | [polling(4)](https://man.freebsd.org/polling/4), network cards | No interrupts: the card is looked at on the clock tick and when idle | Was the model for our network step; now the sound core does the looking. `genet` isn't on its list. Advises 1000 Hz or more, which we don't want |
 | [RTEMS with rtems-libbsd](https://docs.rtems.org/docs/main/user/package/libbsd/index.html) | Keeps FreeBSD's drivers and network code, replaces its kernel with a small real-time one | A way around the tick. The Pi 4's network driver was [merged in January 2026](https://gitlab.rtems.org/rtems/pkg/rtems-libbsd/-/merge_requests/116). Its branch has no `xhci.c`, so the Pi 4's USB chip would be ours to port |
+
+## ZeeFlow (Linux, read 2026-12-23, commit 5a630b3)
+
+[Comzee/ZeeFlow](https://github.com/Comzee/ZeeFlow): a player, sender and Pi target. All figures are its authors' own; we ran nothing.
+
+- **USB:** its own driver queues 3 transfers of 100 ms and gets 20 USB interrupts a second at 705.6 kHz (1,005 with 1 ms transfers, 110 with 10 ms). The
+  feedback is read in long transfers too. It costs 200 to 300 ms of buffer. Measured on a Compute Module 4 with the chip's own USB controller; a
+  Pi 4's USB sockets hang on another chip, so it proves nothing about ours.
+- **Network:** the Pi 4's port collects packets for up to 3 ms or 128 of them: 84 interrupts a second for about 5,100 packets. For our step 3 this is
+  simpler than letting the sound core empty the port: try it first.
+- **Whole board:** 226 a second at 705.6 kHz. Its page says that no effect at a DAC's output has been measured.
+- **Licence:** texts MIT, its kernel driver GPL-2.0: learn from it, copy none of the driver into FreeBSD's kernel.
