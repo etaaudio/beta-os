@@ -51,7 +51,11 @@ Step 1 comes before any kernel work because it costs least and decides most.
 
 ## Proposal for steps 3 and 4, second version (2026-12-23)
 
-**Status:** not approved; no FreeBSD code changed yet. The first version was reviewed and was not ready: it left out up to 250 a second for the DAC's
+**Status:** changes 1 and 2 are built (`kernel/0001-*.patch`, `0002-*.patch`; the owner's go-ahead, 2026-12-23: "tests in emulation are good enough"):
+11 to 14 a second without USB in the emulator, from about 493 ([results](../results/README.md)). Change 3 waits for a Pi, and the network port's own collecting comes
+first (`docs/research.md`, ZeeFlow). Where this text and the patches differ, the patches hold: a cushion of 6 pieces of 4 ms, interrupts again when nobody has collected for 50 ms.
+
+The first version was reviewed and was not ready: it left out up to 250 a second for the DAC's
 feedback, its network step brought the clock back, and larger pieces with fewer USB interrupts could overflow the USB chip's list of finished work.
 
 **The idea:** the sound core never sleeps, so it needs nobody to wake it and nobody to work for it. It does its own USB work, its clock stops, and it
