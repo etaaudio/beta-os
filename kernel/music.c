@@ -23,7 +23,7 @@ enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went
 
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
-static struct { char name[33]; int buffer_ms, collect, quiet, group_us, net_collect, sound_core, busy, log, ode; } opt = { "Beta-OS", 20, 1, 1, 8000, 1, 1, 0, 0, 0 };
+static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode; } opt = { "Beta-OS", 20, 1, 0, 0, 0 };
 
 static void read_options(const char *path)   /* one "name=value" a line; # starts a remark */
 {
@@ -35,10 +35,6 @@ static void read_options(const char *path)   /* one "name=value" a line; # start
         if (!*l) continue;
         if (!strncmp(l, "name=", 5) && l[5] && strlen(l + 5) < sizeof opt.name && strspn(l + 5, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == strlen(l + 5)) strcpy(opt.name, l + 5);
         else if (sscanf(l, "buffer_ms=%d", &v) == 1 && v >= 10 && v <= 500) opt.buffer_ms = v;
-        else if (sscanf(l, "collect=%d", &v) == 1) opt.collect = v != 0;
-        else if (sscanf(l, "net_collect=%d", &v) == 1) opt.net_collect = v != 0;
-        else if (sscanf(l, "quiet=%d", &v) == 1) opt.quiet = v != 0;
-        else if (sscanf(l, "group_us=%d", &v) == 1 && v >= 0 && v <= 10000) opt.group_us = v;
         else if (sscanf(l, "sound_core=%d", &v) == 1 && v >= -1 && v <= 3) opt.sound_core = v;   /* -1: whichever is free */
         else if (sscanf(l, "busy=%d", &v) == 1) opt.busy = v != 0;   /* no other core ever sleeps either */
         else if (sscanf(l, "log=%d", &v) == 1) opt.log = v != 0;     /* every count onto the card */
@@ -305,9 +301,9 @@ int main(void)
     say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n%s", m, v, num("kern.hz"), num("hw.ncpu"), now(), out ? "" : "FAIL can't write to the card\n");
     read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
     if (small) {
-        if (!set("hw.usb.owner_collects", opt.collect) || !set("kern.eventtimer.quietcpu", opt.quiet && opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", opt.quiet ? 0 : 5)) say("FAIL no such switch\n");
-        if (!set("hw.genet.rx_group_us", opt.group_us)) say("FAIL no network groups\n");
-        if (!set("net.link.ether.owner_collects", opt.net_collect)) say("FAIL no collecting from the network\n");
+        if (!set("hw.usb.owner_collects", 1) || !set("kern.eventtimer.quietcpu", opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", 0)) say("FAIL no such switch\n");
+        if (!set("hw.genet.rx_group_us", 8000)) say("FAIL no network groups\n");
+        if (!set("net.link.ether.owner_collects", 1)) say("FAIL no collecting from the network\n");
         set("net.inet6.ip6.dad_count", 0);
         if (!network_up()) say("FAIL network port\n");
         usb_on_core_0();
@@ -315,7 +311,7 @@ int main(void)
     } else if (!network_up()) say("FAIL network port\n");
     if (opt.busy) keep_awake();
     if (opt.sound_core >= 0) on_core(opt.ode);
-    say("settings: name %s, buffer %d ms, collect %d, quiet %d, group %d us, net_collect %d, sound core %d, others busy %d, port %s\n", opt.name, opt.buffer_ms, opt.collect, opt.quiet, opt.group_us, opt.net_collect, opt.sound_core, opt.busy, port);
+    say("settings: name %s, buffer %d ms, sound core %d, others busy %d, port %s\n", opt.name, opt.buffer_ms, opt.sound_core, opt.busy, port);
     keep();
     if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
 

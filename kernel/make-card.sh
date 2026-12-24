@@ -50,14 +50,9 @@ name=Beta-OS
 # How much music waits in the Pi, in ms: 10 to 500. ETA can change it too.
 buffer_ms=20
 
-# Only to find a fault: 0 switches one of our changes to FreeBSD off.
-# collect: USB without interrupts. quiet: no clock on the sound core.
-collect=1
-quiet=1
-# The network port reports packets in groups, at most this many microseconds late. 0: each packet by itself.
-group_us=8000
-# The sound core takes packets out of the network port itself, which then sends no interrupts. 0: the groups above.
-net_collect=1
+# Only until we know which is best: how the four cores are used.
+# beta: core 1 for sound. ode: core 3 for sound, core 1 for the other programs, core 2 free.
+layout=beta
 B
 sed -i '' -e 's/$/\r/' /mnt/BETA.TXT   # for Windows' Notepad
 # full speed from the start: our kernel can't change the Pi's speed, and it would stay at 600 MHz. No overvolting, so no mark in the chip

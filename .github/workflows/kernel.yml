@@ -37,8 +37,7 @@ jobs:
       matrix:
         include:
           - { what: "4 cores, one only for sound", smp: 4, set: "" }
-          - { what: "ODE layout, network interrupts on core 2", smp: 4, set: "layout=ode\\nnet_collect=0" }
-          - { what: "ODE layout, sound core collects", smp: 4, set: "layout=ode" }
+          - { what: "ODE layout", smp: 4, set: "layout=ode" }
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
