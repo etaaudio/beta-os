@@ -23,7 +23,7 @@ enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went
 
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
-static struct { char name[33]; int buffer_ms, collect, quiet, group_us, net_collect, sound_core, busy, log; } opt = { "Beta-OS", 20, 1, 1, 8000, 1, 1, 0, 0 };
+static struct { char name[33]; int buffer_ms, collect, quiet, group_us, net_collect, sound_core, busy, log, ode; } opt = { "Beta-OS", 20, 1, 1, 8000, 1, 1, 0, 0, 0 };
 
 static void read_options(const char *path)   /* one "name=value" a line; # starts a remark */
 {
@@ -42,10 +42,42 @@ static void read_options(const char *path)   /* one "name=value" a line; # start
         else if (sscanf(l, "sound_core=%d", &v) == 1 && v >= -1 && v <= 3) opt.sound_core = v;   /* -1: whichever is free */
         else if (sscanf(l, "busy=%d", &v) == 1) opt.busy = v != 0;   /* no other core ever sleeps either */
         else if (sscanf(l, "log=%d", &v) == 1) opt.log = v != 0;     /* every count onto the card */
+        else if (!strcmp(l, "layout=ode") && num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* core 0 USB, 1 programs, 2 network, 3 sound */
+        else if (!strcmp(l, "layout=beta")) { opt.ode = 0; opt.sound_core = 1; }
         else if (!strcmp(l, "emulator=1")) emulator = true;   /* only for our own tests: QEMU's sound device is a DAC */
         else say("BETA.TXT: \"%.40s\" not understood, left out\n", l);
     }
     if (f) fclose(f);
+}
+
+static int net_on_core(int core)   /* the network port's interrupts, found by name; the emulator's port is a "virtio_pci" */
+{
+    size_t k = 0;
+    int moved = 0;
+    cpuset_t s; CPU_ZERO(&s); CPU_SET(core, &s);
+    if (sysctlbyname("hw.intrnames", NULL, &k, NULL, 0)) return 0;
+    char *names = calloc(1, k + 1);
+    if (names && !sysctlbyname("hw.intrnames", names, &k, NULL, 0)) for (char *p = names; p < names + k; p += strlen(p) + 1) {
+        int line;
+        if (sscanf(p, "gic0,s%d:", &line) == 1 && (strstr(p, "genet") || strstr(p, "rtio_pci"))) moved += !cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_IRQ, line + 32, sizeof s, &s);
+    }
+    free(names);
+    return moved;
+}
+
+static int kernel_off(int first)   /* the kernel's own threads stay below this core, except those that belong to one */
+{
+    int who[] = { CTL_KERN, KERN_PROC, KERN_PROC_ALL }, moved = 0;
+    size_t n = 0;
+    cpuset_t s, now_; CPU_ZERO(&s);
+    for (int c = 0; c < first; c++) CPU_SET(c, &s);
+    sysctl(who, 3, NULL, &n, NULL, 0);
+    struct kinfo_proc *p = malloc(n += 65536);
+    if (p && !sysctl(who, 3, p, &n, NULL, 0)) for (size_t i = 0; i < n / sizeof *p; i++)
+        if ((p[i].ki_flag & P_KPROC) && !cpuset_getaffinity(CPU_LEVEL_WHICH, CPU_WHICH_TID, p[i].ki_tid, sizeof now_, &now_) && CPU_COUNT(&now_) > 1)
+            moved += !cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_TID, p[i].ki_tid, sizeof s, &s);
+    free(p);
+    return moved;
 }
 
 static bool network_up(void)
@@ -108,7 +140,7 @@ static pid_t ask_hub(void)   /* in a program of its own: FreeBSD may keep it wai
 }
 
 enum { CORES = 8 };
-static struct { double all, clock; char from[200]; } core[CORES];   /* since the last call, a second; [0].from has the devices too: they are all on core 0 */
+static struct { double all, clock; char from[200]; } core[CORES];   /* since the last call, a second; [0].from has the devices too: they are all on core 0, but the network's with layout=ode */
 static int cores;
 
 static void by_core(double seconds)
@@ -150,9 +182,12 @@ static double interrupts(double seconds, char *top, size_t cap)
         if (each >= .05 && !strstr(p, "-ic_timer")) {   /* the clock is counted by core */
             int c = 0, skip = 0;
             if (sscanf(p, "cpu%d:%n", &c, &skip) != 1 || !skip || c < 0 || c >= CORES) c = skip = 0;
-            const char *word = strrchr(p, ' ');   /* "gic0,s51: xhci0" */
+            char s[33];   /* "gic0,s51: xhci0", then spaces */
+            snprintf(s, sizeof s, "%s", p + skip);
+            for (size_t j = strlen(s); j && s[j - 1] == ' '; ) s[--j] = 0;
+            const char *word = strrchr(s, ' ');
             size_t l = strlen(core[c].from);
-            snprintf(core[c].from + l, sizeof core[c].from - l, ", %.30s %.1f", skip ? p + skip : word && word[1] ? word + 1 : p, each);
+            snprintf(core[c].from + l, sizeof core[c].from - l, ", %s %.1f", word ? word + 1 : s, each);
         }
         for (int t = 0; t < 3; t++) if (each > most[t]) {
             for (int j = 2; j > t; j--) { most[j] = most[j - 1]; who[j] = who[j - 1]; }
@@ -276,9 +311,10 @@ int main(void)
         set("net.inet6.ip6.dad_count", 0);
         if (!network_up()) say("FAIL network port\n");
         usb_on_core_0();
+        if (opt.ode) say("layout=ode: %d network interrupts on core 2, %d kernel threads kept to cores 0 and 1\n", net_on_core(2), kernel_off(2));
     } else if (!network_up()) say("FAIL network port\n");
     if (opt.busy) keep_awake();
-    if (opt.sound_core >= 0) on_core(0);
+    if (opt.sound_core >= 0) on_core(opt.ode);
     say("settings: name %s, buffer %d ms, collect %d, quiet %d, group %d us, net_collect %d, sound core %d, others busy %d, port %s\n", opt.name, opt.buffer_ms, opt.collect, opt.quiet, opt.group_us, opt.net_collect, opt.sound_core, opt.busy, port);
     keep();
     if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
