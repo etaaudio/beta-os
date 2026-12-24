@@ -10,6 +10,15 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: the published card, treated roughly
+
+In the emulator only, the exact file of 0.1.0-beta.1 (`kernel/card-test.py`, [run 51650906330](https://github.com/etaaudio/beta-os/actions/runs/51650906330)):
+- **Power cut:** 4 cards, each cut at a random moment and started again 3 times. All 12 starts played, and nothing on the cards had changed but `RESULTS.TXT`. They are marked as
+  "not properly unmounted", so a computer may offer to check the card.
+- **Started without a DAC:** 40 s without a restart or complaint, then it played 5 s after plugging in. Out for 3 and 20 s: back in 4 to 5 s. Cable out for 5 s: no complaint.
+- **Not shown:** a real SD card losing power in the middle of a write.
+- Tried on a Mac first: the emulator was too slow there, as the Mac was busy. Those runs say nothing about the card.
+
 ## 2026-12-24: interrupts under ZeeFlow's conditions
 
 Real Pi, buffer 300 ms, up to 7,681 packets a second: 5 to 7 a second. ZeeFlow's authors give 226 at 705.6 kHz. [Details](2026-12-24-zeeflow-conditions/).
