@@ -8,7 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 
-enum { SECTOR = 512, ONCE_ROOM = 1 << 20 };
+enum { SECTOR = 512, ONCE_ROOM = 1 << 20, PIECE = 32768 };
 #define ONCE_DISK "/dev/mmcsd0s2"
 #define USUAL_FILE "/card/boot/loader.conf.local"
 
@@ -30,7 +30,7 @@ static off_t once_at(int fd, char *b)   /* where nextboot.conf lies: the one sec
 {
     static char all[ONCE_ROOM];
     off_t at = -1;
-    if (pread(fd, all, sizeof all, 0) != (ssize_t)sizeof all) return -1;
+    for (int i = 0; i < ONCE_ROOM; i += PIECE) if (pread(fd, all + i, PIECE, i) != PIECE) return -1;   /* 1 MB at once: QEMU's SD card gets stuck */
     for (int i = 0; i < ONCE_ROOM; i += SECTOR) if (!memcmp(all + i, "nextboot_enable=\"", 17)) { if (at >= 0) return -1; at = i; }
     if (at >= 0) memcpy(b, all + at, SECTOR);
     return at;
