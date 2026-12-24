@@ -10,6 +10,11 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: 1.1.1-beta.1, two repairs that are not in 1.1.0
+
+The silent DAC (next entry), and DACs that report their speed in another scale: eta-usb b8e4be1. A DAC that counts in 10.14, or per millisecond, was never followed, so it would run
+dry or over after a while. eta-usb's own test covers that with a pretend DAC. QEMU's DAC reports no speed, so the card tests don't show it. No real DAC like that was tried.
+
 ## 2026-12-24: a DAC that is plugged in but silent
 
 The receiver was stopped every 12 s and forgot its senders. Mended, shown with a pretend DAC only. [Details](2026-12-24-silent-dac/).
