@@ -1,0 +1,272 @@
+/* βETA OS's first program on the music card: brings the network port up, hands the DAC to the receiver, keeps that running, counts, and
+ * restarts the Pi if USB has died. Also runs under standard FreeBSD, as the card's fallback.   SPDX-License-Identifier: MIT */
+#include "first.h"
+#include "card.h"
+#include "again.h"
+#include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/watchdog.h>
+#include <dev/usb/usb.h>
+#include <dev/usb/usb_ioctl.h>
+#include <errno.h>
+#include <glob.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <signal.h>
+
+enum { RX_USER = 1000, HANG_S = 5, USB_GONE_S = 9, COUNT_S = 10 };
+
+static bool small;   /* our kernel, not standard FreeBSD */
+static char port[IFNAMSIZ];
+static struct { char name[33]; int buffer_ms, collect, quiet, group_us; } opt = { "Beta-OS", 20, 1, 1, 8000 };
+
+static void read_options(const char *path)   /* one "name=value" a line; # starts a remark */
+{
+    char l[128];
+    FILE *f = fopen(path, "r");
+    while (f && fgets(l, sizeof l, f)) {
+        int v;
+        l[strcspn(l, "#\r\n \t")] = 0;
+        if (!*l) continue;
+        if (!strncmp(l, "name=", 5) && l[5] && strlen(l + 5) < sizeof opt.name && strspn(l + 5, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == strlen(l + 5)) strcpy(opt.name, l + 5);
+        else if (sscanf(l, "buffer_ms=%d", &v) == 1 && v >= 10 && v <= 500) opt.buffer_ms = v;
+        else if (sscanf(l, "collect=%d", &v) == 1) opt.collect = v != 0;
+        else if (sscanf(l, "quiet=%d", &v) == 1) opt.quiet = v != 0;
+        else if (sscanf(l, "group_us=%d", &v) == 1 && v >= 0 && v <= 10000) opt.group_us = v;
+        else say("BETA.TXT: \"%.40s\" not understood, left out\n", l);
+    }
+    if (f) fclose(f);
+}
+
+static bool network_up(void)
+{
+    struct ifaddrs *all, *a;
+    struct ifreq r = { 0 };
+    for (int i = 0; i < 50 && !*port; i++, usleep(100000)) {
+        if (getifaddrs(&all)) continue;
+        for (a = all; a && !*port; a = a->ifa_next)
+            if (a->ifa_addr && a->ifa_addr->sa_family == AF_LINK && (!strncmp(a->ifa_name, "genet", 5) || !strncmp(a->ifa_name, "vtnet", 5))) snprintf(port, sizeof port, "%s", a->ifa_name);
+        freeifaddrs(all);
+    }
+    int s = socket(AF_INET6, SOCK_DGRAM, 0);
+    if (!*port || s < 0) return false;
+    snprintf(r.ifr_name, sizeof r.ifr_name, "%s", port);
+    bool ok = !ioctl(s, SIOCGIFFLAGS, &r);
+    r.ifr_flags |= IFF_UP;
+    ok = ok && !ioctl(s, SIOCSIFFLAGS, &r);
+    close(s);
+    return ok;
+}
+
+static void give_usb(void)   /* a DAC plugged in later gets a new file that belongs to us: hand it over */
+{
+    glob_t g;
+    struct stat st;
+    if (!glob("/dev/ugen*.*", 0, NULL, &g))
+        for (size_t i = 0; i < g.gl_pathc; i++)
+            if (!stat(g.gl_pathv[i], &st) && st.st_uid != RX_USER) chown(g.gl_pathv[i], RX_USER, RX_USER);
+    globfree(&g);
+}
+
+static bool hub(void)   /* the Pi has one of its own on its USB chip. If that is gone, the chip has stopped */
+{
+    glob_t g;
+    bool found = false;
+    if (!glob("/dev/ugen*.*", 0, NULL, &g))
+        for (size_t i = 0; i < g.gl_pathc && !found; i++) {
+            struct usb_device_info info;
+            int fd = open(g.gl_pathv[i], O_RDWR | O_CLOEXEC);
+            found = fd >= 0 && !ioctl(fd, USB_GET_DEVICEINFO, &info) && info.udi_class == UDCLASS_HUB && info.udi_addr > 1;
+            if (fd >= 0) close(fd);
+        }
+    globfree(&g);
+    return found;
+}
+
+/* Since the last call: the total a second, and the three busiest as "xhci0:100,cpu1:timer:50". */
+static double interrupts(double seconds, char *top, size_t cap)
+{
+    enum { MOST = 1024 };
+    static unsigned long was[MOST], now_[MOST];
+    static char names[65536];
+    size_t n = sizeof now_, k = sizeof names - 1;
+    double sum = 0, each[MOST] = { 0 };
+    char *name[MOST] = { 0 };
+    memcpy(was, now_, sizeof was);
+    top[0] = 0;
+    if ((sysctlbyname("hw.intrcnt", now_, &n, NULL, 0) && errno != ENOMEM) || sysctlbyname("hw.intrnames", names, &k, NULL, 0)) return -1;
+    names[k] = 0;
+    char *p = names;
+    for (size_t i = 0; i < n / sizeof *now_ && p < names + k; i++, p += strlen(p) + 1) { name[i] = p; sum += each[i] = (double)(now_[i] - was[i]) / seconds; }
+    for (int t = 0; t < 3; t++) {
+        int m = 0;
+        for (int i = 1; i < MOST; i++) if (each[i] > each[m]) m = i;
+        if (each[m] < .5) break;
+        char s[24]; size_t j = 0;
+        for (const char *c = name[m]; *c && j < 14; c++) if (*c > ' ' && *c <= '~') s[j++] = *c;
+        s[j] = 0;
+        size_t l = strlen(top);
+        snprintf(top + l, cap - l, "%s%s:%.0f", l ? "," : "", s, each[m]);
+        each[m] = 0;
+    }
+    return sum;
+}
+
+static int programs(void)   /* the kernel's own left out */
+{
+    int who[] = { CTL_KERN, KERN_PROC, KERN_PROC_PROC }, c = 0;
+    static struct kinfo_proc p[256];
+    size_t n = sizeof p;
+    if (sysctl(who, 3, p, &n, NULL, 0)) return -1;
+    for (size_t i = 0; i < n / sizeof *p; i++) c += !(p[i].ki_flag & P_KPROC);
+    return c;
+}
+
+static int numbers[2] = { -1, -1 };   /* a pipe: these figures, for the receiver to pass on. ETA shows them beside the DAC's name: 64 letters a line, no spaces */
+
+static void report(double seconds, double ready, bool log)
+{
+    char t[160], top[65];
+    double each = interrupts(seconds, top, sizeof top), page = getpagesize() / 1048576.;
+    double used = (double)(num("vm.stats.vm.v_page_count") - num("vm.stats.vm.v_free_count") - num("vm.stats.vm.v_inactive_count")) * page;
+    int k = snprintf(t, sizeof t, "interrupts/s:%.0f,memory:%.1fMB,programs:%d", each, used, programs());
+    if (ready > 0 && small) k += snprintf(t + k, sizeof t - (size_t)k, ",started-in:%.1fs", ready);
+    snprintf(t + k, sizeof t - (size_t)k, " %s", top);
+    write(numbers[1], t, strlen(t));   /* full: the receiver is busy */
+    if (log) { say("%.0f s: %s\n", now(), t); keep(); }
+}
+
+static pid_t start_receiver(int *alive, int *words)
+{
+    int a[2], w[2];
+    char ms[8];
+    if (pipe2(a, O_CLOEXEC | O_NONBLOCK) || pipe2(w, O_CLOEXEC | O_NONBLOCK)) return -1;
+    snprintf(ms, sizeof ms, "%d", opt.buffer_ms);
+    pid_t pid = fork();
+    if (!pid) {
+        fcntl(w[1], F_SETFL, 0);
+        if (dup2(numbers[0], 0) < 0 || dup2(w[1], 1) < 0 || dup2(w[1], 2) < 0) _exit(126);
+        if (a[1] == 3 ? fcntl(3, F_SETFD, 0) : dup2(a[1], 3) < 0) _exit(126);
+        on_core(1);
+        const char *path = small ? "/receiver" : "/usr/local/sbin/receiver";
+        execl(path, "receiver", port, opt.name, ms, emulator ? "emulator" : NULL, (char *)NULL);
+        _exit(127);
+    }
+    close(a[1]); close(w[1]);
+    if (pid < 0) { close(a[0]); close(w[0]); return -1; }
+    *alive = a[0]; *words = w[0];
+    return pid;
+}
+
+static bool pass_on(int fd)   /* what the receiver says, onto the card */
+{
+    static size_t total;
+    char b[1024];
+    ssize_t n = read(fd, b, sizeof b - 1);
+    if (n <= 0) return false;
+    b[n] = 0;
+    if ((total += (size_t)n) < 200000) { say("%s", b); keep(); }   /* never fills the card */
+    return true;
+}
+
+static void restart(const char *why)
+{
+    say("%.0f s: %s: starting again\n", now(), why);
+    keep();
+    if (out) fclose(out);
+    if (small) unmount("/card", 0);
+    reboot(RB_AUTOBOOT);
+}
+
+int main(void)
+{
+    small = getpid() == 1;
+    char v[256] = "", m[128] = "";
+    size_t n = sizeof m - 1;
+    if (small) {
+        int fd = open("/dev/console", O_RDWR);
+        for (int i = 0; i < 3; i++) dup2(fd, i);
+        for (int i = 0; i < 40 && !mount_card("/dev/mmcsd0s1"); i++) usleep(500000);
+    }
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    out = fopen(small ? "/card/RESULTS.TXT" : "/boot/efi/RESULTS.TXT", "a");
+    sysctlbyname("hw.fdt.model", m, &n, NULL, 0); n = sizeof v - 1;
+    sysctlbyname("kern.ident", v, &n, NULL, 0);
+    emulator = strstr(m, "dummy-virt") != NULL;
+    say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n%s", m, v, num("kern.hz"), num("hw.ncpu"), now(), out ? "" : "FAIL can't write to the card\n");
+    read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
+    if (small) {
+        if (!set("hw.usb.owner_collects", opt.collect) || !set("kern.eventtimer.quietcpu", opt.quiet ? 1 : -1) || !set("kern.timecounter.alloweddeviation", opt.quiet ? 0 : 5)) say("FAIL no such switch\n");
+        if (!set("hw.genet.rx_group_us", opt.group_us)) say("FAIL no network groups\n");
+        set("net.inet6.ip6.dad_count", 0);
+        if (!network_up()) say("FAIL network port\n");
+        usb_on_core_0();
+    } else if (!network_up()) say("FAIL network port\n");
+    on_core(0);
+    say("settings: name %s, buffer %d ms, collect %d, quiet %d, group %d us, port %s\n", opt.name, opt.buffer_ms, opt.collect, opt.quiet, opt.group_us, port);
+    keep();
+    if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
+
+    int dog = small ? open("/dev/fido", O_RDWR | O_CLOEXEC) : -1;
+    sbintime_t patience = 10 * SBT_1S;
+    if (dog >= 0 && ioctl(dog, WDIOC_SETTIMEOUT, &patience)) { close(dog); dog = -1; }
+    if (small) say("watchdog: %s\n", dog >= 0 ? "on" : "none");
+    pid_t rx = -1;
+    int alive = -1, words = -1, reports = 0;
+    bool good = false, noted = false, had_hub = false;
+    double heard = 0, retry = 0, count_from = 0, ready = 0, fine = 0, well = 0, next_log = 0;
+    for (double t, second = 0;; usleep(good ? 1000000 : 100000)) {
+        t = now();
+        if (!good) give_usb();
+        if (words >= 0) while (pass_on(words)) {}
+        if (t - second < .9) continue;
+        second = t;
+        if (dog >= 0) ioctl(dog, WDIOC_PATPAT, &patience);
+        give_usb();
+        int st;
+        for (pid_t p; (p = waitpid(-1, &st, WNOHANG)) > 0;) if (p == rx) {
+            while (pass_on(words)) {}
+            say("%.0f s: the receiver stopped: %s %d\n", t, WIFSIGNALED(st) ? "signal" : "exit", WIFSIGNALED(st) ? WTERMSIG(st) : WEXITSTATUS(st));
+            keep();
+            close(alive); close(words);
+            rx = words = -1; good = false; retry = t + 1;
+        }
+        bool beat = false;
+        if (rx < 0 && t >= retry) {
+            rx = start_receiver(&alive, &words);
+            heard = t; retry = t + 1;
+        } else if (rx > 0) {
+            char b[64];
+            ssize_t k = read(alive, b, sizeof b);
+            if (k > 0) {
+                beat = true; heard = t;
+                bool g = b[k - 1] == 'd';
+                if (g != good || !count_from) { char top[65]; interrupts(1, top, sizeof top); count_from = t; next_log = 0; }
+                if (g && !ready) ready = t;
+                good = g;
+            } else if (t - heard > HANG_S) { say("%.0f s: the receiver hangs: stopping it\n", t); keep(); kill(rx, SIGKILL); heard = t; good = false; }
+        }
+        /* USB_GONE_S from the last sign that both the chip and the receiver were well, so never twice within that time */
+        if (!good) {
+            bool h = hub();
+            had_hub |= h;
+            if (h && beat) fine = t;
+            if (had_hub && !h && t - fine >= USB_GONE_S) restart("USB has stopped");
+        } else { fine = t; if (!had_hub) had_hub = hub(); }
+        if (count_from > 0 && t - count_from >= COUNT_S) {
+            bool log = t >= next_log;
+            report(t - count_from, ready, log);
+            if (log) next_log = t + (++reports < 3 ? 50 : 600);
+            count_from = now();
+        }
+        if (!beat || !*port) well = t;
+        if (!noted && t - well >= 20) {   /* also without a DAC: what counts is that system and receiver run */
+            noted = true;
+            if (small) say("#### the small kernel runs; next start: %s\n", start_us_again() ? "again" : "standard FreeBSD");
+            messages("BETA OS, music card");
+            keep();
+            count_from = now(); { char top[65]; interrupts(1, top, sizeof top); }
+        }
+    }
+}
