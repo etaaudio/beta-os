@@ -6,7 +6,8 @@ top=$PWD bad=0 c=lyte-os/eta-protocol/common
 export XDG_STATE_HOME=$top/state
 fail() { echo "FAILED: $*"; bad=1; }
 
-git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/etaaudio/eta-sender eta-sender || exit 1
+get() { git clone -q --depth 1 --recurse-submodules --shallow-submodules "$@" https://github.com/etaaudio/eta-sender eta-sender; }
+get --branch usb-blocks 2>/dev/null || get || exit 1   # the branch: until `rx usb` is in main
 echo "eta-sender $(git -C eta-sender rev-parse --short HEAD)"
 (cd eta-sender/linux && p=../eta-protocol/common && gcc -O2 -std=c11 -D_GNU_SOURCE -I$p eta-send/{main,net_tx,net_tx_udp,status,player}.c ../tests/stub_drv.c \
     $p/eta_{conf,proto,timeline,clock,testsignal,format,decode,flac}.c -o "$top/eta-send" -lm -lpthread) || exit 1
@@ -74,6 +75,17 @@ stall() {
     stop_sender
     judge "$1" "$at" 384000 0
 }
+ask() { python3 -I -c 'import socket, sys
+s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(sys.argv[1]); s.sendall(sys.argv[2].encode() + b"\n"); print("  asked for", sys.argv[2] + ":", s.recv(4096).decode().strip()[:160])' "$top/ask" "$1"; }
+blocks() {   # the size of USB's blocks, while music plays. QEMU's DAC takes a packet a millisecond: 0.125 has to be refused, and the music to go on
+    local at one two; at=$(size); one=$(count 'blocks of 1000 us'); two=$(count 'blocks of 2000 us')
+    send >"$1.log" 2>&1 &
+    sleep 5; ask "rx usb 1"; sleep 7; ask "rx usb 0.125"; sleep 5; ask "rx usb auto"; sleep 12
+    stop_sender
+    judge "$1" "$at" 384000 0 || return 1
+    [ "$(count 'blocks of 1000 us')" = $((one + 1)) ] && [ "$(count 'blocks of 2000 us')" = $((two + 1)) ] || { echo "  the DAC was not started once with each size"; return 1; }
+    ! grep '^stream' "$1.heard.log" | grep -v ' 0 wrong, 0 silent inside, 0 jumps'
+}
 buffer() {
     local at; at=$(size)
     send >"$1.log" 2>&1 &
@@ -105,13 +117,14 @@ if good 0 150; then
     step unplug3 "the DAC unplugged for 3 s" unplug 3
     step unplug30 "the DAC unplugged for 30 s" unplug 30
     step stall "the sender stands still for a second" stall
+    step blocks "USB blocks of 1 ms, then automatic, while it plays" blocks
     step buffer "the buffer set to 300 ms by the sender" buffer
 else fail "the receiver never had the DAC playing"; fi
 echo "== the receiver's own words"; tr -d '\r' <console.txt | grep -a 'receiver:' | tail -40
 sleep 2; monitor quit; wait $vm
 kill -0 $vm 2>/dev/null && fail "the emulator did not stop"
-echo "== RESULTS.TXT"; mtype -i sd.img@@1M ::RESULTS.TXT 2>/dev/null | tr -d '\r' >card.log; cat card.log
-[ -s card.log ] || fail "no RESULTS.TXT on the card"
+echo "== RESULTS.TXT"; mtype -i sd.img@@1M ::RESULTS.TXT 2>mtype.log | tr -d '\r' >card.log; cat card.log
+[ -s card.log ] || { fail "no RESULTS.TXT on the card"; cat mtype.log; mdir -i sd.img@@1M ::; }
 grep -aE 'lock order reversal|^panic|KDB: (enter|stack)' console.txt && fail "the kernel complained"
 [ $bad = 0 ] && echo "ok ETA's own sender" || { echo "--- console"; tail -80 console.txt; }
 exit $bad

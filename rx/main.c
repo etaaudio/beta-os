@@ -55,14 +55,18 @@ static void device_id(uint8_t id[ETA_DEVID_LEN])
     }
 }
 
+static unsigned block;   /* what USB runs with, us */
+
 static bool dac_start(uint8_t bytes, uint32_t rate)
 {
+    block = rx_block();
+    usb_block(block);
     if (!usb_start(bytes, rate)) return false;
     dac_bytes = bytes;
     dac_rate = rate;
     was = *usb_count();
     from = now_ns();
-    printf("receiver: %s at %u Hz, %u bit\n", usb_name(), rate, bytes * 8);
+    printf("receiver: %s at %u Hz, %u bit, blocks of %u us\n", usb_name(), rate, bytes * 8, block);
     return true;
 }
 
@@ -83,7 +87,9 @@ static bool find_dac(void)   /* at the lowest rate and the largest sample size *
         f[i] = (rx_format){ code[u[i].bytes], u[i].rate };
         if (!i || u[i].rate < best.rate || (u[i].rate == best.rate && u[i].bytes > best.bytes)) best = u[i];
     }
-    if (!n || !dac_start(best.bytes, best.rate)) return false;
+    if (!n) return false;
+    rx_blocks(usb_least());
+    if (!dac_start(best.bytes, best.rate)) return false;
     rx_dac(usb_name(), f, n);
     return true;
 }
@@ -151,6 +157,7 @@ int main(int argc, char **argv)
                 if (++tries % 10 == 9) beat('n');
             }
         }
+        if (dac && rx_block() != block && !dac_start(dac_bytes, dac_rate)) continue;   /* `eta rx usb`: a short break */
         uint8_t *p;
         uint32_t k;
         while (dac && (p = usb_piece(&k)) && rx_take(p, k, usb_left_ns()) && usb_send()) {}
