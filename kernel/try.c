@@ -8,8 +8,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <time.h>
-#include "card.h"
 #include "once.h"
+#include "card.h"
 
 static const struct { char from, to; const char *how, *what; } todo[] = {   /* what the usual system does at each step */
     { 'a', 'b', "good", "a good system, not kept" },
