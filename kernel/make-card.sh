@@ -56,6 +56,8 @@ collect=1
 quiet=1
 # The network port reports packets in groups, at most this many microseconds late. 0: each packet by itself.
 group_us=8000
+# The sound core takes packets out of the network port itself, which then sends no interrupts. 0: the groups above.
+net_collect=1
 B
 sed -i '' -e 's/$/\r/' /mnt/BETA.TXT   # for Windows' Notepad
 # full speed from the start: our kernel can't change the Pi's speed, and it would stay at 600 MHz. No overvolting, so no mark in the chip
