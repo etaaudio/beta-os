@@ -1,0 +1,76 @@
+Spare pages for DMA come back. Every USB transfer that is set up makes a DMA tag of its own, and arm64 adds bounce pages for it, which FreeBSD
+never frees nor counts as free for the next tag: 48 pages at each start of a DAC with 16 transfers, for good. What a tag added now goes to the next.
+
+--- a/sys/arm64/arm64/busdma_bounce.c
++++ b/sys/arm64/arm64/busdma_bounce.c
+@@ -78,6 +78,7 @@ struct bus_dma_tag {
+ 	size_t			alloc_alignment;
+ 	int			map_count;
+ 	int			bounce_flags;
++	int			added_bpages;	/* to the zone, for this tag */
+ 	bus_dma_segment_t	*segments;
+ 	struct bounce_zone	*bounce_zone;
+ };
+@@ -264,6 +265,7 @@ bounce_bus_dma_tag_create(bus_dma_tag_t parent, bus_size_t alignment,
+ 
+ 	newtag->common.impl = &bus_dma_bounce_impl;
+ 	newtag->map_count = 0;
++	newtag->added_bpages = 0;
+ 	newtag->segments = NULL;
+ 
+ 	if ((flags & BUS_DMA_COHERENT) != 0) {
+@@ -323,6 +325,11 @@ bounce_bus_dma_tag_destroy(bus_dma_tag_t dmat)
+ 			error = EBUSY;
+ 			goto out;
+ 		}
++		if (dmat->added_bpages != 0) {
++			mtx_lock(&bounce_lock);
++			dmat->bounce_zone->spare_bpages += dmat->added_bpages;
++			mtx_unlock(&bounce_lock);
++		}
+ 		if (dmat->segments != NULL)
+ 			free(dmat->segments, M_DEVBUF);
+ 		free(dmat, M_DEVBUF);
+@@ -385,7 +392,7 @@ static int
+ bounce_bus_dmamap_create(bus_dma_tag_t dmat, int flags, bus_dmamap_t *mapp)
+ {
+ 	struct bounce_zone *bz;
+-	int error, maxpages, pages;
++	int added, error, maxpages, pages, reused;
+ 
+ 	error = 0;
+ 
+@@ -432,11 +439,20 @@ bounce_bus_dmamap_create(bus_dma_tag_t dmat, int flags, bus_dmamap_t *mapp)
+ 		maxpages = MIN(MAX_BPAGES, Maxmem -
+ 		    atop(dmat->common.lowaddr));
+ 	if ((dmat->bounce_flags & BF_MIN_ALLOC_COMP) == 0 ||
+-	    (bz->map_count > 0 && bz->total_bpages < maxpages)) {
++	    (bz->map_count > 0 &&
++	    bz->total_bpages - bz->spare_bpages < maxpages)) {
+ 		pages = atop(roundup2(dmat->common.maxsize, PAGE_SIZE)) + 1;
+-		pages = MIN(maxpages - bz->total_bpages, pages);
++		/* What was added for tags that are gone comes first. */
++		mtx_lock(&bounce_lock);
++		pages = MIN(maxpages - bz->total_bpages + bz->spare_bpages,
++		    pages);
+ 		pages = MAX(pages, 2);
+-		if (alloc_bounce_pages(dmat, pages) < pages)
++		reused = MIN(bz->spare_bpages, pages);
++		bz->spare_bpages -= reused;
++		mtx_unlock(&bounce_lock);
++		added = alloc_bounce_pages(dmat, pages - reused);
++		dmat->added_bpages += reused + added;
++		if (reused + added < pages)
+ 			error = ENOMEM;
+ 		if ((dmat->bounce_flags & BF_MIN_ALLOC_COMP) == 0) {
+ 			if (error == 0) {
+--- a/sys/kern/subr_busdma_bounce.c
++++ b/sys/kern/subr_busdma_bounce.c
+@@ -67,6 +67,7 @@ struct bounce_zone {
+ 	STAILQ_HEAD(, bounce_page) bounce_page_list;
+ 	STAILQ_HEAD(, bus_dmamap) bounce_map_waitinglist;
+ 	int		total_bpages;
++	int		spare_bpages;	/* added for tags that are gone */
+ 	int		free_bpages;
+ 	int		reserved_bpages;
+ 	int		active_bpages;

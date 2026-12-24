@@ -127,6 +127,8 @@ echo "== RESULTS.TXT"   # by the computer's own FAT: mtools refuses a card that 
 mkdir -p sd; mount -t vfat -o loop,ro,offset=1048576 sd.img sd; cat sd/RESULTS.TXT | tr -d '\r' >card.log; cat card.log
 [ -s card.log ] || { fail "no RESULTS.TXT on the card"; ls -la sd; }
 umount sd
+# Every start of the DAC took 48 pages for good once. There are at least five after the first reading; what one start needs may still be added.
+awk -F'spare-dma-pages:' 'NF>1{n++; if(n==1)a=$2+0; b=$2+0} END{print "DMA pages kept spare: first "a", last "b", readings "n; exit !(n>2 && a>0 && b-a<100)}' card.log || fail "memory for USB grows"
 grep -aE 'lock order reversal|^panic|KDB: (enter|stack)' console.txt && fail "the kernel complained"
 [ $bad = 0 ] && echo "ok ETA's own sender" || { echo "--- console"; tail -80 console.txt; }
 exit $bad

@@ -162,7 +162,7 @@ static void report(double seconds, double ready, bool log)
     if (ready > 0 && small) k += snprintf(t + k, sizeof t - (size_t)k, ",started-in:%.1fs", ready);
     snprintf(t + k, sizeof t - (size_t)k, " %s", top);
     write(numbers[1], t, strlen(t));   /* full: the receiver is busy */
-    if (log) { say("%.0f s: %s\n", now(), t); keep(); }
+    if (log) { say("%.0f s: %s spare-dma-pages:%ld\n", now(), t, num("hw.busdma.total_bpages")); keep(); }
 }
 
 static pid_t start_receiver(int *alive, int *words)
