@@ -1,0 +1,58 @@
+# βETA OS kernel for the Pi 4: starts from nothing, holds only what playing needs. SPDX-License-Identifier: MIT
+cpu		ARM64
+ident		BETA
+
+# the system
+options 	SCHED_ULE
+options 	PREEMPTION
+options 	SMP
+options 	VFP
+options 	HZ=100
+options 	_KPOSIX_PRIORITY_SCHEDULING
+options 	PRINTF_BUFR_SIZE=128
+options 	LINUX_BOOT_ABI			# started by the Pi's own start-up software, as Linux is
+options 	FDT
+
+# files: only the one inside the kernel, read only
+options 	FFS
+options 	MD_ROOT
+options 	MD_ROOT_READONLY
+device		md
+nooptions 	GEOM_PART_BSD
+nooptions 	GEOM_PART_MBR
+nooptions 	GEOM_PART_GPT
+
+# safety
+options 	CAPABILITY_MODE
+options 	CAPABILITIES
+options 	PERTHREAD_SSP
+
+# Pi 4 (2837 holds parts the 2838 needs). Watchdog, mailbox and clock chips come with them.
+options 	SOC_BRCM_BCM2837
+options 	SOC_BRCM_BCM2838
+device		clk
+device		phy
+device		hwreset
+device		regulator
+device		syscon
+device		gpio
+device		fdt_pinctrl
+device		firmware
+device		uart
+device		pl011
+
+# network
+options 	INET
+options 	INET6
+device		loop
+device		ether
+device		mii
+device		miibus
+device		genet
+device		bpf
+
+# USB: the DAC, driven by our own program. No sound driver, disks or keyboards.
+device		pci
+device		xhci
+device		usb
+options 	USB_HOST_ALIGN=64
