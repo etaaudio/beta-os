@@ -1,0 +1,68 @@
+name: Compare
+
+# Interrupts of Lyte OS's kernel, FreeBSD and ODE in an emulated Arm machine, and Lyte OS's cores and busy mode. Started by hand; also runs when the test itself changes.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["compare/**", ".github/workflows/compare.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kernel:
+    name: Kernel (${{ matrix.who }})
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { who: [lyte, ode] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            Image
+            gen_init_cpio
+          key: kernel-${{ matrix.who }}-${{ hashFiles('compare/kernel.sh') }}
+      - run: sh compare/kernel.sh ${{ matrix.who }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "kernel-${{ matrix.who }}", path: "Image\ngen_init_cpio", retention-days: 7 }
+  cores:
+    name: Lyte OS, ${{ matrix.name }}
+    needs: kernel
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 1 core, set: maxcpus=1 }
+          - { name: 2 cores shared, set: maxcpus=2 }
+          - { name: 2 cores one for sound, set: maxcpus=2 isolcpus=1 nohz_full=1 }
+          - { name: 4 cores shared, set: maxcpus=4 }
+          - { name: 4 cores one for sound, set: maxcpus=4 isolcpus=1 nohz_full=1 }
+    steps: &steps
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends qemu-system-arm qemu-efi-aarch64 ipxe-qemu xz-utils
+      - if: matrix.who != 'beta'
+        uses: actions/download-artifact@v4
+        with: { name: "kernel-${{ matrix.who || 'lyte' }}" }
+      - run: chmod +x gen_init_cpio 2>/dev/null || true; sh compare/${{ matrix.who || 'cores' }}.sh "${{ matrix.name }}" "${{ matrix.set }}"
+      - if: always()
+        run: '[ ! -f results.txt ] || { echo "~~~"; cat results.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY"'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "results ${{ matrix.name }}", path: "results.txt\nlog\nconsole.txt", if-no-files-found: ignore }
+  systems:
+    name: ${{ matrix.name }}
+    needs: kernel
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { include: [{ who: ode, name: ODE in Pure mode }, { who: beta, name: FreeBSD }] } }
+    steps: *steps
