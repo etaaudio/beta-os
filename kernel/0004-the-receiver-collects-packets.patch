@@ -104,7 +104,15 @@
  }
 --- a/sys/dev/virtio/network/if_vtnet.c
 +++ b/sys/dev/virtio/network/if_vtnet.c
-@@ -1196,6 +1196,8 @@ vtnet_setup_interface(struct vtnet_softc *sc)
+@@ -188,6 +188,7 @@ static int	vtnet_watchdog(struct vtnet_txq *);
+ static void	vtnet_accum_stats(struct vtnet_softc *,
+ 		    struct vtnet_rxq_stats *, struct vtnet_txq_stats *);
+ static void	vtnet_tick(void *);
++static void	vtnet_collect(void *, bool);
+ 
+ static void	vtnet_start_taskqueues(struct vtnet_softc *);
+ static void	vtnet_free_taskqueues(struct vtnet_softc *);
+@@ -1196,6 +1197,8 @@ vtnet_setup_interface(struct vtnet_softc *sc)
  	}
  
  	ether_ifattach(ifp, sc->vtnet_hwaddr);
@@ -113,7 +121,7 @@
  
  	/* Tell the upper layer(s) we support long frames. */
  	if_setifheaderlen(ifp, sizeof(struct ether_vlan_header));
-@@ -2284,6 +2286,31 @@ again:
+@@ -2284,6 +2287,31 @@ again:
  		VTNET_RXQ_UNLOCK(rxq);
  }
  
@@ -145,7 +153,7 @@
  static void
  vtnet_rx_vq_intr(void *xrxq)
  {
-@@ -3090,6 +3117,12 @@ vtnet_tick(void *xsc)
+@@ -3090,6 +3118,12 @@ vtnet_tick(void *xsc)
  	for (i = 0; i < sc->vtnet_act_vq_pairs; i++)
  		timedout |= vtnet_watchdog(&sc->vtnet_txqs[i]);
  
