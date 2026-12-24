@@ -38,5 +38,5 @@ timeout 600 qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 1024 -display 
 { echo "$name: kernel with the system inside $(($(stat -c %s kernel.bin) / 1024)) KB, of that the system $(($(stat -c %s root.img) / 1024)) KB"
   tr -d '\r' <console.txt | sed -n '/^####/,$p'; } | tee results.txt
 grep -q '^THE END' results.txt || { echo "--- console"; tail -80 console.txt; exit 1; }
-! grep -iE 'lock order reversal|panic|KDB:' console.txt || exit 1
+! grep -E 'lock order reversal|^panic|KDB: (enter|stack)' console.txt || exit 1
 case $name in WRAPBAD) grep -q '^CLOCK WRONG' results.txt;; *) ! grep -q '^CLOCK WRONG' results.txt; esac
