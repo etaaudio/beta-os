@@ -10,6 +10,7 @@
 #include <time.h>
 #include "once.h"
 #include "card.h"
+#include "place.h"
 
 static const struct { char from, to; const char *how, *what; } todo[] = {   /* what the usual system does at each step */
     { 'a', 'b', "good", "a good system, not kept" },
@@ -44,19 +45,44 @@ static void end(const char *how)
     for (;;) pause();
 }
 
+static void sum(const uint8_t *m, size_t n, uint8_t *sha) { SHA256_CTX c; SHA256_Init(&c); SHA256_Update(&c, m, n); SHA256_Final(sha, &c); }
+
+static void writing(void)   /* a runs. b is emptied, so it can only start later if the writing works */
+{
+    enum { ROOM = 16 << 20 };
+    uint8_t *m = calloc(1, ROOM + 1), sha[32], bad[32];
+    int fd = open("/card/boot/a/kernel", O_RDONLY);
+    sum(m, ROOM, sha);
+    const char *e = write_place('b', m, ROOM, sha);
+    if (e) end("FAILED: can't empty the other place");
+    say("ok     emptied the other place\n");
+    if (fd < 0 || read(fd, m, ROOM) != ROOM) end("FAILED: can't read the system");
+    close(fd);
+    sum(m, ROOM, sha);
+    memcpy(bad, sha, 32); bad[31] ^= 1;
+    if (!write_place('a', m, ROOM, sha)) end("FAILED: it wrote over the running system");
+    if (!write_place('b', m, ROOM + 1, sha)) end("FAILED: it took a system that is too long");
+    if (!write_place('b', m, ROOM - 4097, bad)) end("FAILED: it took a system that isn't the right one");
+    say("ok     refused the running place, one too long, and a wrong one\n");
+    double t = now();
+    if ((e = write_place('b', m, ROOM, sha))) { say("%s\n", e); end("FAILED: can't write the system"); }
+    say("ok     wrote 16 MB and checked it on the card, in %.1f s\n", now() - t);
+    free(m);
+    keep();
+}
+
 int main(void)
 {
-    char file[256] = "", trial[32] = "", model[128] = "";
-    size_t n = sizeof file - 1;
+    char trial[32] = "", model[128] = "";
+    size_t n = sizeof model - 1;
     int fd = open("/dev/console", O_RDWR), one = 1;
     for (int i = 0; i < 3; i++) dup2(fd, i);
     for (int i = 0; i < 40 && !mount_card("/dev/mmcsd0s1"); i++) usleep(500000);
     setvbuf(stdout, NULL, _IOLBF, 0);
     out = fopen("/card/RESULTS.TXT", "a");
-    sysctlbyname("kern.bootfile", file, &n, NULL, 0); n = sizeof model - 1;
     sysctlbyname("hw.fdt.model", model, &n, NULL, 0);
     if (kenv(KENV_GET, "eta_trial", trial, sizeof trial) < 0) *trial = 0;
-    char here = strstr(file, "/a/") ? 'a' : strstr(file, "/b/") ? 'b' : '?';
+    char here = running_place();
     int at = step(-1), last = (int)(sizeof todo / sizeof *todo) - 1, mark = once_set();
     if (!out) printf("FAIL can't write to the card\n");
     say("\n#### start: %s, step %d, system %c, %s%s, started in %.1f s; the mark for the next start: %s\n", model, at, here, *trial ? "on trial: " : "the usual one", trial, now(),
@@ -81,6 +107,7 @@ int main(void)
     if (ran != at) end("FAILED: the trial never ran");
     if (at) say("ok     after %s: the right system is back\n", todo[at - 1].what);
     if (at == last) end("ALL PASSED");
+    if (!at) writing();
     step(at + 1);
     say("next: %s, in place %c\n", todo[at].what, todo[at].to);
     if (!try_once(todo[at].to, todo[at].how) || once_set() != 1) end("FAILED: can't set the mark");
