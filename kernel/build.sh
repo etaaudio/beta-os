@@ -13,7 +13,8 @@ mkdir -p base root/dev root/sbin root/card root/std
 curl -sfL --retry 3 -o base.txz https://download.freebsd.org/releases/arm64/aarch64/15.1-RELEASE/base.txz
 echo "5b7a46a0abfbe23a1d4454b5600e2efcfce16b705bc7e9c851c37470c035ef98  base.txz" | sha256sum -c
 tar -xJf base.txz -C base ./usr/include ./usr/lib ./lib
-cc="clang-18 --target=aarch64-unknown-freebsd15.1 --sysroot=$top/base -fuse-ld=lld-18 -O2 -Wall -Wextra -static -Iusbtest"
+# the quickest of 12 ways: docs/results/2026-12-24-compilers
+cc="clang-18 --target=aarch64-unknown-freebsd15.1 --sysroot=$top/base -fuse-ld=lld-18 -O2 -mcpu=cortex-a72+nocrypto -flto -Wall -Wextra -static -Iusbtest"
 $cc kernel/$first.c -o root/sbin/init
 $cc -Dioctl=dac_ioctl -c eta-usb/usb_dac.c -o usb_dac.o
 $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
