@@ -1,0 +1,35 @@
+CORES 3, own core for sound: yes
+== sleeping quiet
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2498, failed 0, time lost -1.1 ms, longest wait 4.64 ms
+interrupts a second: GICv3  27 Level     arch_timer 7, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 250, total 1258
+OK
+
+percore: 6 251 1
+== busy quiet
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2499, failed 0, time lost -1.3 ms, longest wait 5.98 ms
+interrupts a second: GICv3  27 Level     arch_timer 7, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, total 1007
+OK
+
+percore: 6 1 1
+== sleeping loaded
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2499, failed 0, time lost -0.9 ms, longest wait 4.73 ms
+interrupts a second: GICv3  27 Level     arch_timer 205, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 250, total 1456
+OK
+
+percore: 6 251 100
+== busy loaded
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2496, failed 0, time lost 9.8 ms, longest wait 9.88 ms
+interrupts a second: GICv3  27 Level     arch_timer 205, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 998, Function call interrupts 2, total 1205
+NOT CLEAN
+
+xhci_hcd 0000:00:01.0: Event dma 0x0000000041421300 for ep 1 status 1 not part of TD at 00000000414212f0 - 00000000414212f0
+percore: 7 1 100
+THE END

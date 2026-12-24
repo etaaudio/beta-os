@@ -1,0 +1,38 @@
+CORES 2, own core for sound: no
+== sleeping quiet
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2499, failed 0, time lost -2.0 ms, longest wait 5.20 ms
+interrupts a second: GICv3  27 Level     arch_timer 103, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 256, total 1359
+OK
+
+percore: 9 351
+== busy quiet
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2456, failed 0, time lost 170.0 ms, longest wait 89.30 ms
+interrupts a second: GICv3  27 Level     arch_timer 103, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 981, Function call interrupts 1, total 1085
+NOT CLEAN
+
+xhci_hcd 0000:00:01.0: Event dma 0x0000000040e868e0 for ep 1 status 1 not part of TD at 0000000040e868d0 - 0000000040e868d0
+xhci_hcd 0000:00:01.0: Event dma 0x0000000040e86900 for ep 1 status 1 not part of TD at 0000000040e868d0 - 0000000040e868d0
+xhci_hcd 0000:00:01.0: Event dma 0x0000000040e86920 for ep 1 status 1 not part of TD at 0000000040e868e0 - 0000000040e868e0
+xhci_hcd 0000:00:01.0: Event dma 0x0000000040e86940 for ep 1 status 1 not part of TD at 0000000040e86920 - 0000000040e86920
+percore: 4 101
+== sleeping loaded
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2499, failed 0, time lost -3.0 ms, longest wait 5.43 ms
+interrupts a second: GICv3  27 Level     arch_timer 200, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 1000, Function call interrupts 1, total 1201
+OK
+
+percore: 101 100
+== busy loaded
+/dev/bus/usb/001/002: USB device 46f4:0002, speed 2: this one
+USB device 46f4:0002 at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2499, failed 0, time lost -2.0 ms, longest wait 5.29 ms
+interrupts a second: GICv3  27 Level     arch_timer 200, GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      xhci_hcd 999, total 1199
+OK
+
+percore: 100 100
+THE END

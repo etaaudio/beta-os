@@ -9,6 +9,71 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-23: the first small kernel
+
+`kernel/BETA` starts from nothing and holds only the Pi 4's parts, the network, USB and one read-only system inside the file. FreeBSD's standard
+kernel was built the same way to compare. Both on GitHub, started directly (no U-Boot) in an emulated 4-core Arm computer, safe preset,
+silence. Raw: [2026-12-23-small-kernel](2026-12-23-small-kernel).
+
+| | Small | Standard |
+|---|---|---|
+| File, with a 1.9 MB system inside | **7.0 MB** | 16.8 MB |
+| Memory the kernel holds | **22 MB** | 27 MB |
+| The kernel's own threads | **46** | 80 |
+| Safe preset, both runs | 10 of 10 and 4 of 4 clean | 10 of 10 and 4 of 4 clean |
+
+Interrupts a second without USB, averages of run 2 (the emulator can't measure USB):
+
+| Busy player on core 1 | Clock | Between cores | Together |
+|---|---|---|---|
+| Small, as it comes | 236 | 528 | **about 765** |
+| Small, all USB work on core 0 | 233 | 252 | **about 485** |
+| Standard, all USB work on core 0 | 241 | 248 | about 490 |
+
+- **Shrinking saves size and some memory, not interrupts.**
+- **USB work on one core removes about half of the signals between cores.** What stays is about 250 a second, as many as there are pieces (4 ms
+  each). Likely: the player's core wakes core 0 to hand over each piece. Pieces of 10 ms should make it 100. Not tried.
+- **Failed on the way:** build 1, a warning counts as an error; build 2, FreeBSD includes `sys/uio.h` in `subr_syscall.c` only with KTRACE
+  but needs it always; build 3 started but couldn't read its own files, Ubuntu's `makefs` writes the UFS2 format wrong (UFS1 works).
+- **Not proven:** that it starts on a Pi. No strict hardening yet. The network port was built in, but the emulator doesn't have that one.
+
+## 2026-12-23: Lyte OS, ODE and FreeBSD, interrupts
+
+On GitHub (`compare/`), an emulated Cortex-A72 with 4 cores, the same player, safe preset, silence, never sleeping. Without USB, and no music from the network.
+Raw: [2026-12-23-three-systems](2026-12-23-three-systems).
+
+| System | Clock | Between cores | Together | Clean |
+|---|---|---|---|---|
+| Lyte OS's kernel, 2 cores, one for sound | 7 | 2 | **about 9** | 3 of 3 |
+| ODE 0.3.1-beta.2, Pure, quiet kernel, Hi-Fi | 119 | 8 | **about 127** | 1 of 1 |
+| The same before Hi-Fi | 156 | 19 | **about 175** | 1 of 1 |
+| FreeBSD 15.1 as it comes, `kern.hz=100` | 265 | about 605 | **about 870** | 4 of 6 (late by 22.9 and 14.5 ms) |
+
+- ODE's kernel is a rebuild with its published settings plus the emulator's drivers, from Linux 6.18.70 instead of 6.18.50. Lyte OS's row is its kernel without its own two programs.
+- **Not explained:** ODE with ETA only waiting for music had 2,300 to 3,500 interrupts a second on cores 0 and 1. It may be the emulator. The Pi's own count settles it.
+- **Failed first:** ODE's settings weren't where the script looked; our counter didn't compile on GitHub's older compiler; the player picked up FreeBSD's USB header on Linux.
+
+## 2026-12-23: Lyte OS, cores and busy mode
+
+Its kernel, safe preset, 10 seconds, three times each. On a Mac (hardware speed) and on GitHub (emulated processor). Clean runs of 3:
+
+| Set-up | Player | Mac, quiet | Mac, loaded | GitHub, quiet | GitHub, loaded | Interrupts a second, quiet, without USB (Mac) |
+|---|---|---|---|---|---|---|
+| 1 core | sleeps | 3 | 3 | 2 | 1 | 100 |
+| 1 core | busy | 3 | **1** | 3 | 3 | 100 |
+| 2 cores | sleeps | 3 | 3 | 3 | 3 | about 360 |
+| 2 cores | busy | 2 | 3 | 3 | 3 | about 105 |
+| 2 cores, one for sound | sleeps | 3 | 2 | 3 | 3 | about 9 |
+| **2 cores, one for sound (Lyte OS)** | **busy** | 3 | 3 | 3 | 3 | **about 6** |
+| 4 cores | sleeps | 3 | **1** | 3 | 3 | about 357 |
+| 4 cores | busy | 3 | 2 | 3 | 3 | about 105 |
+| 4 cores, one for sound | sleeps | 3 | 3 | 3 | 2 | about 257 |
+| 4 cores, one for sound | busy | 3 | **0** | 3 | 3 | about 8 |
+
+- **Nothing here is a reason to change Lyte OS.** A core of its own takes the busy player from about 105 to about 6.
+- The 0 of 3 on the Mac didn't repeat on GitHub. The Mac has four fast cores, all needed for that run.
+- A sleeping player on another core than the USB chip's costs a signal per piece, 250 a second. On the Mac "2 cores, one for sound, sleeps" shows only 9: not explained, on GitHub it was about 258.
+
 ## 2026-12-23: FreeBSD and Lyte OS's kernel, side by side
 
 On one Mac, by turns, three rounds: the same emulated computer (2 cores, 1 GB), pretend DAC, program (`usbplay`, with `eta-usb`), tone and

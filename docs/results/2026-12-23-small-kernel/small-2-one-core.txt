@@ -1,0 +1,82 @@
+BETA: kernel with the system inside 7007 KB, of that the system 1928 KB
+#### kernel BETA, clock 100, cores 4
+memory: machine 1048576 KB, for programs 1015444 KB, free 990536 KB, held by the kernel 22396 KB
+programs 1, of the kernel's own 13 with 46 threads
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2501, failed 0, time lost -4.5 ms, longest wait 4.80 ms
+interrupts a second: gic0,p11:-ic_timer0 12, gic0,s48: xhci0 1001, cpu0:preempt 208, cpu1:preempt 207, cpu2:preempt 80, cpu3:preempt 283, total 1791
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+random: unblocking device.
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -1.8 ms, longest wait 5.68 ms
+interrupts a second: gic0,p11:-ic_timer0 238, gic0,s48: xhci0 1001, cpu1:ast 1, cpu0:preempt 161, cpu2:preempt 5, cpu3:preempt 362, total 1768
+OK
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2500, failed 0, time lost -2.1 ms, longest wait 4.35 ms
+interrupts a second: gic0,p11:-ic_timer0 60, gic0,s48: xhci0 1001, cpu0:preempt 125, cpu1:preempt 308, cpu2:preempt 50, cpu3:preempt 294, total 1837
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -1.7 ms, longest wait 6.02 ms
+interrupts a second: gic0,p11:-ic_timer0 235, gic0,s48: xhci0 1000, cpu1:ast 1, cpu0:preempt 263, cpu2:preempt 6, cpu3:preempt 258, total 1764
+OK
+
+#### USB on core 0: 2 interrupts and 6 threads moved
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2500, failed 0, time lost -2.8 ms, longest wait 4.72 ms
+interrupts a second: gic0,p11:-ic_timer0 11, gic0,s48: xhci0 1001, cpu0:preempt 251, cpu1:preempt 251, cpu2:preempt 1, cpu3:preempt 1, total 1514
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -1.2 ms, longest wait 6.83 ms
+interrupts a second: gic0,p11:-ic_timer0 232, gic0,s48: xhci0 1000, cpu1:ast 1, cpu0:preempt 249, cpu2:preempt 1, total 1483
+OK
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2500, failed 0, time lost -1.3 ms, longest wait 4.29 ms
+interrupts a second: gic0,p11:-ic_timer0 40, gic0,s48: xhci0 1001, cpu0:preempt 251, cpu1:preempt 251, cpu2:preempt 1, cpu3:preempt 1, total 1544
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -3.0 ms, longest wait 4.74 ms
+interrupts a second: gic0,p11:-ic_timer0 233, gic0,s48: xhci0 1001, cpu1:ast 1, cpu0:preempt 250, cpu2:preempt 1, cpu3:preempt 1, total 1486
+OK
+
+== sleeping
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, sleeping, 10 s
+pieces 2500, failed 0, time lost -2.0 ms, longest wait 4.57 ms
+interrupts a second: gic0,p11:-ic_timer0 42, gic0,s48: xhci0 1001, cpu0:preempt 251, cpu1:preempt 251, cpu2:preempt 2, cpu3:preempt 2, total 1548
+OK
+
+== busy, on core 1
+/dev/ugen0.2: QEMU QEMU USB Audio, speed 2: this one
+QEMU QEMU USB Audio at 48000 Hz, 16 bit, silence, 5 pieces of 4 ms, never sleeping, 10 s
+pieces 2500, failed 0, time lost -2.5 ms, longest wait 4.25 ms
+interrupts a second: gic0,p11:-ic_timer0 233, gic0,s48: xhci0 1001, cpu1:ast 1, cpu0:preempt 251, cpu2:preempt 1, cpu3:preempt 1, total 1487
+OK
+
+THE END
+Waiting (max 60 seconds) for system process `vnlru' to stop... done
+Waiting (max 60 seconds) for system process `syncer' to stop... 
+Syncing disks, vnodes remaining... 0 0 done
+All buffers synced.
+Uptime: 1m53s
