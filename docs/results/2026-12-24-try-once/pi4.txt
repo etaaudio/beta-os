@@ -27,3 +27,8 @@ next: a system that hangs, in place a
 #### start: Raspberry Pi 4 Model B Rev 1.4, step 4, system a, on trial: hang, started in 1.9 s; the mark for the next start: off
 ok     the trial runs
 HANGS NOW. Take the power off and on.
+
+#### start: Raspberry Pi 4 Model B Rev 1.4, step 4, system b, the usual one, started in 1.9 s; the mark for the next start: off
+ok     after a system that hangs: the right system is back
+ALL PASSED
+THE END. Take the power off and put the card into the computer.
