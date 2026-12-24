@@ -20,6 +20,14 @@ static bool place(unsigned iface, unsigned alt, uint8_t *i_at, uint8_t *a_at)
     return false;
 }
 
+/* FreeBSD says "input/output error" to everything, and waits 5 s for an answer. usb_dac.c wants to know what is gone and what is late. */
+static int why_not(time_t since)
+{
+    if (errno == ENXIO) errno = ENODEV;
+    else if (errno == EIO && time(NULL) - since >= 4) errno = ETIMEDOUT;
+    return -1;
+}
+
 /* usb_dac.c's ioctl. */
 int dac_ioctl(int fd, unsigned long req, ...)
 {
@@ -35,13 +43,16 @@ int dac_ioctl(int fd, unsigned long req, ...)
         USETW(r.ucr_request.wValue, c->wValue);
         USETW(r.ucr_request.wIndex, c->wIndex);
         USETW(r.ucr_request.wLength, c->wLength);
-        return ioctl(fd, USB_DO_REQUEST, &r) ? -1 : r.ucr_actlen;
+        time_t t = time(NULL);
+        return ioctl(fd, USB_DO_REQUEST, &r) ? why_not(t) : r.ucr_actlen;
     }
     if (req == USBDEVFS_SETINTERFACE) {
         const struct usbdevfs_setinterface *s = arg;
         struct usb_alt_interface a;
         if (!place(s->interface, s->altsetting, &a.uai_interface_index, &a.uai_alt_index)) { errno = EINVAL; return -1; }
+        time_t t = time(NULL);
         if (!ioctl(fd, USB_SET_ALTINTERFACE, &a)) return 0;
+        if (why_not(t), errno == ENODEV || errno == ETIMEDOUT) return -1;
         /* FreeBSD notes the setting before it asks the device, and won't ask again for one it has noted: by way of another one, then. */
         printf("the DAC refused setting %u once (%s): asked again\n", s->altsetting, strerror(errno));
         struct usb_alt_interface other = { a.uai_interface_index, a.uai_alt_index ? 0 : 1 };
@@ -119,7 +130,11 @@ static int finished(void)   /* which piece came back, -1: none yet, -2: the DAC 
 }
 
 __attribute__((unused)) static void rest(void) { poll(&(struct pollfd){ io, POLLIN | POLLOUT | POLLRDNORM | POLLWRNORM, 0 }, 1, 200); }
-static bool failed(unsigned i) { return ep[i].status; }
+static bool failed(unsigned i)   /* a lost packet counts as sent, with 0 bytes: FreeBSD's status alone doesn't tell */
+{
+    for (int k = 0; k < x[i].u->number_of_packets; k++) if (x[i].len[k] < x[i].u->iso_frame_desc[k].length) return true;
+    return ep[i].status;
+}
 
 static void finish(unsigned n)
 {

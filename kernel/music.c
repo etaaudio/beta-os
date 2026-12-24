@@ -70,7 +70,7 @@ static void give_usb(void)   /* a DAC plugged in later gets a new file that belo
     globfree(&g);
 }
 
-static bool hub(void)   /* the Pi has one of its own on its USB chip. If that is gone, the chip has stopped */
+static bool hub(void)   /* does the Pi 4's own hub, on its USB chip, still answer? If not, the chip has stopped */
 {
     glob_t g;
     bool found = false;
@@ -78,11 +78,20 @@ static bool hub(void)   /* the Pi has one of its own on its USB chip. If that is
         for (size_t i = 0; i < g.gl_pathc && !found; i++) {
             struct usb_device_info info;
             int fd = open(g.gl_pathv[i], O_RDWR | O_CLOEXEC);
-            found = fd >= 0 && !ioctl(fd, USB_GET_DEVICEINFO, &info) && info.udi_class == UDCLASS_HUB && info.udi_addr > 1;
+            uint8_t status[2];
+            struct usb_ctl_request ask = { .ucr_data = status, .ucr_request = { .bmRequestType = UT_READ_DEVICE, .bRequest = UR_GET_STATUS, .wLength = { 2, 0 } } };
+            found = fd >= 0 && !ioctl(fd, USB_GET_DEVICEINFO, &info) && info.udi_vendorNo == 0x2109 && info.udi_productNo == 0x3431 && !ioctl(fd, USB_DO_REQUEST, &ask);
             if (fd >= 0) close(fd);
         }
     globfree(&g);
     return found;
+}
+
+static pid_t ask_hub(void)   /* in a program of its own: FreeBSD may keep it waiting for seconds, and the watchdog has to be fed */
+{
+    pid_t p = fork();
+    if (!p) _exit(!hub());
+    return p;
 }
 
 /* Since the last call: the total a second, and the three busiest as "xhci0:100,cpu1:timer:50". */
@@ -219,12 +228,12 @@ int main(void)
     if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
 
     int dog = small ? open("/dev/fido", O_RDWR | O_CLOEXEC) : -1;
-    sbintime_t patience = 10 * SBT_1S;
+    sbintime_t patience = 8 * SBT_1S   /* FreeBSD makes it 2^33 ns; the Pi's can do 15 s at most, and 10 s would become 17 */;
     if (dog >= 0 && ioctl(dog, WDIOC_SETTIMEOUT, &patience)) { close(dog); dog = -1; }
     if (small) say("watchdog: %s\n", dog >= 0 ? "on" : "none");
-    pid_t rx = -1;
+    pid_t rx = -1, asked = -1;
     int alive = -1, words = -1, reports = 0;
-    bool good = false, noted = false, had_hub = false;
+    bool good = false, noted = false, had_hub = false, answer = false;
     double heard = 0, retry = 0, count_from = 0, ready = 0, fine = 0, well = 0, next_log = 0;
     for (double t, second = 0;; usleep(good ? 1000000 : 100000)) {
         t = now();
@@ -241,8 +250,11 @@ int main(void)
             keep();
             close(alive); close(words);
             rx = words = -1; good = false; retry = t + 1;
+        } else if (p == asked) {
+            answer = WIFEXITED(st) && !WEXITSTATUS(st);
+            had_hub |= answer;
+            asked = -1;
         }
-        bool beat = false;
         if (rx < 0 && t >= retry) {
             rx = start_receiver(&alive, &words);
             heard = t; retry = t + 1;
@@ -250,7 +262,7 @@ int main(void)
             char b[64];
             ssize_t k = read(alive, b, sizeof b);
             if (k > 0) {
-                beat = true; heard = t;
+                heard = t;
                 bool g = b[k - 1] == 'd';
                 if (g != good || !count_from) { char top[65]; interrupts(1, top, sizeof top); count_from = t; next_log = 0; }
                 if (g && !ready) ready = t;
@@ -258,19 +270,17 @@ int main(void)
             } else if (t - heard > HANG_S) { say("%.0f s: the receiver hangs: stopping it\n", t); keep(); kill(rx, SIGKILL); heard = t; good = false; }
         }
         /* USB_GONE_S from the last sign that both the chip and the receiver were well, so never twice within that time */
-        if (!good) {
-            bool h = hub();
-            had_hub |= h;
-            if (h && beat) fine = t;
-            if (had_hub && !h && t - fine >= USB_GONE_S) restart("USB has stopped");
-        } else { fine = t; if (!had_hub) had_hub = hub(); }
+        if (good) fine = t;
+        else if (answer && t - heard <= 3) fine = t;
+        else if (had_hub && !answer && t - fine >= USB_GONE_S) restart("USB has stopped");   /* no answer yet leaves the last one standing */
+        if (asked < 0 && !(good && had_hub)) asked = ask_hub();
         if (count_from > 0 && t - count_from >= COUNT_S) {
             bool log = t >= next_log;
             report(t - count_from, ready, log);
             if (log) next_log = t + (++reports < 3 ? 50 : 600);
             count_from = now();
         }
-        if (!beat || !*port) well = t;
+        if (rx < 0 || t - heard > 3 || !*port) well = t;
         if (!noted && t - well >= 20) {   /* also without a DAC: what counts is that system and receiver run */
             noted = true;
             if (small) say("#### the small kernel runs; next start: %s\n", start_us_again() ? "again" : "standard FreeBSD");

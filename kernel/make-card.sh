@@ -56,6 +56,8 @@ quiet=1
 group_us=8000
 B
 sed -i '' -e 's/$/\r/' /mnt/BETA.TXT   # for Windows' Notepad
-ls -l /mnt/AGAIN.TXT /mnt/BETA.TXT; cat /mnt/AGAIN.TXT
+# full speed from the start: our kernel can't change the Pi's speed, and it would stay at 600 MHz. No overvolting, so no mark in the chip
+printf '\n[all]\nforce_turbo=1\n' >> /mnt/config.txt
+cat /mnt/config.txt; ls -l /mnt/AGAIN.TXT /mnt/BETA.TXT; cat /mnt/AGAIN.TXT
 umount /mnt
 echo CARD MADE
