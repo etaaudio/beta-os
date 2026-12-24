@@ -1,0 +1,7 @@
+Beta-OS STREAMING buffer 20 cycle 4000 block 2 interrupts/s 8
+    2: now 2 ms, {'gaps': 0, 'late': 0, 'underruns': 0}, level 20.1-45.8, interrupts/s 9, one stream, error None, 35 s
+    1: now 1 ms, {'gaps': 0, 'late': 0, 'underruns': 0}, level 18.5-20.9, interrupts/s 10, STREAM RESTARTED, error None, 35 s
+  0.5: now 0.5 ms, {'gaps': 0, 'late': 0, 'underruns': 0}, level 18.8-23.7, interrupts/s 10, one stream, error None, 35 s
+ 0.25: now 2 ms, {'gaps': 0, 'late': 0, 'underruns': 0}, level 18.8-22.0, interrupts/s 10, STREAM RESTARTED, error None, 35 s
+0.125: now 2 ms, {'gaps': 0, 'late': 0, 'underruns': 0}, level 18.7-21.2, interrupts/s 10, STREAM RESTARTED, error None, 35 s
+ auto: now 2 ms, {'gaps': 0, 'late': 0, 'underruns': 0}, level 20.1-24.2, interrupts/s 10, one stream, error None, 35 s
