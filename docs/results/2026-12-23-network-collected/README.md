@@ -41,10 +41,25 @@ Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 | 0.25 ms | 64 | **failed** | | |
 | 0.125 ms | 120 | **failed** | | |
 
-No gain from smaller blocks. The two that failed (one try each): no sign of life from the receiver for 500 ms at a time, then no DAC, then the receiver
-started anew and music came back at 2 ms. Whether the Pi restarted or only the receiver wasn't seen; the cause is unknown. The many transfers are what sets
-them apart. The receiver now offers 0.5 ms as the smallest. A first run (`usb-blocks.txt`) had our other test's settings mixed in: its figures don't count,
-and its clean counters for 0.25 and 0.125 ms were those of the stream after the restart.
+No gain from smaller blocks. A first run (`usb-blocks.txt`) had our other test's settings mixed in: its figures don't count, and its clean counters for
+0.25 and 0.125 ms were those of the stream after the restart.
+
+**Why 0.25 and 0.125 ms failed** (24 December, `small-blocks.txt`): both sizes failed within a second in each of four combinations (20 ms buffer with 0.5 and
+4 ms sends, 300 ms with 4 ms, 10 ms with 0.5 ms), always with "no room for sound (12)". FreeBSD allows 63 transfers on one endpoint (`USB_EP_REF_MAX`,
+`sys/dev/usb/usbdi.h`), we asked for 64 and 120. So the size itself was not the trouble, our count was. The receiver now takes 60 at most: 15 ms queued with
+blocks of 0.25 ms, 7.5 ms with 0.125 ms. Not yet tried on the Pi, and QEMU's DAC can't take blocks under 1 ms. Each failed start also kept memory (120 to 175 MB
+in these eight tests), which patch 0005 is meant to end.
+
+**0.5 ms blocks with the other hard settings**, 192 kHz, cable, 5 s to settle and 20 s measured each, silence:
+
+| Block | Buffer | Sends | Gaps, late, dry | Level, ms | Interrupts a second |
+|---|---|---|---|---|---|
+| 0.5 ms | 20 ms | 0.5 ms | 0 | 19.7 to 20.2 | 10 |
+| 0.5 ms | 10 ms | 0.5 ms | 0 | 9.9 to 11.2 | 9 |
+| 0.5 ms | 10 ms | 0.25 ms | 0 | 9.8 to 12.8 | 10 |
+| 2 ms | 10 ms | 0.5 ms | 0 | 9.4 to 13.5 | 9 |
+
+Sends of 0.125 ms were asked for too, but ETA used 0.5 ms: the receiver takes 0.125 only in fast mode, with a buffer under 10 ms.
 
 ## Memory: every start of the DAC took 48 pages for good
 

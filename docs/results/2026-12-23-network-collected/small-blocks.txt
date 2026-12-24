@@ -1,0 +1,197 @@
+# 0.25 and 0.125 ms, four combinations each, before the fix
+now {'state': 'STREAMING', 'dac': 'Schiit Audio Eitr 2', 'block': 2, 'auto': True, 'stream': 63832, 'gaps': 0, 'dry': 0, 'err': None, 'out': ['memory:120.2MB']} en3 buffer 20 cycle 4000
+
+== 0.25 ms, buffer 20, sends 500 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "stream": 63833, "gaps": 0, "dry": 0, "err": null, "out": ["memory:120.2MB"]}
+   0.21 s {"block": 0.25, "auto": false}
+   0.63 s {"state": "FAULT", "stream": 0}
+   1.91 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.74 s {"state": "FAULT"}
+   3.57 s {"state": "READY"}
+   4.20 s {"state": "FAULT"}
+   4.82 s {"state": "READY"}
+   5.43 s {"state": "FAULT"}
+   6.27 s {"state": "READY"}
+   6.69 s {"state": "FAULT"}
+   7.52 s {"state": "READY"}
+   7.93 s {"state": "FAULT"}
+   8.77 s {"state": "READY"}
+   9.19 s {"state": "FAULT"}
+  10.01 s {"state": "READY"}
+  10.63 s {"state": "FAULT"}
+  11.26 s {"state": "READY"}
+  11.89 s {"state": "FAULT"}
+  back to normal: True 21 s in all
+
+== 0.25 ms, buffer 20, sends 4000 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "stream": 63835, "gaps": 0, "dry": 0, "err": null, "out": ["memory:126.5MB"]}
+   0.21 s {"block": 0.25, "auto": false}
+   0.62 s {"state": "FAULT", "stream": 0}
+   1.86 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.69 s {"state": "FAULT"}
+   3.71 s {"state": "READY"}
+   4.13 s {"state": "FAULT"}
+   4.96 s {"state": "READY"}
+   5.37 s {"state": "FAULT"}
+   6.20 s {"state": "READY"}
+   6.61 s {"state": "FAULT"}
+   7.44 s {"state": "READY"}
+   8.06 s {"state": "FAULT"}
+   8.69 s {"state": "READY"}
+   9.32 s {"state": "FAULT"}
+  10.13 s {"state": "READY"}
+  10.54 s {"state": "FAULT"}
+  11.37 s {"state": "READY"}
+  11.79 s {"state": "FAULT"}
+  back to normal: True 21 s in all
+
+== 0.25 ms, buffer 300, sends 4000 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "stream": 63837, "gaps": 0, "dry": 0, "err": null, "out": ["memory:135.4MB"]}
+   0.21 s {"block": 0.25, "auto": false}
+   0.63 s {"state": "FAULT", "stream": 0}
+   1.87 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.71 s {"state": "FAULT"}
+   3.53 s {"state": "READY"}
+   4.16 s {"state": "FAULT"}
+   4.79 s {"state": "READY"}
+   5.41 s {"state": "FAULT"}
+   6.24 s {"state": "READY"}
+   6.66 s {"state": "FAULT"}
+   7.49 s {"state": "READY"}
+   7.91 s {"state": "FAULT"}
+   8.74 s {"state": "READY"}
+   9.15 s {"state": "FAULT"}
+  10.01 s {"state": "READY"}
+  10.42 s {"state": "FAULT"}
+  11.26 s {"state": "READY"}
+  11.88 s {"state": "FAULT"}
+  back to normal: True 20 s in all
+
+== 0.25 ms, buffer 10, sends 500 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 0.25, "auto": false, "stream": 63840, "gaps": 0, "dry": 0, "err": null, "out": ["memory:145.2MB"]}
+   0.61 s {"state": "FAULT", "stream": 0}
+   1.85 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.68 s {"state": "FAULT"}
+   3.51 s {"state": "READY"}
+   4.14 s {"state": "FAULT"}
+   4.77 s {"state": "READY"}
+   5.39 s {"state": "FAULT"}
+   6.23 s {"state": "READY"}
+   6.64 s {"state": "FAULT"}
+   7.48 s {"state": "READY"}
+   7.90 s {"state": "FAULT"}
+   8.74 s {"state": "READY"}
+   9.16 s {"state": "FAULT"}
+   9.98 s {"state": "READY"}
+  10.60 s {"state": "FAULT"}
+  11.22 s {"state": "READY"}
+  11.84 s {"state": "FAULT"}
+  14.94 s {"state": "OPENING", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "out": []}
+  back to normal: True 20 s in all
+
+== 0.125 ms, buffer 20, sends 500 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 0.125, "auto": false, "stream": 63841, "gaps": 0, "dry": 0, "err": null, "out": ["memory:155.4MB"]}
+   0.62 s {"state": "FAULT", "stream": 0}
+   1.69 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.73 s {"state": "FAULT"}
+   3.56 s {"state": "READY"}
+   4.19 s {"state": "FAULT"}
+   4.81 s {"state": "READY"}
+   5.45 s {"state": "FAULT"}
+   6.07 s {"state": "READY"}
+   6.70 s {"state": "FAULT"}
+   7.54 s {"state": "READY"}
+   7.96 s {"state": "FAULT"}
+   8.80 s {"state": "READY"}
+   9.21 s {"state": "FAULT"}
+  10.05 s {"state": "READY"}
+  10.47 s {"state": "FAULT"}
+  11.30 s {"state": "READY"}
+  11.93 s {"state": "FAULT"}
+  back to normal: True 20 s in all
+
+== 0.125 ms, buffer 20, sends 4000 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 0.125, "auto": false, "stream": 63843, "gaps": 0, "dry": 0, "err": null, "out": ["memory:165.6MB"]}
+   0.62 s {"state": "FAULT", "stream": 0}
+   1.87 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.71 s {"state": "FAULT"}
+   3.54 s {"state": "READY"}
+   4.16 s {"state": "FAULT"}
+   4.79 s {"state": "READY"}
+   5.41 s {"state": "FAULT"}
+   6.24 s {"state": "READY"}
+   6.66 s {"state": "FAULT"}
+   7.48 s {"state": "READY"}
+   7.90 s {"state": "FAULT"}
+   8.72 s {"state": "READY"}
+   9.34 s {"state": "FAULT"}
+   9.96 s {"state": "READY"}
+  10.58 s {"state": "FAULT"}
+  11.20 s {"state": "READY"}
+  11.82 s {"state": "FAULT"}
+  14.94 s {"state": "READY", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "out": []}
+  back to normal: True 20 s in all
+
+== 0.125 ms, buffer 300, sends 4000 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "stream": 63845, "gaps": 0, "dry": 0, "err": null, "out": ["memory:175.2MB"]}
+   0.21 s {"block": 0.125, "auto": false}
+   0.63 s {"state": "FAULT", "stream": 0}
+   1.88 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.69 s {"state": "FAULT"}
+   3.53 s {"state": "READY"}
+   4.14 s {"state": "FAULT"}
+   4.98 s {"state": "READY"}
+   5.40 s {"state": "FAULT"}
+   6.23 s {"state": "READY"}
+   6.64 s {"state": "FAULT"}
+   7.47 s {"state": "READY"}
+   7.89 s {"state": "FAULT"}
+   8.72 s {"state": "READY"}
+   9.35 s {"state": "FAULT"}
+   9.98 s {"state": "READY"}
+  10.61 s {"state": "FAULT"}
+  11.22 s {"state": "READY"}
+  11.84 s {"state": "FAULT"}
+  12.67 s {"state": "READY"}
+  13.09 s {"state": "FAULT"}
+  back to normal: True 22 s in all
+
+== 0.125 ms, buffer 10, sends 500 us
+  asked: {'ok': True}
+   0.00 s {"state": "STREAMING", "dac": "Schiit Audio Eitr 2", "block": 2, "auto": true, "stream": 63848, "gaps": 0, "dry": 0, "err": null, "out": ["memory:186.7MB"]}
+   0.20 s {"block": 0.125, "auto": false}
+   0.61 s {"state": "FAULT", "stream": 0}
+   1.84 s {"state": "READY", "dac": "DAC lost: no room for sound (12)"}
+   2.86 s {"state": "FAULT"}
+   3.69 s {"state": "READY"}
+   4.31 s {"state": "FAULT"}
+   4.93 s {"state": "READY"}
+   5.55 s {"state": "FAULT"}
+   6.17 s {"state": "READY"}
+   6.78 s {"state": "FAULT"}
+   7.61 s {"state": "READY"}
+   8.02 s {"state": "FAULT"}
+   8.85 s {"state": "READY"}
+   9.26 s {"state": "FAULT"}
+  10.09 s {"state": "READY"}
+  10.72 s {"state": "FAULT"}
+  11.33 s {"state": "READY"}
+  11.95 s {"state": "FAULT"}
+  back to normal: True 21 s in all
+left at {'state': 'STREAMING', 'dac': 'Schiit Audio Eitr 2', 'block': 2, 'auto': True, 'stream': 63850, 'gaps': 0, 'dry': 0, 'err': None, 'out': ['in:4.7s']} buffer 20 cycle 4000
+
+# hard settings, 192 kHz. Asked for sends of 500, 125, 500, 250, 125, 125 us; the sender used 500 for each 125
+block 0.5 buffer 20 sends 500 us, 192000 Hz S32_LE: {'gaps': 0, 'late': 0, 'underruns': 0, 'too_far': 0} since the stream began {'gaps': 0, 'late': 0, 'underruns': 0} mac {'late_cycles': 0, 'underruns': 0, 'dropped': 0} level 19.61-19.98 interrupts 55 one stream {'STREAMING'} dac Schiit Audio Eitr 2 27 s
+block 0.5 buffer 20 sends 500 us, 192000 Hz S32_LE: {'gaps': 0, 'late': 0, 'underruns': 0, 'too_far': 0} since the stream began {'gaps': 0, 'late': 0, 'underruns': 0} mac {'late_cycles': 0, 'underruns': 0, 'dropped': 0} level 19.71-20.2 interrupts 10 one stream {'STREAMING'} dac Schiit Audio Eitr 2 27 s
+block 0.5 buffer 10 sends 500 us, 192000 Hz S32_LE: {'gaps': 0, 'late': 0, 'underruns': 0, 'too_far': 0} since the stream began {'gaps': 0, 'late': 0, 'underruns': 0} mac {'late_cycles': 0, 'underruns': 0, 'dropped': 0} level 9.93-11.15 interrupts 9 one stream {'STREAMING'} dac Schiit Audio Eitr 2 27 s
+block 0.5 buffer 10 sends 250 us, 192000 Hz S32_LE: {'gaps': 0, 'late': 0, 'underruns': 0, 'too_far': 0} since the stream began {'gaps': 0, 'late': 0, 'underruns': 0} mac {'late_cycles': 0, 'underruns': 0, 'dropped': 0} level 9.82-12.76 interrupts 10 one stream {'STREAMING'} dac Schiit Audio Eitr 2 27 s
+block 0.5 buffer 10 sends 500 us, 192000 Hz S32_LE: {'gaps': 0, 'late': 0, 'underruns': 0, 'too_far': 0} since the stream began {'gaps': 0, 'late': 0, 'underruns': 0} mac {'late_cycles': 0, 'underruns': 0, 'dropped': 0} level 9.57-13.68 interrupts 9 one stream {'STREAMING'} dac Schiit Audio Eitr 2 27 s
+block 2 buffer 10 sends 500 us, 192000 Hz S32_LE: {'gaps': 0, 'late': 0, 'underruns': 0, 'too_far': 0} since the stream began {'gaps': 0, 'late': 0, 'underruns': 0} mac {'late_cycles': 0, 'underruns': 0, 'dropped': 0} level 9.42-13.49 interrupts 9 one stream {'STREAMING'} dac Schiit Audio Eitr 2 27 s
+left at READY 20 4000 2 True
