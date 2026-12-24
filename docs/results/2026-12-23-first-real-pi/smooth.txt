@@ -1,0 +1,18 @@
+before (500, 20) STREAMING ('161', '101.7')
+ play --testsignal <seed> --format S16|S24|S32 --rate <Hz> [--seconds n]
+  (play and its controls: administrators; folders play in name order, up to 200 tracks) | send cycle 4000 us (a playing stream restarts at it)
+smooth 0-44100-24 cycle 4000 buffer 20 level 17.0-24.8 gaps 0 late 0 far 0 dry 0 sender 0 267 0 int/mem ('135', '102.2')
+smooth 6-192000-24 cycle 4000 buffer 20 level 17.9-22.8 gaps 0 late 0 far 0 dry 0 sender 0 267 0 int/mem ('162', '102.5')
+back:  play --testsignal <seed> --format S16|S24|S32 --rate <Hz> [--seconds n]
+  (play and its controls: administrators; folders play in name order, up to 200 tracks) | send cycle 500 us (a playing stream restarts at it)
+start 1 STREAMING 38482 ('161', '102.5')
+start 2 STREAMING 38485 ('161', '102.5')
+start 3 STREAMING 38488 ('307', '103.6')
+start 4 STREAMING 38491 ('307', '103.6')
+start 5 STREAMING 38494 ('308', '104.9')
+start 6 STREAMING 38497 ('308', '104.9')
+start 7 STREAMING 38500 ('306', '106.1')
+start 8 STREAMING 38503 ('306', '106.1')
+start 9 STREAMING 38505 ('309', '107.8')
+start 10 STREAMING 38507 ('307', '109.1')
+after 500 20 STREAMING ('202', '109.5')

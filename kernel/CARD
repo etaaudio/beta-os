@@ -1,0 +1,8 @@
+# BETA for the test card: it can also write its answers to the SD card. SPDX-License-Identifier: MIT
+include		BETA
+ident		CARD
+options 	MSDOSFS
+options 	GEOM_PART_MBR
+device		sdhci
+device		mmc
+device		mmcsd

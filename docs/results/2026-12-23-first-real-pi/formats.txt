@@ -1,0 +1,8 @@
+44100 24 S32_LE after 1.0 s level 20.2-24.2 gaps 0 late 0 far 0 dry 0 sender 0 247 0 int/mem ('165', '98.5') packets/cycle 1
+48000 16 S16_LE after 1.0 s level 20.6-22.9 gaps 0 late 0 far 0 dry 0 sender 0 247 0 int/mem ('166', '98.7') packets/cycle 1
+48000 24 S32_LE after 1.0 s level 20.4-25.6 gaps 0 late 0 far 0 dry 0 sender 0 247 0 int/mem ('163', '99.1') packets/cycle 1
+88200 24 S32_LE after 1.0 s level 20.7-26.5 gaps 0 late 0 far 0 dry 0 sender 0 267 0 int/mem ('165', '99.6') packets/cycle 1
+96000 24 S32_LE after 1.0 s level 20.4-24.0 gaps 0 late 0 far 0 dry 0 sender 0 267 0 int/mem ('168', '100.0') packets/cycle 1
+176400 24 S32_LE after 1.0 s level 18.9-25.5 gaps 0 late 0 far 0 dry 0 sender 0 267 0 int/mem ('162', '101.2') packets/cycle 1
+192000 24 S32_LE after 1.0 s level 21.8-27.7 gaps 0 late 0 far 0 dry 0 sender 0 267 0 int/mem ('162', '101.5') packets/cycle 1
+

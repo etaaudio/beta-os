@@ -1,0 +1,90 @@
+--- a/sys/arm64/broadcom/genet/if_genet.c
++++ b/sys/arm64/broadcom/genet/if_genet.c
+@@ -103,6 +103,12 @@
+ 
+ TUNABLE_INT("hw.gen.rx_batch", &gen_rx_batch);	/* old name/interface */
+ 
++/* Report received packets in groups: this long after the first at most. */
++static int gen_rx_group_us;
++SYSCTL_INT(_hw_genet, OID_AUTO, rx_group_us, CTLFLAG_RWTUN,
++    &gen_rx_group_us, 0,
++    "microseconds a received packet may wait for others; 0: as the chip does it. Used when the port is brought up");
++
+ /*
+  * Transmitting packets with only an Ethernet header in the first mbuf
+  * fails.  Examples include reflected ICMPv6 packets, e.g. echo replies;
+@@ -800,6 +806,14 @@
+ 	WR4(sc, GENET_RX_DMA_READ_PTR_LO(qid), 0);
+ 	WR4(sc, GENET_RX_DMA_READ_PTR_HI(qid), 0);
+ 
++	if (gen_rx_group_us > 0) {
++		/* an interrupt when half the ring is full, or after the wait */
++		WR4(sc, GENET_RX_DMA_MBUF_DONE_THRES(qid), nentries / 2);
++		WR4(sc, GENET_RX_DMA_RING_TIMEOUT(qid),
++		    howmany(MIN(gen_rx_group_us, 500000) * 1000,
++		    GENET_RX_DMA_RING_TIMEOUT_NS));
++	}
++
+ 	WR4(sc, GENET_RX_DMA_RING_CFG, __BIT(qid));	/* enable */
+ 
+ 	/* fill ring */
+@@ -1389,7 +1403,6 @@
+ 	for (n = 0; n < total; n++) {
+ 		bus_dmamap_sync(sc->rx_buf_tag, q->entries[index].map,
+ 		    BUS_DMASYNC_POSTREAD | BUS_DMASYNC_POSTWRITE);
+-		bus_dmamap_unload(sc->rx_buf_tag, q->entries[index].map);
+ 
+ 		m = q->entries[index].mbuf;
+ 
+@@ -1412,9 +1425,13 @@
+ 				    "error/frag %x csum %x\n", status,
+ 				    sb->rxcsum);
+ 			if_inc_counter(ifp, IFCOUNTER_IERRORS, 1);
+-			continue;
++			/* the same buffer again; it is still mapped */
++			bus_dmamap_sync(sc->rx_buf_tag, q->entries[index].map,
++			    BUS_DMASYNC_PREREAD);
++			goto next;
+ 		}
+ 
++		bus_dmamap_unload(sc->rx_buf_tag, q->entries[index].map);
+ 		error = gen_newbuf_rx(sc, q, index);
+ 		if (error != 0) {
+ 			if_inc_counter(ifp, IFCOUNTER_IQDROPS, 1);
+@@ -1423,7 +1440,7 @@
+ 				    error);
+ 			/* reuse previous mbuf */
+ 			(void) gen_mapbuf_rx(sc, q, index, m);
+-			continue;
++			goto next;
+ 		}
+ 
+ 		if (sb != NULL) {
+@@ -1455,7 +1472,7 @@
+ 		mt = m;
+ 		++cnt;
+ 		++npkt;
+-
++next:
+ 		index = RX_NEXT(index, q->nentries);
+ 
+ 		q->cons_idx = (q->cons_idx + 1) & GENET_RX_DMA_PROD_CONS_MASK;
+--- a/sys/arm64/broadcom/genet/if_genetreg.h
++++ b/sys/arm64/broadcom/genet/if_genetreg.h
+@@ -138,6 +138,7 @@
+ #define	GENET_RX_DMA_START_ADDR_HI(qid)	(GENET_RX_DMA_RINGBASE(qid) + 0x18)
+ #define	GENET_RX_DMA_END_ADDR_LO(qid)	(GENET_RX_DMA_RINGBASE(qid) + 0x1c)
+ #define	GENET_RX_DMA_END_ADDR_HI(qid)	(GENET_RX_DMA_RINGBASE(qid) + 0x20)
++#define	GENET_RX_DMA_MBUF_DONE_THRES(qid) (GENET_RX_DMA_RINGBASE(qid) + 0x24)
+ #define	GENET_RX_DMA_XON_XOFF_THRES(qid) (GENET_RX_DMA_RINGBASE(qid) + 0x28)
+ #define	 GENET_RX_DMA_XON_XOFF_THRES_LO		__BITS(31,16)
+ #define	 GENET_RX_DMA_XON_XOFF_THRES_HI		__BITS(15,0)
+@@ -211,6 +212,8 @@
+ #define	 GENET_RX_DMA_CTRL_RBUF_EN(qid)	__BIT((qid) + 1)
+ #define	 GENET_RX_DMA_CTRL_EN		__BIT(0)
+ #define	GENET_RX_SCB_BURST_SIZE		(GENET_RX_BASE + 0x1040 + 0x0c)
++#define	GENET_RX_DMA_RING_TIMEOUT(qid)	(GENET_RX_BASE + 0x1040 + 0x2c + 4 * (qid))
++#define	 GENET_RX_DMA_RING_TIMEOUT_NS	8192	/* its unit; 16 bits */
+ 
+ #define	GENET_TX_DMA_RING_CFG		(GENET_TX_BASE + 0x1040 + 0x00)
+ #define	GENET_TX_DMA_CTRL		(GENET_TX_BASE + 0x1040 + 0x04)
