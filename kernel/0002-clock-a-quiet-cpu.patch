@@ -11,6 +11,15 @@
  struct pcpu_state {
  	struct mtx	et_hw_mtx;	/* Per-CPU timer mutex. */
  	u_int		action;		/* Reconfiguration requests. */
+@@ -215,7 +219,7 @@ handleevents(sbintime_t now, int fake)
+ 	ET_HW_LOCK(state);
+ 	t = getnextcpuevent(state, 0);
+ 	if (!busy) {
+-		state->idle = 0;
++		state->idle = curcpu == quietcpu;	/* so cpu_activeclock() works */
+ 		state->nextevent = t;
+ 		loadtimer(now, (fake == 2) &&
+ 		    (timer->et_flags & ET_FLAGS_PERCPU));
 @@ -233,6 +237,8 @@ getnextcpuevent(struct pcpu_state *state, int idle)
  	sbintime_t event;
  	u_int hardfreq;
@@ -20,6 +29,24 @@
  	/* Handle hardclock() events, skipping some if CPU is idle. */
  	event = state->nexthard;
  	if (idle) {
+@@ -808,6 +814,17 @@ cpu_activeclock(void)
+ 	spinlock_exit();
+ }
+ 
++/*
++ * For a quiet CPU that is busy: does the ticks that are due, so that nothing
++ * has to interrupt it for them.
++ */
++void
++cpu_quietclock(void)
++{
++	if (curcpu == quietcpu)
++		cpu_activeclock();
++}
++
+ /*
+  * Change the frequency of the given timer.  This changes et->et_frequency and
+  * if et is the active timer it reconfigures the timer on all CPUs.  This is
 --- a/sys/kern/kern_timeout.c
 +++ b/sys/kern/kern_timeout.c
 @@ -72,6 +72,7 @@
