@@ -36,7 +36,9 @@ A stop is "receiver is IDLE but we are streaming": the receiver closed the strea
   as sound still waiting in the buffer. So it slows down, by 20 ppm a second, to its limit of -500 ppm, and keeps that for the next stream. The music falls behind until the buffer is used up. When every packet
   has been late for 50 ms the receiver ends the stream (`LOST_MS` in `rx/eta.c`), ETA opens a new one in the middle of the song, and it starts over.
 - **How well that fits:** [the same rule replayed over the log's times](2026-12-25-stops-mid-song/predicted.txt) accounts for all 14 stops. The 8 that began at the limit came within 0.9 s of the prediction, for example 37.1 s
-  predicted and 36.9 s seen at 20 ms. The other 6 are up to 2.4 s off. No reopened stream went on more than 2 s past its predicted stop. Not reproduced in ETA itself yet.
+  predicted and 36.9 s seen at 20 ms. The other 6 are up to 2.4 s off. No reopened stream went on more than 2 s past its predicted stop. Reproduced the same day in ETA's own code: after such a
+  reopening it took a level of 20 ms for 1,010 ms, and ETA on that Mac showed -500 ppm. The fault is in ETA Player on the Mac since ETA 1.1.5. The repair
+  ([eta-sender 34](https://github.com/etaaudio/eta-sender/pull/34)) reads 20.3 ms in the same test; it isn't released or tried with a real receiver yet.
 - **What it means:** the first change of a setting or dropout in a song sets it off, at 20 ms too, there with a stop about every 37 s until the next song. Music from other Mac apps isn't affected. The table above
   says nothing about which settings are good.
 - **Our mistake:** the first version of this entry blamed one small delay. In [a simulation of the receiver](2026-12-25-stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
