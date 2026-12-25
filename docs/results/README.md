@@ -10,6 +10,19 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: the first update over the network on a real Pi
+
+1.2.0-beta.1 took 1.2.0-beta.2 over the cable: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](2026-12-24-update-live/).
+
+## 2026-12-24: short bursts, twice looked for, not found
+
+Some 0.6 s notes seemed to go missing on the real Pi. The receiver's rules pass 15 of 15 with a pretend DAC ([details](2026-12-24-short-bursts/)), and the whole receiver passes 80 of
+80 in the emulator ([details](2026-12-24-short-bursts-emulator/)). The cause is still open.
+
+## 2026-12-24: try a system once, and go back
+
+All four steps passed, in the emulator and on the real Pi. [Details](2026-12-24-try-once/).
+
 ## 2026-12-24: the published card, treated roughly
 
 In the emulator only, the exact file of 0.1.0-beta.1 (`kernel/card-test.py`, [run 51650906330](https://github.com/etaaudio/beta-os/actions/runs/51650906330)):

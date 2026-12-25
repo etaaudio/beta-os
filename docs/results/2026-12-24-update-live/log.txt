@@ -1,0 +1,10 @@
+16:20:12 it runs beta-os 1.2.0-beta.1
+9183160 bytes in 7203 pieces, 26.6 s
+written after 5.1 s
+16:20:37 after 25 s: it runs beta-os 1.2.0-beta.2
+16:20:58 it runs beta-os 1.2.0-beta.2
+formats 3 tags [1, 2, 3, 4, 5, 6, 25, 26, 27, 37, 38, 39]
+16:20:59 it runs beta-os 1.2.0-beta.2
+kept after 1.0 s
+16:21:02 it runs beta-os 1.2.0-beta.2
+16:21:02 DONE

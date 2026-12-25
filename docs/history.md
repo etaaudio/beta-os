@@ -37,6 +37,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | 11:22 | **Version 1.1.0**, now the stable one |
 | 12:09 | 1.1.1-beta.1, a test version with two repairs for unusual DACs. Not tried on a real Pi yet |
 | Afternoon | Tests of fast pausing, and of a safe way to update the card (below) |
+| 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
 
 ## Tests on the real Pi
 
@@ -63,8 +64,10 @@ One Raspberry Pi 4 and one DAC connection, a Schiit Eitr 2, over a network cable
 What we have ruled out for the second one:
 - **The DAC muting itself in silence.** The listener heard all 10 of 10 short test notes, 0.1 seconds apart, when the stream stayed open.
 - **The receiver's own rules.** With a pretend DAC, 15 of 15 bursts came through whole and in order.
+- **The whole receiver, in an emulator.** 80 of 80 bursts reached the emulated DAC whole, at 48 kHz.
+- **Whole notes lost inside the Mac's sender.** Without a real network, it sent every note, but left out the first 3 to 17 thousandths of a second. That is repaired in ETA 1.1.5.
 
-Still to check: the Mac's sender, the network, and the card's real USB connection.
+Still to check: the network, and the real USB connection with the DAC behind it. The Pi can now write down every sound it sends to the DAC, to settle this.
 
 **How fast the music starts,** measured from the Mac:
 
@@ -74,7 +77,19 @@ Still to check: the Mac's sender, the network, and the card's real USB connectio
 | From 192 to 44.1 kHz | about 0.7 seconds |
 | From 44.1 to 192 kHz | about 1.7 seconds. We want this shorter |
 
-**Safe updates, a first trial.** The card tries a new system once, and goes back to the old one if it fails. This isn't in any version yet.
+**Updates over the network.** The Pi gets a new system through the cable, saves it on the card beside the old one, checks it there, and tries it once. This is what the first one on a
+real Pi 4 did:
+
+| Step | Result |
+|---|---|
+| Asked while music played | Refused, and the music went on |
+| Sending 9 MB from the Mac | 27 seconds |
+| Saving it and checking it on the card | 5 seconds |
+| Starting again with the new version | Answered within 25 seconds, and found the DAC |
+
+It was sent with a small test program. ETA can't do it yet. Not tried on a real Pi: a power cut while the new system is being saved.
+
+**Going back to the old system, tested before that.** The card tries a new system once, and goes back to the old one if it fails.
 
 | The new system | Emulator | Real Pi |
 |---|---|---|
