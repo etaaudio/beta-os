@@ -25,10 +25,11 @@ jobs:
           mv card.img "beta-os-$(cat VERSION)-card.img"; xz -T0 -9 "beta-os-$(cat VERSION)-card.img"
           e=eta-update; gcc -O2 -std=c11 -Ilyte-os/eta-protocol/common -I$e/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c \
               $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c $e/tools/eta-mkupdate.c -o mkupdate
-      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}" }
+      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}", GH_TOKEN: "${{ github.token }}" }
         run: |
           [ "$(./mkupdate --public)" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
-          ./mkupdate --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
+          before=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
+          ./mkupdate --previous "${before#v}" --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(cat VERSION); sha256sum beta-os-$v*

@@ -8,8 +8,8 @@ cc -O2 -std=c11 $i $s $e/tools/eta-mkupdate.c -o "$d/mk"
 (umask 077; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' >"$d/key")
 key=$("$d/mk" --public --key-fd 3 3<"$d/key" | sed 's/../0x&,/g')
 head -c 3000001 /dev/urandom >"$d/system"
-"$d/mk" --system beta-os --board pi4 --version 1.3.0 --key-fd 3 "$d/system" "$d/new" 3<"$d/key"
-"$d/mk" --system beta-os --board pi4 --version 1.1.1 --key-fd 3 "$d/system" "$d/old" 3<"$d/key"
+"$d/mk" --system beta-os --board pi4 --version 1.3.0 --any-version --key-fd 3 "$d/system" "$d/new" 3<"$d/key"
+"$d/mk" --system beta-os --board pi4 --version 1.1.1 --any-version --key-fd 3 "$d/system" "$d/old" 3<"$d/key"
 cc -g -O1 -std=c11 -Wall -Wextra -fsanitize=address,undefined $i -DVERSION='"1.2.0-beta.1"' -DUPDATE_KEYS="{ $key }" \
     rx/update-test.c rx/update.c rx/update_check.c "$p/eta_proto.c" $s -o "$d/test"
 "$d/test" "$d/new" "$d/old"
