@@ -19,8 +19,9 @@ ETA, and a **spare** SD card. Everything on that card is erased. Don't use your 
 **If something is wrong:** switch the Pi off, put the card in your computer, open the small drive and send `RESULTS.TXT`.
 
 **Good to know**
-- **A new version:** write the card again. It doesn't update itself.
-- You can switch the Pi off at any time. If your computer then offers to check or repair the card, that is harmless and not needed.
+- **A new version:** press "Check for update" beside the receiver in ETA Player. The music stops for about a minute. If the new version fails, the Pi goes back by itself after
+  about three minutes. Cards older than 1.2.0-beta.1 have to be written again once.
+- You can switch the Pi off at any time, but best not during an update. If your computer then offers to check or repair the card, that is harmless and not needed.
 - One sender plays at a time. If another one, BAE for example, is playing to the Pi, ETA has to wait.
 - Use the cable. Over Wi-Fi there were gaps.
 - Unplug the DAC and plug it in again: the music comes back by itself.
