@@ -40,7 +40,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
 | 16:28 | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
 | Evening | **The first update from ETA Player**, to 1.2.0-beta.3 |
-| Evening | **Version 1.2.0**, now the normal one: updates over the network, repairs for unusual DACs, and a shorter start |
+| Evening | **Version 1.2.0**, now the normal one: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same evening |
 
 ## Tests on the real Pi
 
@@ -81,8 +81,8 @@ its own script stopped too early.
 | | Time |
 |---|---|
 | A new song or play after a pause, same sample rate | 0.1 to 0.3 seconds |
-| From 192 to 44.1 kHz | about 0.7 seconds |
-| From 44.1 to 192 kHz | about 1.7 seconds. 1.2.0 should make this shorter; not measured on a real Pi yet |
+| From 192 to 44.1 kHz | about 0.2 seconds with 1.2.0; about 0.7 before |
+| From 44.1 to 192 kHz | 0.2 to 0.3 seconds with 1.2.0; about 1.7 before |
 
 **Updates over the network.** The Pi gets a new system over the network, saves it on the card beside the old one, checks it there, and tries it once. This is what the first one on a
 real Pi 4 did:
@@ -111,6 +111,7 @@ the power off and on.
 
 ## What we don't know yet
 
+- Why the music sometimes stops for 1.6 seconds, twice on the evening of 24 December. 15 minutes of looking for it showed no stop ([details](results/2026-12-24-stops-and-starts/README.md))
 - Whether rare gaps turn up over many hours
 - How it does with other DACs, or above 192 kHz
 - How warm it gets and how much power it uses
