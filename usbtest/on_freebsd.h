@@ -7,6 +7,8 @@
 #include <dev/usb/usbdi.h>
 static int io = -1;   /* the DAC again: requests go through one opening, transfers through another, as in FreeBSD's own library */
 static struct usb_fs_endpoint ep[ALL];
+void (*usb_meanwhile)(void);   /* called between the steps of a start or stop, each of which can take a while; NULL: nothing */
+static void meanwhile(void) { int e = errno; if (usb_meanwhile) usb_meanwhile(); errno = e; }
 
 /* FreeBSD counts interfaces and their settings in the order they are described; the DAC numbers them. */
 static bool place(unsigned iface, unsigned alt, uint8_t *i_at, uint8_t *a_at)
@@ -35,6 +37,7 @@ int dac_ioctl(int fd, unsigned long req, ...)
     va_start(ap, req);
     void *arg = va_arg(ap, void *);
     va_end(ap);
+    meanwhile();
     if (req == USBDEVFS_CONTROL) {
         const struct usbdevfs_ctrltransfer *c = arg;
         struct usb_ctl_request r = { .ucr_data = c->data, .ucr_flags = USB_SHORT_XFER_OK };
@@ -139,5 +142,7 @@ static bool failed(unsigned i)   /* a lost packet counts as sent, with 0 bytes: 
 static void finish(unsigned n)
 {
     for (unsigned i = 0; i < ALL; i++) if (i < n || (i >= MAX_OUT && d.a && d.a->ep_fb)) ioctl(io, USB_FS_STOP, &(struct usb_fs_stop){ .ep_index = (uint8_t)i });
+    /* one by one: FreeBSD waits 2 of its clock's ticks for each, 20 ms on our kernels, and all at once would be 0.4 s without a word */
+    for (unsigned i = 0; i < ALL; i++) if (!ioctl(io, USB_FS_CLOSE, &(struct usb_fs_close){ .ep_index = (uint8_t)i })) meanwhile();
     ioctl(io, USB_FS_UNINIT, &(struct usb_fs_uninit){ 0 });
 }
