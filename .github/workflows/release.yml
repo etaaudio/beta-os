@@ -33,4 +33,4 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(cat VERSION); sha256sum "beta-os-$v-card.img.xz" "beta-os-$v.update" | tee SHA256SUMS   # ETA Player reads it
-          gh release create "v$v" --draft --prerelease --target "$GITHUB_SHA" --title "βETA OS $v" --notes-file "docs/release-$v.md" "beta-os-$v-card.img.xz" "beta-os-$v.update" SHA256SUMS
+          gh release create "v$v" --draft $(case $v in *-*) echo --prerelease;; esac) --target "$GITHUB_SHA" --title "βETA OS $v" --notes-file "docs/release-$v.md" "beta-os-$v-card.img.xz" "beta-os-$v.update" SHA256SUMS NOTICE.md

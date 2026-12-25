@@ -1,6 +1,6 @@
 # Update the Pi from ETA Player
 
-**Status:** reviewed draft, for the owner's approval. Nothing is built.
+**Status:** built, in βETA OS 1.2.0 and ETA 1.1.7. This is the plan as it was approved. One thing changed since: ETA Player has a button that looks for a new version, only when pressed.
 
 ## The problem
 
