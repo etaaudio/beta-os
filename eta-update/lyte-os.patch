@@ -76,14 +76,3 @@ index 4234e32..dc974b7 100644
  void rx_init(const char *name, unsigned buffer_ms, const uint8_t id[ETA_DEVID_LEN], uint16_t epoch, uint32_t max_packet);
  void rx_fast(unsigned buffer_us);   /* after rx_init: fast mode, with a core that never sleeps: small buffers may be asked for */
  void rx_blocks(unsigned least_us);   /* this program can change its USB blocks, down to this, whenever rx_block() says so; 0: it can't */
---- a/eta-protocol/common/eta_proto.c
-+++ b/eta-protocol/common/eta_proto.c
-@@ -10,7 +10,7 @@
-     switch (buf[3]) {
-     case ETA_T_AUDIO: case ETA_T_HELLO: case ETA_T_CAPS: case ETA_T_OPEN:
-     case ETA_T_OPEN_OK: case ETA_T_CLOSE: case ETA_T_PROBE: case ETA_T_PROBE_OK: case ETA_T_SET: case ETA_T_SYNC:
--    case ETA_T_STATUS: case ETA_T_ERROR:
-+    case ETA_T_STATUS: case ETA_T_ERROR: case 0x19: case 0x1A:   /* UPDATE, UPDATE_STATE: eta_update.h */
-         return 0;
-     default:                       /* 0x00 reserved, NACK not used in v1 */
-         return -ETA_ETYPE;
