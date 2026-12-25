@@ -59,7 +59,7 @@ One Raspberry Pi 4 and one DAC connection, a Schiit Eitr 2, over a network cable
 | | What we found | Now |
 |---|---|---|
 | The music stayed on pause | A fault in ETA on the Mac, not in βETA OS. If play came right after pause, it was lost | Repaired in the test version [ETA 1.1.4](https://github.com/etaaudio/ETA/releases/tag/v1.1.4). Its automatic tests passed; not confirmed on the real receiver yet |
-| Bursts of 0.6 seconds with 0.1 second pauses were only partly heard | **Cause not found yet.** The card reported that it had played them all | Still looking |
+| Bursts of 0.6 seconds with 0.1 second pauses were only partly heard | **No loss found** in the Mac or in the Pi, up to where the sound goes to the DAC. What the listener heard is still unexplained | Not looked into: the DAC connection and what is behind it |
 
 What we have ruled out for the second one:
 - **The DAC muting itself in silence.** The listener heard all 10 of 10 short test notes, 0.1 seconds apart, when the stream stayed open.
@@ -67,7 +67,11 @@ What we have ruled out for the second one:
 - **The whole receiver, in an emulator.** 80 of 80 bursts reached the emulated DAC whole, at 48 kHz.
 - **Whole notes lost inside the Mac's sender.** Without a real network, it sent every note, but left out the first 3 to 17 thousandths of a second. That is repaired in ETA 1.1.5.
 
-Still to check: the network, and the real USB connection with the DAC behind it. The Pi can now write down every sound it sends to the DAC, to settle this.
+Still to check: what the DAC connection and the DAC behind it do with short sounds. 
+
+**What the Pi wrote down.** With a test version that notes every sound it hands to the DAC, on the real Pi at 192 kHz: 9 of the 9 sounds the Mac sent were there, at full length to within
+4 thousandths of a second, or as long as they were played. This was over Wi-Fi; the same test over the cable hasn't been done. An earlier test that seemed to show lost notes doesn't count:
+its own script stopped too early.
 
 **How fast the music starts,** measured from the Mac:
 
