@@ -39,6 +39,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | | Tests of fast pausing, and of a safe way to update the card (below) |
 | | **The first update over the network on a real Pi.** The card stayed in the Pi |
 | | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
+| | **The first update from ETA Player**, to 1.2.0-beta.3 |
 
 ## Tests on the real Pi
 
@@ -92,7 +93,8 @@ real Pi 4 did:
 | Saving it and checking it on the card | 5 seconds |
 | Starting again with the new version | Answered within 25 seconds, and found the DAC |
 
-It was sent with a small test program. ETA can't do it yet. Not tried on a real Pi: a power cut while the new system is being saved.
+That first one was sent with a small test program. Later the same day the Pi took 1.2.0-beta.3 from ETA Player itself: [ETA 1.1.7](https://github.com/etaaudio/ETA/releases/tag/v1.1.7) has a
+button for it. Not tried on a real Pi: a power cut while the new system is being saved.
 
 **Going back to the old system, tested before that.** The card tries a new system once, and goes back to the old one if it fails.
 
