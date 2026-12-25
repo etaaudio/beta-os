@@ -132,8 +132,9 @@ whole() {
     return $ok
 }
 bursts() {   # one sender process: the stream opens for each file and closes at its end, 10 times with 0.1 s between and 10 times with 1 s
-    local at starts lines i; at=$(size); starts=$(count 'blocks of'); lines=$(wc -l <console.txt)
-    chrt -f 40 ./eta-send --iface tap0 --udp --device-id-file "$top/pc" --status-socket "$top/ask" --cycle 500 --player >"$1.log" 2>&1 &
+    local at starts lines; at=$(size); starts=$(count 'blocks of'); lines=$(wc -l <console.txt)
+    # the format too: at the player's own first one, 44.1 kHz, which this DAC hasn't got, it never looks at its files
+    chrt -f 40 ./eta-send --iface tap0 --udp --device-id-file "$top/pc" --status-socket "$top/ask" --cycle 500 --format S16_LE --rate 48000 --player >"$1.log" 2>&1 &
     sleep 3
     python3 -I -c 'import socket, sys, time
 t = time.monotonic()
