@@ -8,7 +8,7 @@ export XDG_STATE_HOME=$top/state
 fail() { echo "FAILED: $*"; bad=1; }
 
 get() { git clone -q --depth 1 --recurse-submodules --shallow-submodules "$@" https://github.com/etaaudio/eta-sender eta-sender; }
-get --branch usb-blocks 2>/dev/null || get || exit 1   # the branch: until `rx usb` is in main
+get || exit 1
 echo "eta-sender $(git -C eta-sender rev-parse --short HEAD)"
 (cd eta-sender/linux && p=../eta-protocol/common && gcc -O2 -std=c11 -D_GNU_SOURCE -I$p eta-send/{main,net_tx,net_tx_udp,status,player}.c ../tests/stub_drv.c \
     $p/eta_{conf,proto,timeline,clock,testsignal,format,decode,flac}.c -o "$top/eta-send" -lm -lpthread) || exit 1
@@ -79,12 +79,12 @@ stall() {
 ask() { python3 -I -c 'import socket, sys
 s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(sys.argv[1]); s.sendall(sys.argv[2].encode() + b"\n"); print("  asked for", sys.argv[2] + ":", s.recv(4096).decode().strip()[:160])' "$top/ask" "$1"; }
 blocks() {   # the size of USB's blocks, while music plays. QEMU's DAC takes a packet a millisecond: 0.125 has to be refused, and the music to go on
-    local at one two; at=$(size); one=$(count 'blocks of 1000 us'); two=$(count 'blocks of 2000 us')
+    local at us n; local -A had; at=$(size); for us in 1000 2000 5000 10000; do had[$us]=$(count "blocks of $us us"); done
     send >"$1.log" 2>&1 &
-    sleep 5; ask "rx usb 1"; sleep 7; ask "rx usb 0.125"; sleep 5; ask "rx usb auto"; sleep 12
+    sleep 5; ask "rx usb 1"; sleep 7; ask "rx usb 5"; sleep 7; ask "rx usb 10"; sleep 7; ask "rx usb 0.125"; sleep 5; ask "rx usb auto"; sleep 12
     stop_sender
     judge "$1" "$at" 384000 0 || return 1
-    [ "$(count 'blocks of 1000 us')" = $((one + 1)) ] && [ "$(count 'blocks of 2000 us')" = $((two + 1)) ] || { echo "  the DAC was not started once with each size"; return 1; }
+    for us in 1000 2000 5000 10000; do n=$(($(count "blocks of $us us") - had[$us])); [ $n = 1 ] || { echo "  the DAC was started $n times with $us us, not once"; return 1; }; done
     ! grep '^stream' "$1.heard.log" | grep -v ' 0 wrong, 0 silent inside, 0 jumps'
 }
 buffer() {
@@ -143,7 +143,7 @@ if good 0 150; then
     step unplug3 "the DAC unplugged for 3 s" unplug 3
     step unplug30 "the DAC unplugged for 30 s" unplug 30
     step stall "the sender stands still for a second" stall
-    step blocks "USB blocks of 1 ms, then automatic, while it plays" blocks
+    step blocks "USB blocks of 1, 5 and 10 ms, then automatic, while it plays" blocks
     step small5 "a buffer of 5 ms" small 5
     step small3 "a buffer of 3 ms" small 3
     step back "back to 20 ms" back
