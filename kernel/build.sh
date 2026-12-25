@@ -1,10 +1,10 @@
 #!/bin/sh
-# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK|TRY|UPDATE: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
+# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK|TRY|UPDATE|LIVE: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
 set -eu
 cd "$(dirname "$0")/.."
 top=$PWD name=$1 conf=$1 first=init
 case $name in CARD*) first=card;; MUSIC*) first=music; esac
-case $name in WRAP*) conf=BETA;; TRY) conf=MUSIC first=try;; UPDATE) conf=MUSIC first=music; esac
+case $name in WRAP*) conf=BETA;; TRY) conf=MUSIC first=try;; UPDATE|LIVE) conf=MUSIC first=music; esac
 sudo apt-get update -qq
 sudo apt-get install -y -qq --no-install-recommends bmake libarchive-dev clang-18 lld-18 llvm-18 makefs mtools dosfstools qemu-system-arm ipxe-qemu xz-utils >/dev/null
 sha=3eb35a58c777061124012cd868fda7e47771c022   # releng/15.1, 15.1-p8
@@ -26,15 +26,20 @@ keys="-DUPDATE_KEYS=$(grep -v '^#' kernel/update-keys | sed 's/../0x&,/g; s/^/{/
 programs() {   # programs <version>
     sign_="$sign $keys -DVERSION=\"$1\""
     case $first in music) $cc kernel/music.c $sign_ -lmd -o root/sbin/init;; *) $cc kernel/$first.c -lmd -o root/sbin/init; esac
-    [ $first != music ] || $cc $sign_ rx/main.c rx/usb.c rx/net.c rx/update.c lyte-os/rx/eta.c $p/eta_proto.c $p/eta_timeline.c usb_dac.o -lm -o root/receiver
+    [ $first != music ] || $cc $sign_ ${DEFS-} rx/main.c rx/usb.c rx/net.c rx/update.c lyte-os/rx/eta.c $p/eta_proto.c $p/eta_timeline.c usb_dac.o -lm -o root/receiver
 }
 p=lyte-os/eta-protocol/common
 $cc -Dioctl=dac_ioctl -c eta-usb/usb_dac.c -o usb_dac.o
 $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
 [ $first != music ] || rm root/play
+[ $name != LIVE ] || { DEFS=-DSOUNDS programs 1.2.0-beta.2; llvm-strip-18 root/sbin/init root/receiver; makefs -t ffs -B little newer.img root; }   # first, for its size
 programs "$version"
 llvm-strip-18 $(find root -type f)
 makefs -t ffs -B little root.img root
+[ $name != LIVE ] || {   # the same size for both, so that one can take the other's place in the finished kernel
+    n=$(($(stat -c %s newer.img) > $(stat -c %s root.img) ? $(stat -c %s newer.img) : $(stat -c %s root.img))); makefs -t ffs -B little -s $n root.img root
+    mv root first; mkdir -p root/dev root/sbin root/card root/std; DEFS=-DSOUNDS programs 1.2.0-beta.2; llvm-strip-18 root/sbin/init root/receiver
+    makefs -t ffs -B little -s $n newer.img root; mv root second; mv first root; }
 ls -l root.img $(find root -type f)
 # FreeBSD includes this only with KTRACE, but needs it always
 sed -i 's|^#include <sys/ktr.h>|&\n#include <sys/uio.h>|' src/sys/kern/subr_syscall.c; grep -q '^#include <sys/uio.h>' src/sys/kern/subr_syscall.c
@@ -54,6 +59,7 @@ cd "$top"
 case $name in MUSIC*) cat $(find obj -path "*/$name/Makefile") | grep '^COPTFLAGS=.*cortex-a72'; esac   # it was really built for it
 k=$(find obj -name kernel.bin | head -1); cp "$k" kernel.bin; cp "${k%.bin}" kernel.elf
 [ $name != TRY ] || exit 0   # its card: make-two-places.sh, try-test.sh
+[ $name != LIVE ] || { python3 -c 'k, a, b = (open(f, "rb").read() for f in ("kernel.elf", "root.img", "newer.img")); assert len(a) == len(b) and k.count(a) == 1; open("newer.elf", "wb").write(k.replace(a, b))'; exit 0; }
 [ $name != UPDATE ] || {   # the same kernel with a newer version inside. The rest: update-test.sh
     mv root.img first.img; programs 1.99.0-beta.1; llvm-strip-18 root/sbin/init root/receiver
     makefs -t ffs -B little -s "$(stat -c %s first.img)" root.img root

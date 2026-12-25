@@ -1,0 +1,27 @@
+name: Live
+# For one test on the real Pi: a card, and an update to send to it. No emulator.
+on: { push: { branches: [live-test] } }
+permissions: { contents: read }
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: sh kernel/build.sh LIVE
+      - run: |
+          curl -sfL --retry 3 -o card.img.xz https://github.com/etaaudio/beta-os/releases/download/v1.1.1-beta.1/beta-os-1.1.1-beta.1-card.img.xz
+          echo "ca01313135c8fc24d1abebdfac2ee0c3ea3fd71d3c0c04b1a206d0b4ad9390cf  card.img.xz" | sha256sum -c
+          xz -d card.img.xz; sh kernel/make-two-places.sh card.img kernel.elf; xz -T0 card.img
+          e=eta-update; gcc -O2 -std=c11 -Ilyte-os/eta-protocol/common -I$e/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c \
+              $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c $e/tools/eta-mkupdate.c -o mkupdate
+      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}" }
+        run: |
+          [ "$(./mkupdate --public)" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
+          ./mkupdate --system beta-os --board pi4 --version 1.2.0-beta.2 newer.elf newer.update
+          sha256sum card.img.xz newer.update; ls -l card.img.xz newer.update kernel.elf
+      - uses: actions/upload-artifact@v4
+        with: { name: live-card, path: card.img.xz, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: live-update, path: newer.update, retention-days: 3 }
