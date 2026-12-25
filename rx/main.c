@@ -72,10 +72,16 @@ static bool dac_start(uint8_t bytes, uint32_t rate)
     return true;
 }
 
+static void still_here(void) { rx_tick(now_ns(), 0, usb_count()->dry); }   /* STATUS: after 500 ms without, the sender gives up */
+
 bool rx_output(eta_format f, uint32_t rate)
 {
     uint8_t bytes = f == ETA_FMT_S16_LE ? 2 : f == ETA_FMT_S24_3LE ? 3 : 4;
-    return (bytes == dac_bytes && rate == dac_rate) || dac_start(bytes, rate);
+    if (bytes == dac_bytes && rate == dac_rate) return true;
+    usb_meanwhile = still_here;
+    bool ok = dac_start(bytes, rate);
+    usb_meanwhile = NULL;
+    return ok;
 }
 
 static bool find_dac(void)   /* at the lowest rate and the largest sample size */
