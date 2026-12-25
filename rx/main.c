@@ -17,23 +17,26 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include "update.h"
+#include "figures.h"
 
 enum { RX_USER = 1000, NUMBERS_FD = 0, ALIVE_FD = 3 };
 #define MS 1000000ull
 
 static uint8_t dac_bytes;       /* the DAC's format now */
 static uint32_t dac_rate;
+static unsigned block;   /* what USB runs with, us */
 static usb_stats was;           /* at the last check of how it plays */
 static uint64_t from;
 
 static void beat(char how)   /* once a second: 'd' the DAC plays as it should, 'n' it doesn't or there is none */
 {
-    char t[160];
+    char t[160], f[192];
     ssize_t n;
     if (write(ALIVE_FD, &how, 1) < 0 && errno != EAGAIN) _exit(2);
     if (poll(&(struct pollfd){ NUMBERS_FD, POLLIN, 0 }, 1, 0) == 1 && (n = read(NUMBERS_FD, t, sizeof t - 1)) > 0) {
         t[n] = 0;
-        rx_numbers(t);
+        figures(f, sizeof f, t, dac_rate ? block : 0);
+        rx_numbers(f);
     }
 }
 
@@ -56,8 +59,6 @@ static void device_id(uint8_t id[ETA_DEVID_LEN])
         eta_put64(id + 8 * half, x);
     }
 }
-
-static unsigned block;   /* what USB runs with, us */
 
 static bool dac_start(uint8_t bytes, uint32_t rate)
 {
