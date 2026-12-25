@@ -1,10 +1,10 @@
 #!/bin/sh
-# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
+# build.sh BETA|FULL|CHECK|WRAP|WRAPBAD|CARD|CARDCHECK|MUSIC|MUSICCHECK|TRY|UPDATE: builds the kernel with the system inside it, starts it in the emulator and reports. For GitHub's Ubuntu 24.04.   SPDX-License-Identifier: MIT
 set -eu
 cd "$(dirname "$0")/.."
 top=$PWD name=$1 conf=$1 first=init
 case $name in CARD*) first=card;; MUSIC*) first=music; esac
-case $name in WRAP*) conf=BETA; esac
+case $name in WRAP*) conf=BETA;; TRY) conf=MUSIC first=try;; UPDATE) conf=MUSIC first=music; esac
 sudo apt-get update -qq
 sudo apt-get install -y -qq --no-install-recommends bmake libarchive-dev clang-18 lld-18 llvm-18 makefs mtools dosfstools qemu-system-arm ipxe-qemu xz-utils >/dev/null
 sha=3eb35a58c777061124012cd868fda7e47771c022   # releng/15.1, 15.1-p8
@@ -14,20 +14,31 @@ curl -sfL --retry 3 -o base.txz https://download.freebsd.org/releases/arm64/aarc
 echo "5b7a46a0abfbe23a1d4454b5600e2efcfce16b705bc7e9c851c37470c035ef98  base.txz" | sha256sum -c
 tar -xJf base.txz -C base ./usr/include ./usr/lib ./lib
 # the quickest of 12 ways: docs/results/2026-12-24-compilers
+e=eta-update
+sign="-Ieta-update/common -Ilyte-os/eta-protocol/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c rx/update_check.c"
 cc="clang-18 --target=aarch64-unknown-freebsd15.1 --sysroot=$top/base -fuse-ld=lld-18 -O2 -mcpu=cortex-a72+nocrypto -flto -Wall -Wextra -static -Iusbtest"
-$cc kernel/$first.c -o root/sbin/init
+patch -d lyte-os -p1 <eta-update/lyte-os.patch
+version=$(cat VERSION)
+keys="-DUPDATE_KEYS=$(grep -v '^#' kernel/update-keys | sed 's/../0x&,/g; s/^/{/; s/$/},/' | tr -d '\n')"
+[ $name != UPDATE ] || {   # a key only for this test: made here, and gone with this computer
+    gcc -O2 -std=c11 $sign -DVERSION='""' eta-update/tools/eta-mkupdate.c -o mkupdate
+    (umask 077; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' >test.key); keys="-DUPDATE_KEYS={$(./mkupdate --public --key-fd 3 3<test.key | sed 's/../0x&,/g')}"; }
+programs() {   # programs <version>
+    sign_="$sign $keys -DVERSION=\"$1\""
+    case $first in music) $cc kernel/music.c $sign_ -lmd -o root/sbin/init;; *) $cc kernel/$first.c -lmd -o root/sbin/init; esac
+    [ $first != music ] || $cc $sign_ rx/main.c rx/usb.c rx/net.c rx/update.c lyte-os/rx/eta.c $p/eta_proto.c $p/eta_timeline.c usb_dac.o -lm -o root/receiver
+}
+p=lyte-os/eta-protocol/common
 $cc -Dioctl=dac_ioctl -c eta-usb/usb_dac.c -o usb_dac.o
 $cc usbtest/usbplay.c usb_dac.o -lm -o root/play
-case $name in MUSIC*)
-    rm root/play; p=lyte-os/eta-protocol/common
-    $cc -I$p rx/main.c rx/usb.c rx/net.c lyte-os/rx/eta.c $p/eta_proto.c $p/eta_timeline.c usb_dac.o -lm -o root/receiver
-esac
+[ $first != music ] || rm root/play
+programs "$version"
 llvm-strip-18 $(find root -type f)
 makefs -t ffs -B little root.img root
 ls -l root.img $(find root -type f)
 # FreeBSD includes this only with KTRACE, but needs it always
 sed -i 's|^#include <sys/ktr.h>|&\n#include <sys/uio.h>|' src/sys/kern/subr_syscall.c; grep -q '^#include <sys/uio.h>' src/sys/kern/subr_syscall.c
-for p in kernel/*.patch; do patch -d src -p1 <"$p"; done
+for f in kernel/*.patch; do patch -d src -p1 <"$f"; done
 # WRAP: the clock's counter starts over every 0.13 s, not every 69. WRAPBAD: and nobody winds the clock during its check, which then has to fail.
 case $name in WRAP*) sed -i 's/\.tc_counter_mask   = ~0u,/.tc_counter_mask = 0x7fffff,/' src/sys/arm/arm/generic_timer.c; grep -q 0x7fffff src/sys/arm/arm/generic_timer.c; esac
 case $name in WRAPBAD) sed -i 's/if (count >= tc_tick) {/if (count >= tc_tick \&\& !lazy) {/; s/^static void tc_windup(struct bintime \*new_boottimebin);/&\nstatic int lazy;\nSYSCTL_INT(_kern_timecounter, OID_AUTO, lazy, CTLFLAG_RW, \&lazy, 0, "Break the clock");/' src/sys/kern/kern_tc.c
@@ -42,6 +53,14 @@ m -k buildkernel >"$top/build.txt" 2>&1 || { grep -nE 'error|undefined|not found
 cd "$top"
 case $name in MUSIC*) cat $(find obj -path "*/$name/Makefile") | grep '^COPTFLAGS=.*cortex-a72'; esac   # it was really built for it
 k=$(find obj -name kernel.bin | head -1); cp "$k" kernel.bin; cp "${k%.bin}" kernel.elf
+[ $name != TRY ] || exit 0   # its card: make-two-places.sh, try-test.sh
+[ $name != UPDATE ] || {   # the same kernel with a newer version inside. The rest: update-test.sh
+    mv root.img first.img; programs 1.99.0-beta.1; llvm-strip-18 root/sbin/init root/receiver
+    makefs -t ffs -B little -s "$(stat -c %s first.img)" root.img root
+    python3 -c 'k, a, b = (open(f, "rb").read() for f in ("kernel.elf", "first.img", "root.img")); assert len(a) == len(b) and k.count(a) == 1; open("newer.elf", "wb").write(k.replace(a, b))'
+    ./mkupdate --system beta-os --board pi4 --version 1.99.0-beta.1 --any-version --key-fd 3 newer.elf newer.update 3<test.key
+    ./mkupdate --system beta-os --board pi4 --version 1.0.0 --any-version --key-fd 3 kernel.elf older.update 3<test.key
+    rm test.key; exit 0; }
 sd_card() { truncate -s 64M sd.img; echo "2048,,c" | sfdisk -q sd.img; mkfs.vfat -F 16 --offset 2048 sd.img $((63 * 1024)) >/dev/null; }
 # does it start on an emulated Pi 4? That one has no USB and no network. Only to look at.
 pi4() {

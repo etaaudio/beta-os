@@ -1,0 +1,33 @@
+name: Try once
+
+# A test card that starts another system once and comes back by itself: docs/designs/update-from-eta-player.md, proof 1.
+on:
+  workflow_dispatch:
+  push:
+    paths: [kernel/once.h, kernel/place.h, kernel/try.c, kernel/try-test.sh, kernel/make-two-places.sh, .github/workflows/try.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - id: built
+        uses: actions/cache@v4
+        with: { path: kernel.elf, key: "try-${{ hashFiles('kernel/build.sh', 'kernel/try.c', 'kernel/*.h', 'kernel/*.patch', 'kernel/BETA', 'kernel/CARD', 'kernel/MUSIC') }}" }
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: sh kernel/build.sh TRY
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends qemu-efi-aarch64 qemu-system-arm mtools makefs dosfstools >/dev/null
+          curl -sfL --retry 3 -o card.img.xz https://github.com/etaaudio/beta-os/releases/download/v1.1.1-beta.1/beta-os-1.1.1-beta.1-card.img.xz
+          echo "ca01313135c8fc24d1abebdfac2ee0c3ea3fd71d3c0c04b1a206d0b4ad9390cf  card.img.xz" | sha256sum -c
+          xz -d card.img.xz; sh kernel/make-two-places.sh card.img kernel.elf; xz -T0 -k card.img
+          echo 'kern.maxphys="65536"' >>loader.conf; mcopy -o -i card.img@@1M loader.conf ::/boot/loader.conf   # only here: QEMU's SD card gets stuck on 512 KB at once
+          sh kernel/try-test.sh card.img
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: try-card, path: "card.img.xz\nkernel.elf\nresults.txt\nall.txt\nbuild.txt\nfsck.txt\ndiff.txt", if-no-files-found: ignore, retention-days: 14 }
