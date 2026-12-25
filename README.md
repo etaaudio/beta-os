@@ -12,7 +12,7 @@ versions come over the network: press "Check for update" in ETA Player.
 
 ## Where it stands
 
-Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`. Version 1.1.0 has the same kernel and programs; 1.2.0 adds updates and repairs.
+Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`. Version 1.1.0 has the same kernel and programs; 1.2.0 adds updates and repairs, 1.2.1 longer USB cycles to choose from (not measured on a real Pi).
 
 | | |
 |---|---|
