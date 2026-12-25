@@ -10,6 +10,10 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: short bursts in the emulator
+
+A listener missed short notes on the real Pi. In the emulator 80 of 80 bursts of 0.6 s reached the DAC whole. [Details](2026-12-24-short-bursts-emulator/).
+
 ## 2026-12-24: 1.1.1-beta.1, two repairs that are not in 1.1.0
 
 The silent DAC (next entry), and DACs that report their speed in another scale: eta-usb b8e4be1. A DAC that counts in 10.14, or per millisecond, was never followed, so it would run
