@@ -10,6 +10,20 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-25: playing in sync, on computers only
+
+ETA's own Linux sender to two copies of the receiver, pretend DACs 100 ppm apart ([run](https://github.com/etaaudio/lyte-os/actions/runs/51834110558), middle of about 160 samples a round):
+
+| Buffers | Rate | Apart |
+|---|---|---|
+| 20 and 20 ms | 48 kHz | 8 us |
+| 20 and 40 ms | 48 kHz | 12 us |
+| 40 and 20 ms | 96 kHz | 9 us |
+
+- **Our own mistake, found on a busy Mac:** the first version took late packets for its own playing being off, and made 500 to 1,400 corrections in 12 s where 55 to 110 were due. It now leaves out a reading over 0.5 ms off, unless that lasts 0.2 s.
+- The first test build failed: the update patch no longer fitted the receiver's code.
+- **Not shown:** a real Pi, or real DACs.
+
 ## 2026-12-25: the first music from 1.2.1 on the real Pi, and small buffers that stop
 
 Read from ETA's log afterwards, not a planned test: the owner tried settings while listening. ETA 1.1.12, Schiit Eitr 2, 192 kHz/32 bit unless noted. The update from ETA Player took 34 s, from 07:44:06 to 07:44:40.
