@@ -157,6 +157,7 @@ int main(int argc, char **argv)
     if (getrandom(&epoch, sizeof epoch, GRND_NONBLOCK) != sizeof epoch) epoch = (uint16_t)(now_ns() / 1000);
     rx_init(argv[2], (unsigned)atoi(argv[3]), id, epoch, most);
     rx_fast((unsigned)atoi(argv[3]) * 1000);   /* this core never sleeps, so a sender may ask for 0.5 ms and up, and send every 0.125 ms */
+    rx_most_block(10000);
     if (can) rx_system("beta-os " VERSION);
     printf("receiver: name %s, buffer %s ms, user %u, network open\n", argv[2], argv[3], (unsigned)getuid());
 
