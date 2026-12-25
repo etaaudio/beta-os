@@ -10,10 +10,39 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-25: the first music from 1.2.1 on the real Pi, and small buffers that stop
+
+Read from ETA's log afterwards, not a planned test. ETA 1.1.12, Schiit Eitr 2, 192 kHz/32 bit unless noted. The update from ETA Player took 34 s.
+A stop is "receiver is IDLE but we are streaming": the receiver closed the stream and ETA opened a new one. Stops within 0.3 s of a change of buffer or USB block are left out, as those close it on purpose.
+
+| Version | Buffer | Sends | Played | Stops |
+|---|---|---|---|---|
+| 1.2.1 | 5 ms | 0.5 ms | 22 s | 0 |
+| 1.2.1 | 5 ms | 0.125 ms | 22 s | 2 |
+| 1.2.1 | 3 ms | 0.5 ms | 12 s | 0 |
+| 1.2.1 | 3 ms | 0.125 ms | 8 s | 1 |
+| 1.2.1 | 2 ms | 0.5 ms | 10 s | 1 |
+| 1.2.1 | 2 ms | 0.25 ms | 11 s | 2 |
+| 1.2.1 | 2 ms | 0.125 ms | 3 s | 0 |
+| 1.2.0 | 20 ms | 0.5 ms | 2,744 s, mostly 44.1 kHz | 0 |
+| 1.2.0 | 20 ms | 4 ms | 37 s | 1 |
+| 1.2.0 | 10 ms | 2 ms | 19 s | 1 |
+| 1.2.0 | 5 ms | 1 ms | 30 s | 2 |
+| 1.2.0 | 3 ms | 0.125 ms | 11 s | 1 |
+| 1.2.0 | 1 ms | 0.125 ms | 11 s | 2 |
+| 1.2.0 | 0.75 ms | 0.125 ms | 3 s | 1 |
+
+- **Most likely why:** a rule in the receiver (`LOST_MS` in `rx/eta.c`). When every packet has come too late for 50 ms, it ends the stream, as all the rest would be silent too, and ETA starts a new one.
+  The other reasons for closing don't fit: the pairing stayed, the DAC wasn't lost and ETA kept sending. The log doesn't name the reason, so this is by elimination.
+- **Not known:** what makes the packets late, the Mac, the network or the Pi. ETA's gap count rose from 28 to 40 during the tries with 1.2.1.
+- **Not new in 1.2.1,** as far as runs this short can show. They are too short to rank the settings. The safe preset hasn't been played on 1.2.1 yet, nor have USB blocks of 5 and 10 ms on a real Pi.
+- **One other stop has a cause:** "no STATUS for 500 ms; last packet 1218 ms ago". The network cable was being plugged in; ETA saw the adapter 0.9 s later. The two stops of 24 December stay unexplained.
+- **"It doesn't play":** ETA on the Mac was in Standby for 11 minutes, so nothing was sent. Not a fault of the Pi.
+
 ## 2026-12-25: 1.2.1, USB blocks of 5 and 10 ms, in the emulator only
 
 [Music and cores](https://github.com/etaaudio/beta-os/actions/runs/51806325783), [update](https://github.com/etaaudio/beta-os/actions/runs/51805134913), [release](https://github.com/etaaudio/beta-os/actions/runs/51806325837);
-the test lines are [here](2026-12-25-usb-5-and-10-ms/lines.txt). Nothing of 1.2.1 has been on a real Pi yet.
+the test lines are [here](2026-12-25-usb-5-and-10-ms/lines.txt). These blocks haven't been on a real Pi yet.
 
 - **Passed:** 1, 5 and 10 ms, then automatic (2 ms), changed while music played, with the normal kernel and the one with fault checks. Each change starts the DAC once; 0 wrong frames, 0 jumps and
   0 silent frames within each of the five parts. 0.125 ms was refused, as it has to be with this DAC, and the music went on. A minute at 20 ms: 0 gaps.

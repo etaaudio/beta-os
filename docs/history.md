@@ -41,7 +41,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
 | | **The first update from ETA Player**, to 1.2.0-beta.3 |
 | | **Version 1.2.0**, a normal release: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same day |
-| 25 December | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. Tested in the emulator only |
+| 25 December | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. The real Pi took it from ETA Player, and plays. The new cycles are only tested in the emulator |
 
 ## Tests on the real Pi
 
@@ -67,8 +67,20 @@ A USB cycle is how much music the Pi hands to the DAC at a time. Until 1.2.0 the
 | A whole update over the network | passed |
 | Interrupts for each processor core | **One of three failed**, passed when repeated: the emulated Pi's clock ran too slowly to count. No music was lost |
 
-Not tried on a real Pi yet. The emulator's DAC is an older, simpler type than most USB DACs, so 5 and 10 ms still have to be shown there.
-[Details](results/README.md)
+The emulator's DAC is an older, simpler type than most USB DACs, so USB cycles of 5 and 10 ms still have to be shown on a real Pi.
+
+**On the real Pi the same morning,** at 192 kHz. A stop here is a short break, after which the music goes on by itself:
+
+| Buffer | Sends | Version | Stops |
+|---|---|---|---|
+| 20 ms (the default) | 0.5 ms | 1.2.0 | **None in 45 minutes**, mostly at 44.1 kHz |
+| 20 ms | 4 ms | 1.2.0 | 1 in 37 seconds |
+| 10 ms | 2 ms | 1.2.0 | 1 in 19 seconds |
+| 5 ms | 0.5 ms | 1.2.1 | None in 22 seconds |
+| 5 ms | 0.125 ms | 1.2.1 | 2 in 22 seconds |
+| 2 to 3 ms | 0.125 to 0.5 ms | 1.2.1 | 4 in 44 seconds |
+
+The default hasn't been played on 1.2.1 yet. [Details](results/README.md)
 
 ## Results of 24 December 2026
 
