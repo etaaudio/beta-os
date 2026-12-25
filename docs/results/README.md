@@ -10,6 +10,11 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: the first update from ETA Player
+
+The real Pi went from 1.2.0-beta.2 to 1.2.0-beta.3 with ETA 1.1.7's own update window, and plays. This is the first time 1.2.0-beta.3 runs on a real Pi: 7 interrupts a second,
+87 MB of memory.
+
 ## 2026-12-24: 1.2.0-beta.3, a whole update in the emulator
 
 All passed: an older system, a wrong signature and a damaged system refused; the power cut while it was written; going back when nobody keeps it; keeping it, also after a power cut.
