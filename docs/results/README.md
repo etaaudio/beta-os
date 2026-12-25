@@ -10,6 +10,13 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: 1.2.0-beta.4, a shorter start after a change of rate
+
+The Pi was silent for more than 500 ms while it switched the DAC, so the Mac gave up and started over. FreeBSD waited 20 ms for each of 20 USB transfers; now 3 ms, and STATUS goes on
+meanwhile. In a simulation: from about 1.5 s to 0.13 to 0.18 s if the DAC settles within 60 ms, 0.49 s if it takes 390 ms. In the emulator music and updates still pass
+([music](https://github.com/etaaudio/beta-os/actions/runs/51701188053), [update](https://github.com/etaaudio/beta-os/actions/runs/51701188045)); its DAC has one rate, so it can't show the
+gain. Not on a real Pi yet. This is the code of 1.2.0.
+
 ## 2026-12-24: the first update from ETA Player
 
 The real Pi went from 1.2.0-beta.2 to 1.2.0-beta.3 with ETA 1.1.7's own update window, and plays. This is the first time 1.2.0-beta.3 runs on a real Pi: 7 interrupts a second,
@@ -39,6 +46,18 @@ Some 0.6 s notes seemed to go missing on the real Pi. The receiver's rules pass 
 ## 2026-12-24: try a system once, and go back
 
 All four steps passed, in the emulator and on the real Pi. [Details](2026-12-24-try-once/).
+
+## 2026-12-24: 1.1.1-beta.1, two repairs that came with 1.2.0
+
+The silent DAC (next entry), and DACs that report their speed in another scale: eta-usb b8e4be1. A DAC that counts in 10.14, or per millisecond, was never followed, so it would run
+dry or over after a while. eta-usb's own test covers that with a pretend DAC. QEMU's DAC reports no speed, so the card tests don't show it. No real DAC like that was tried.
+
+The published card (ca013131) in GitHub's Card test, run 51658864723, in QEMU: plays after 12 of 12 power cuts; starts without a DAC; a DAC plugged in plays after 1.2 to 4.8 s; the
+cable out for 5 s: no complaint. Not on a real Pi.
+
+## 2026-12-24: a DAC that is plugged in but silent
+
+The receiver was stopped every 12 s and forgot its senders. Mended, shown with a pretend DAC only. [Details](2026-12-24-silent-dac/).
 
 ## 2026-12-24: the published card, treated roughly
 
