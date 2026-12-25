@@ -10,9 +10,14 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: 1.2.0-beta.3, a whole update in the emulator
+
+All passed: an older system, a wrong signature and a damaged system refused; the power cut while it was written; going back when nobody keeps it; keeping it, also after a power cut.
+Both systems on the card were whole afterwards ([run](https://github.com/etaaudio/beta-os/actions/runs/51692491663)). The emulator's SD card needs writes of 64 KB at most for this.
+
 ## 2026-12-24: the first update over the network on a real Pi
 
-1.2.0-beta.1 took 1.2.0-beta.2 over the cable: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](2026-12-24-update-live/).
+1.2.0-beta.1 took 1.2.0-beta.2 over Wi-Fi: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](2026-12-24-update-live/).
 
 ## 2026-12-24: the real Pi writes down its sounds: 9 of 9
 

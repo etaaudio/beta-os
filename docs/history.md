@@ -38,6 +38,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | 12:09 | 1.1.1-beta.1, a test version with two repairs for unusual DACs. Not tried on a real Pi yet |
 | Afternoon | Tests of fast pausing, and of a safe way to update the card (below) |
 | 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
+| 16:28 | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
 
 ## Tests on the real Pi
 
@@ -81,13 +82,13 @@ its own script stopped too early.
 | From 192 to 44.1 kHz | about 0.7 seconds |
 | From 44.1 to 192 kHz | about 1.7 seconds. We want this shorter |
 
-**Updates over the network.** The Pi gets a new system through the cable, saves it on the card beside the old one, checks it there, and tries it once. This is what the first one on a
+**Updates over the network.** The Pi gets a new system over the network, saves it on the card beside the old one, checks it there, and tries it once. This is what the first one on a
 real Pi 4 did:
 
 | Step | Result |
 |---|---|
 | Asked while music played | Refused, and the music went on |
-| Sending 9 MB from the Mac | 27 seconds |
+| Sending 9 MB from the Mac, over Wi-Fi | 27 seconds |
 | Saving it and checking it on the card | 5 seconds |
 | Starting again with the new version | Answered within 25 seconds, and found the DAC |
 
