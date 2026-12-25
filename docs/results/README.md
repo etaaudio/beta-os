@@ -32,10 +32,15 @@ A stop is "receiver is IDLE but we are streaming": the receiver closed the strea
 | 1.2.0 | 1 ms | 0.125 ms | 11 s | 2 |
 | 1.2.0 | 0.75 ms | 0.125 ms | 3 s | 1 |
 
-- **Most likely why:** a rule in the receiver (`LOST_MS` in `rx/eta.c`). When every packet has come too late for 50 ms, it ends the stream, as all the rest would be silent too, and ETA starts a new one.
-  The other reasons for closing don't fit: the pairing stayed, the DAC wasn't lost and ETA kept sending. The log doesn't name the reason, so this is by elimination.
-- **Not known:** what makes the packets late, the Mac, the network or the Pi. ETA's gap count rose from 28 to 40 during the tries with 1.2.1.
-- **Not new in 1.2.1,** as far as runs this short can show. They are too short to rank the settings. The safe preset hasn't been played on 1.2.1 yet, nor have USB blocks of 5 and 10 ms on a real Pi.
+- **Why, found the same day: a fault in ETA on the Mac, not in βETA OS.** When ETA Player's stream is opened anew in the middle of a song, ETA skips to the right place, but its clock control counts that skip
+  as sound still waiting in the buffer. So it slows down, by 20 ppm a second, to its limit of -500 ppm, and keeps that for the next stream. The music falls behind until the buffer is used up. When every packet
+  has been late for 50 ms the receiver ends the stream (`LOST_MS` in `rx/eta.c`), ETA opens a new one in the middle of the song, and it starts over.
+- **How well that fits:** [the same rule replayed over the log's times](2026-12-25-stops-mid-song/predicted.txt) accounts for all 14 stops. The 8 that began at the limit came within 0.9 s of the prediction, for example 37.1 s
+  predicted and 36.9 s seen at 20 ms. The other 6 are up to 2.4 s off. No reopened stream went on more than 2 s past its predicted stop. Not reproduced in ETA itself yet.
+- **What it means:** the first change of a setting or dropout in a song sets it off, at 20 ms too, there with a stop about every 37 s until the next song. Music from other Mac apps isn't affected. The table above
+  says nothing about which settings are good.
+- **Our mistake:** the first version of this entry, and what we told the owner, blamed one small delay. In [a simulation of the receiver](2026-12-25-stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
+- **Not new in 1.2.1,** as far as runs this short can show. The safe preset hasn't been played on 1.2.1 yet, nor have USB blocks of 5 and 10 ms on a real Pi.
 - **One other stop that night has a cause:** at 00:53:20, "no STATUS for 500 ms; last packet 1218 ms ago". The network cable was being plugged in; ETA saw the adapter 0.9 s later. The two stops of 24 December stay unexplained.
 - **"It doesn't play":** ETA on the Mac was in Standby from 07:38:09 to 07:49:07, so nothing was sent. Not a fault of the Pi.
 

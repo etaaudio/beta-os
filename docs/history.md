@@ -80,7 +80,8 @@ The emulator's DAC is an older, simpler type than most USB DACs, so USB cycles o
 | 5 ms | 0.125 ms | 1.2.1 | 2 in 22 seconds |
 | 2 to 3 ms | 0.125 to 0.5 ms | 1.2.1 | 4 in 44 seconds |
 
-The default hasn't been played on 1.2.1 yet. [Details](results/README.md)
+These stops come from a fault in ETA on the Mac, not from the Pi: after a change of settings in the middle of a song, ETA Player slowly falls behind until the buffer is empty. So the table doesn't show
+which settings are good. The default hasn't been played on 1.2.1 yet. [Details](results/README.md)
 
 ## Results of 24 December 2026
 
