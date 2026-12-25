@@ -58,8 +58,8 @@ k=$(find obj -name kernel.bin | head -1); cp "$k" kernel.bin; cp "${k%.bin}" ker
     mv root.img first.img; programs 1.99.0-beta.1; llvm-strip-18 root/sbin/init root/receiver
     makefs -t ffs -B little -s "$(stat -c %s first.img)" root.img root
     python3 -c 'k, a, b = (open(f, "rb").read() for f in ("kernel.elf", "first.img", "root.img")); assert len(a) == len(b) and k.count(a) == 1; open("newer.elf", "wb").write(k.replace(a, b))'
-    ./mkupdate --system beta-os --board pi4 --version 1.99.0-beta.1 --key-fd 3 newer.elf newer.update 3<test.key
-    ./mkupdate --system beta-os --board pi4 --version 1.0.0 --key-fd 3 kernel.elf older.update 3<test.key
+    ./mkupdate --system beta-os --board pi4 --version 1.99.0-beta.1 --any-version --key-fd 3 newer.elf newer.update 3<test.key
+    ./mkupdate --system beta-os --board pi4 --version 1.0.0 --any-version --key-fd 3 kernel.elf older.update 3<test.key
     rm test.key; exit 0; }
 sd_card() { truncate -s 64M sd.img; echo "2048,,c" | sfdisk -q sd.img; mkfs.vfat -F 16 --offset 2048 sd.img $((63 * 1024)) >/dev/null; }
 # does it start on an emulated Pi 4? That one has no USB and no network. Only to look at.

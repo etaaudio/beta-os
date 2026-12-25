@@ -40,6 +40,7 @@ int main(int argc, char **argv)
     say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN);
     playing = true; say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY); playing = false;
     say(me, ETA_UPD_BEGIN, old, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EOLDER);
+    say(me, ETA_UPD_BEGIN, old, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EOLDER);   /* the answer got lost: the same again */
     say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY); t += S;   /* one signature a second */
     memcpy(bad, h, sizeof bad); bad[150] ^= 1;
     say(me, ETA_UPD_BEGIN, bad, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ESIGNATURE); t += S;
@@ -49,6 +50,9 @@ int main(int argc, char **argv)
     t += S; say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY);
     say(you, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN); assert(!m.got);
     say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+    for (int i = 0; i < 80; i++) { t += 8 * S; if (update_busy(t)) say(me, ETA_UPD_PIECE, NULL, m.got, d + m.got, 1, NULL, &a); }   /* a byte every 8 s: 10 minutes at most */
+    assert(!update_busy(t) && m.got > 70 && m.got < 76);
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!a.place);
     /* a bad network: a fifth is lost each way, some come twice or from elsewhere in the file */
     srand(1); uint32_t want = 0, sent = 0; int paused = 0;
     while (want < len) {
