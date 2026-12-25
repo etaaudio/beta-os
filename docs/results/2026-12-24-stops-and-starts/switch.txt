@@ -1,0 +1,65 @@
+1798168786.971 LOG etad: play 1/6: q44-8.wav (format 1, 44100 Hz, 8.0 s)
+1798168786.993 LOG etad: READY -> OPENING
+1798168786.994 ST ('OPENING', 44100, False, 1, 0) level 0.0 pos 0.0
+1798168787.080 LOG etad: streaming generation 60954: wire 0x04 at 44100 Hz, 1 packets/cycle, max_packet 1452
+1798168787.080 LOG etad: OPENING -> STREAMING
+1798168787.116 ST ('STREAMING', 44100, False, 1, 0) level 0.0 pos 0.0
+1798168787.156 ST ('STREAMING', 44100, True, 1, 0) level 20.5 pos 0.1
+1798168795.036 LOG etad: play 2/6: q192-8.wav (format 1, 192000 Hz, 8.0 s)
+1798168795.038 ST ('STREAMING', 44100, True, 2, 0) level 20.21 pos 0.0
+1798168795.086 LOG etad: STREAMING -> CLOSING
+1798168795.086 LOG etad: CLOSING -> OPENING
+1798168795.112 ST ('OPENING', 192000, False, 2, 0) level 0.0 pos 0.0
+1798168795.226 LOG etad: streaming generation 60955: wire 0x04 at 192000 Hz, 1 packets/cycle, max_packet 1452
+1798168795.226 LOG etad: OPENING -> STREAMING
+1798168795.259 ST ('STREAMING', 192000, False, 2, 0) level 0.0 pos 0.0
+1798168795.333 ST ('STREAMING', 192000, True, 2, 0) level 20.3 pos 0.1
+1798168803.180 LOG etad: play 3/6: q44-8.wav (format 1, 44100 Hz, 8.0 s)
+1798168803.207 ST ('STREAMING', 192000, True, 3, 0) level 20.25 pos 0.0
+1798168803.229 LOG etad: STREAMING -> CLOSING
+1798168803.229 LOG etad: CLOSING -> OPENING
+1798168803.245 ST ('OPENING', 44100, False, 3, 0) level 0.0 pos 0.0
+1798168803.374 LOG etad: streaming generation 60956: wire 0x04 at 44100 Hz, 1 packets/cycle, max_packet 1452
+1798168803.374 LOG etad: OPENING -> STREAMING
+1798168803.399 ST ('STREAMING', 44100, False, 3, 0) level 0.0 pos 0.0
+1798168803.443 ST ('STREAMING', 44100, True, 3, 0) level 20.57 pos 0.1
+1798168811.358 LOG etad: play 4/6: q192-8.wav (format 1, 192000 Hz, 8.0 s)
+1798168811.364 ST ('STREAMING', 44100, True, 4, 0) level 20.27 pos 0.0
+1798168811.392 LOG etad: STREAMING -> CLOSING
+1798168811.392 LOG etad: CLOSING -> OPENING
+1798168811.399 ST ('OPENING', 192000, False, 4, 0) level 0.0 pos 0.0
+1798168811.538 LOG etad: streaming generation 60957: wire 0x04 at 192000 Hz, 1 packets/cycle, max_packet 1452
+1798168811.538 LOG etad: OPENING -> STREAMING
+1798168811.572 ST ('STREAMING', 192000, False, 4, 0) level 0.0 pos 0.0
+1798168811.652 ST ('STREAMING', 192000, True, 4, 0) level 20.35 pos 0.1
+1798168819.505 LOG etad: play 5/6: q44-8.wav (format 1, 44100 Hz, 8.0 s)
+1798168819.525 ST ('STREAMING', 192000, True, 5, 0) level 20.3 pos 0.0
+1798168819.554 LOG etad: STREAMING -> CLOSING
+1798168819.554 LOG etad: CLOSING -> OPENING
+1798168819.564 ST ('OPENING', 44100, False, 5, 0) level 0.0 pos 0.0
+1798168819.668 LOG etad: streaming generation 60958: wire 0x04 at 44100 Hz, 1 packets/cycle, max_packet 1452
+1798168819.668 LOG etad: OPENING -> STREAMING
+1798168819.684 ST ('STREAMING', 44100, False, 5, 0) level 0.0 pos 0.0
+1798168819.762 ST ('STREAMING', 44100, True, 5, 0) level 20.48 pos 0.1
+1798168827.629 LOG etad: play 6/6: q192-8.wav (format 1, 192000 Hz, 8.0 s)
+1798168827.634 ST ('STREAMING', 44100, True, 6, 0) level 20.3 pos 0.0
+1798168827.676 LOG etad: STREAMING -> CLOSING
+1798168827.676 LOG etad: CLOSING -> OPENING
+1798168827.707 ST ('OPENING', 192000, False, 6, 0) level 0.0 pos 0.0
+1798168827.790 LOG etad: streaming generation 60959: wire 0x04 at 192000 Hz, 1 packets/cycle, max_packet 1452
+1798168827.790 LOG etad: OPENING -> STREAMING
+1798168827.824 ST ('STREAMING', 192000, False, 6, 0) level 0.0 pos 0.0
+1798168827.862 ST ('STREAMING', 192000, True, 6, 0) level 20.32 pos 0.1
+1798168835.767 ST ('STREAMING', 192000, True, 7, 0) level 20.2 pos 8.0
+1798168835.799 LOG etad: play finished
+1798168835.805 ST ('STREAMING', 192000, False, None, 0) level 0.0 pos None
+1798168835.994 ST ('STREAMING', 44100, False, None, 0) level -110.39 pos None
+1798168835.995 LOG etad: STREAMING -> CLOSING
+1798168835.995 LOG etad: CLOSING -> OPENING
+1798168836.031 ST ('OPENING', 44100, False, None, 0) level 0.0 pos None
+1798168836.124 LOG etad: streaming generation 60960: wire 0x01 at 44100 Hz, 1 packets/cycle, max_packet 1452
+1798168836.124 LOG etad: OPENING -> STREAMING
+1798168836.125 LOG etad: only silence for 5 s; giving the receiver back until sound returns
+1798168836.125 LOG etad: STREAMING -> CLOSING
+1798168836.128 LOG etad: CLOSING -> READY
+1798168836.141 ST ('READY', 44100, False, None, 0) level 0.0 pos None

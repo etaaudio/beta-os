@@ -10,12 +10,17 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-24: 1.2.0 on the real Pi: the shorter start works, and two stops are unexplained
+
+A change of rate now takes 0.2 to 0.3 s, before up to 1.7 s. Two stops of 1.6 s in music that evening didn't come back in 15 minutes of nearly silent streaming, with the Mac busy and
+quiet. The cause is open. [Details](2026-12-24-stops-and-starts/).
+
 ## 2026-12-24: 1.2.0-beta.4, a shorter start after a change of rate
 
 The Pi was silent for more than 500 ms while it switched the DAC, so the Mac gave up and started over. FreeBSD waited 20 ms for each of 20 USB transfers; now 3 ms, and STATUS goes on
 meanwhile. In a simulation: from about 1.5 s to 0.13 to 0.18 s if the DAC settles within 60 ms, 0.49 s if it takes 390 ms. In the emulator music and updates still pass
 ([music](https://github.com/etaaudio/beta-os/actions/runs/51701188053), [update](https://github.com/etaaudio/beta-os/actions/runs/51701188045)); its DAC has one rate, so it can't show the
-gain. Not on a real Pi yet. This is the code of 1.2.0.
+gain. This is the code of 1.2.0; the entry above has it on a real Pi.
 
 ## 2026-12-24: the first update from ETA Player
 
