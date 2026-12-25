@@ -1,0 +1,118 @@
+# βETA OS: its history and tests
+
+βETA OS turns a Raspberry Pi 4 into a small music receiver. ETA on a computer sends the music over a network cable, and the Pi passes it on, unchanged, to a USB DAC.
+It does nothing else: two programs and one small FreeBSD kernel. The aim is as little going on in the Pi as possible while it plays. Nobody expects it to sound different
+from [Lyte OS](https://github.com/etaaudio/lyte-os) or [ODE](https://github.com/etaaudio/open-design-endpoint-gentoo).
+
+**[Download the stable version](https://github.com/etaaudio/beta-os/releases/latest)** (9 MB) · [How to use it](music-card.md) · [Every test in detail](results/README.md)
+
+## The short version
+
+An interrupt is a moment when the hardware makes the processor drop what it's doing. Fewer means a quieter system. Interrupts a second in the whole Pi, playing music:
+
+| Version | Interrupts a second |
+|---|---|
+| Standard FreeBSD 15.1 | about 33,000 |
+| Our first small kernel | 164 to 187 |
+| The sound core also empties the network port | 8 to 10 |
+| **Version 1.1.0** (measured on the card before it, which has the same kernel and programs) | **5 to 9** |
+
+It uses 86 to 89 MB of memory. The price: one of the four processor cores never rests. What that costs in heat and power hasn't been measured.
+
+## How it went
+
+| When | What happened |
+|---|---|
+| 23 December 2026, 14:38 | Research into FreeBSD, NetBSD and OpenBSD, and a first plan |
+| 15:14 | First test in an emulator: can FreeBSD play straight to a USB DAC? |
+| 16:49 | Our own small kernel plays in the emulator |
+| 22:03 | **First music on a real Pi**, with standard FreeBSD |
+| 22:15 | Our small kernel plays on the real Pi |
+| 22:25 | 10 minutes of music with nothing missing |
+| 22:29 | The DAC is unplugged twice, and the music comes back without a restart |
+| 23:32 | About 10 interrupts a second on the real Pi |
+| 24 December, 09:06 | Buffers of 5 and 4 ms work, 3 and 2 ms lose sound |
+| 09:16 | 6.5 minutes of music at a 5 ms buffer, nothing missing |
+| 10:42 | First public test version |
+| 11:22 | **Version 1.1.0**, the first normal one |
+| 12:09 | 1.1.1-beta.1, a test version with two repairs for unusual DACs. Not tried on a real Pi yet |
+| Afternoon | Tests of fast pausing, and of a safe way to update the card (below) |
+| 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
+| 16:28 | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
+| Evening | **The first update from ETA Player**, to 1.2.0-beta.3 |
+| Evening | **Version 1.2.0**, now the normal one: updates over the network, repairs for unusual DACs, and a shorter start |
+
+## Tests on the real Pi
+
+One Raspberry Pi 4 and one DAC connection, a Schiit Eitr 2, over a network cable. The tests ran on several cards made on the way to 1.1.0.
+
+| Test | Result |
+|---|---|
+| 10 minutes of music, 20 ms buffer (the default) | Nothing missing, on two earlier cards |
+| 6.5 minutes of music, 5 ms buffer | Nothing missing |
+| 20 seconds, 4 ms buffer | Nothing missing, tried once |
+| 20 seconds, 3 ms and 2 ms buffer | **Failed:** 2 and 35 gaps |
+| 44.1 and 192 kHz | Both work |
+| DAC unplugged while playing | The music comes back by itself |
+
+## The latest results, 24 December 2026
+
+**Fast pausing.** Some short bursts of music went missing when pause and play were pressed quickly. There were two different faults:
+
+| | What we found | Now |
+|---|---|---|
+| The music stayed on pause | A fault in ETA on the Mac, not in βETA OS. If play came right after pause, it was lost | Repaired in the test version [ETA 1.1.4](https://github.com/etaaudio/ETA/releases/tag/v1.1.4). Its automatic tests passed; not confirmed on the real receiver yet |
+| Bursts of 0.6 seconds with 0.1 second pauses were only partly heard | **No loss found** in the Mac or in the Pi, up to where the sound goes to the DAC. What the listener heard is still unexplained | Not looked into: the DAC connection and what is behind it |
+
+What we have ruled out for the second one:
+- **The DAC muting itself in silence.** The listener heard all 10 of 10 short test notes, 0.1 seconds apart, when the stream stayed open.
+- **The receiver's own rules.** With a pretend DAC, 15 of 15 bursts came through whole and in order.
+- **The whole receiver, in an emulator.** 80 of 80 bursts reached the emulated DAC whole, at 48 kHz.
+- **Whole notes lost inside the Mac's sender.** Without a real network, it sent every note, but left out the first 3 to 17 thousandths of a second. That is repaired in ETA 1.1.5.
+
+Still to check: what the DAC connection and the DAC behind it do with short sounds. 
+
+**What the Pi wrote down.** With a test version that notes every sound it hands to the DAC, on the real Pi at 192 kHz: 9 of the 9 sounds the Mac sent were there, at full length to within
+4 thousandths of a second, or as long as they were played. This was over Wi-Fi; the same test over the cable hasn't been done. An earlier test that seemed to show lost notes doesn't count:
+its own script stopped too early.
+
+**How fast the music starts,** measured from the Mac:
+
+| | Time |
+|---|---|
+| A new song or play after a pause, same sample rate | 0.1 to 0.3 seconds |
+| From 192 to 44.1 kHz | about 0.7 seconds |
+| From 44.1 to 192 kHz | about 1.7 seconds. 1.2.0 should make this shorter; not measured on a real Pi yet |
+
+**Updates over the network.** The Pi gets a new system over the network, saves it on the card beside the old one, checks it there, and tries it once. This is what the first one on a
+real Pi 4 did:
+
+| Step | Result |
+|---|---|
+| Asked while music played | Refused, and the music went on |
+| Sending 9 MB from the Mac, over Wi-Fi | 27 seconds |
+| Saving it and checking it on the card | 5 seconds |
+| Starting again with the new version | Answered within 25 seconds, and found the DAC |
+
+That first one was sent with a small test program. Later the same day the Pi took 1.2.0-beta.3 from ETA Player itself: [ETA 1.1.7](https://github.com/etaaudio/ETA/releases/tag/v1.1.7) has a
+button for it. Not tried on a real Pi: a power cut while the new system is being saved.
+
+**Going back to the old system, tested before that.** The card tries a new system once, and goes back to the old one if it fails.
+
+| The new system | Emulator | Real Pi |
+|---|---|---|
+| Works, but nobody keeps it: the old one comes back | passed | passed |
+| Crashes: the old one comes back | passed | passed |
+| Works and is kept | passed | passed |
+| Hangs, and the power is cut: the old one comes back | passed | passed |
+
+Not tested yet: a power cut at the very moment the card saves which system starts next, and the card getting out of a hang by itself. In this trial, someone had to switch
+the power off and on.
+
+## What we don't know yet
+
+- Whether rare gaps turn up over many hours
+- How it does with other DACs, or above 192 kHz
+- How warm it gets and how much power it uses
+
+Version 1.1.0 also had a known fault: a DAC that is plugged in but doesn't respond made the receiver start again every 12 seconds. That is repaired in 1.2.0.

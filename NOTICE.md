@@ -143,3 +143,5 @@ William Hoskins
 Director, Office of Technology Licensing
 University of California, Berkeley
 ```
+
+Updates use Monocypher (Loup Vaillant; BSD-2-Clause or CC0) and amosnier/sha-2 (Alain Mosnier; Unlicense or 0BSD). Their licences: `eta-update/third_party`.

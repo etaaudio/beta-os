@@ -10,7 +10,44 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
-## 2026-12-24: 1.1.1-beta.1, two repairs that are not in 1.1.0
+## 2026-12-24: 1.2.0-beta.4, a shorter start after a change of rate
+
+The Pi was silent for more than 500 ms while it switched the DAC, so the Mac gave up and started over. FreeBSD waited 20 ms for each of 20 USB transfers; now 3 ms, and STATUS goes on
+meanwhile. In a simulation: from about 1.5 s to 0.13 to 0.18 s if the DAC settles within 60 ms, 0.49 s if it takes 390 ms. In the emulator music and updates still pass
+([music](https://github.com/etaaudio/beta-os/actions/runs/51701188053), [update](https://github.com/etaaudio/beta-os/actions/runs/51701188045)); its DAC has one rate, so it can't show the
+gain. Not on a real Pi yet. This is the code of 1.2.0.
+
+## 2026-12-24: the first update from ETA Player
+
+The real Pi went from 1.2.0-beta.2 to 1.2.0-beta.3 with ETA 1.1.7's own update window, and plays. This is the first time 1.2.0-beta.3 runs on a real Pi: 7 interrupts a second,
+87 MB of memory.
+
+## 2026-12-24: 1.2.0-beta.3, a whole update in the emulator
+
+All passed: an older system, a wrong signature and a damaged system refused; the power cut while it was written; going back when nobody keeps it; keeping it, also after a power cut.
+Both systems on the card were whole afterwards ([run](https://github.com/etaaudio/beta-os/actions/runs/51692491663)). The emulator's SD card needs writes of 64 KB at most for this.
+
+## 2026-12-24: the first update over the network on a real Pi
+
+1.2.0-beta.1 took 1.2.0-beta.2 over Wi-Fi: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](2026-12-24-update-live/).
+
+## 2026-12-24: the real Pi writes down its sounds: 9 of 9
+
+1.2.0-beta.2 with `-DSOUNDS`, ETA 1.1.4, 192 kHz/24 bit, over Wi-Fi, 0 gaps. Notes of 300, 350, 400 and 450 ms: 296, 350, 400 and 450 ms handed to USB. One tone cut by play for 0.6 s
+and pause for 0.1 s: 725, 603, 607, 610 and 604 ms. A fifth note never left the Mac, by the test script's own fault. No loss found in the Mac's sender or up to the Pi's USB output.
+Not covered: the same over the cable, the USB converter and the DAC behind it. Our earlier test with pauses that seemed to lose notes is not valid: its script trusted a position that
+is wrong for a moment around a pause, and could stop before the last note. A listener's report of missing bursts in a song stands, unexplained.
+
+## 2026-12-24: short bursts, twice looked for, not found
+
+Some 0.6 s notes seemed to go missing on the real Pi. The receiver's rules pass 15 of 15 with a pretend DAC ([details](2026-12-24-short-bursts/)), and the whole receiver passes 80 of
+80 in the emulator ([details](2026-12-24-short-bursts-emulator/)). The cause is still open.
+
+## 2026-12-24: try a system once, and go back
+
+All four steps passed, in the emulator and on the real Pi. [Details](2026-12-24-try-once/).
+
+## 2026-12-24: 1.1.1-beta.1, two repairs that came with 1.2.0
 
 The silent DAC (next entry), and DACs that report their speed in another scale: eta-usb b8e4be1. A DAC that counts in 10.14, or per millisecond, was never followed, so it would run
 dry or over after a while. eta-usb's own test covers that with a pretend DAC. QEMU's DAC reports no speed, so the card tests don't show it. No real DAC like that was tried.
