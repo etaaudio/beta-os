@@ -1,6 +1,6 @@
 # Buffers under 5 ms, 25 December 2026
 
-Real Pi 4 with βETA OS 1.2.1, Schiit Eitr 2, direct cable, a Mac (M1) with ETA 1.1.13, 0.5 ms sends, 1 minute per run, music at -138 dB. "Restarts" are streams that had to begin again. The DAC never ran dry in any run.
+Real Pi 4 with βETA OS 1.2.1, Schiit Eitr 2, over a wired home network (Mac, 2.5 Gbit/s USB adapter, switch or router, Pi), a Mac (M1) with ETA 1.1.13, 0.5 ms sends, 1 minute per run, music at -138 dB. "Restarts" are streams that had to begin again. The DAC never ran dry in any run.
 
 | Buffer | Rate | 1.1.13, Mac busy with builds | 1.1.13, Mac mostly quiet | With the fix |
 |---|---|---|---|---|
@@ -21,7 +21,8 @@ With it there were no false readings, no restarts, and never more than 4 gaps in
 
 ## Still open
 
-- 2 and 3 ms are not free of gaps. The gaps left are single late packets; where they are held up isn't known yet.
+- 2 and 3 ms are not free of gaps. The gaps left are packets that came about 2 to 3 ms late. Where they are held up isn't known yet. The Pi's receiver isn't likely: it plays from the same loop, and the DAC never ran dry.
+- No packet was lost in 31 s at 20 ms with a send every 0.125 ms, about 248,000 packets. The test ended there because the Mac's network adapter was gone.
 - At the start of a song the level begins about 0.5 ms too high, the correction overshoots, and after 10 to 15 s the level is up to 0.4 ms too low.
 - One minute per run is short, and 4 ms was also clean in some runs without the fix.
 
@@ -30,3 +31,4 @@ With it there were no false readings, no restarts, and never more than 4 gaps in
 - We blamed the slow correction first. A faster one would have made it worse.
 - We then ruled out wrong readings after simulating a single one. One every 2 s does drain the buffer.
 - The first runs shared the Mac with build tests.
+- This page first said "direct cable". The Mac's adapter ran at 2.5 Gbit/s, which the Pi can't, so there is a switch or router in between.
