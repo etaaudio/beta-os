@@ -14,6 +14,13 @@ which had 16 or 32 ms.
 
 1.2.0-beta.1 took 1.2.0-beta.2 over the cable: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](2026-12-24-update-live/).
 
+## 2026-12-24: the real Pi writes down its sounds: 9 of 9
+
+1.2.0-beta.2 with `-DSOUNDS`, ETA 1.1.4, 192 kHz/24 bit, over Wi-Fi, 0 gaps. Notes of 300, 350, 400 and 450 ms: 296, 350, 400 and 450 ms handed to USB. One tone cut by play for 0.6 s
+and pause for 0.1 s: 725, 603, 607, 610 and 604 ms. A fifth note never left the Mac, by the test script's own fault. No loss found in the Mac's sender or up to the Pi's USB output.
+Not covered: the same over the cable, the USB converter and the DAC behind it. Our earlier test with pauses that seemed to lose notes is not valid: its script trusted a position that
+is wrong for a moment around a pause, and could stop before the last note. A listener's report of missing bursts in a song stands, unexplained.
+
 ## 2026-12-24: short bursts, twice looked for, not found
 
 Some 0.6 s notes seemed to go missing on the real Pi. The receiver's rules pass 15 of 15 with a pretend DAC ([details](2026-12-24-short-bursts/)), and the whole receiver passes 80 of
