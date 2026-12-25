@@ -7,13 +7,15 @@
 static struct update_shared *m;
 static uint8_t owner[16];
 static uint64_t last, looked;   /* the last new piece; the last signature checked: not more than one a second, it is slow */
+static uint64_t began;          /* this update's first begin */
+static uint8_t bad_header[ETA_UPD_HDR], bad_why;   /* the last one refused for good: asked again, the same answer */
 static bool going;
 
-void update_init(struct update_shared *shared) { m = shared; going = false; looked = 0; }
+void update_init(struct update_shared *shared) { m = shared; going = false; looked = began = 0; bad_why = 0; }
 
 /* a tag that isn't there has no length either, only no value */
 static const uint8_t *field(const eta_tlv_index *t, uint8_t tag, size_t n) { return t->v[tag] && t->n[tag] == n ? t->v[tag] : NULL; }
-static bool receiving(uint64_t now) { return going && now - last < 10 * S; }
+static bool receiving(uint64_t now) { return going && now - last < 10 * S && now - began < 600 * S; }
 bool update_busy(uint64_t now)
 {
     if (!m) return false;
@@ -27,12 +29,14 @@ static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_
     uint32_t s = m->state;
     if (s == UP_TRIAL) return ETA_UPD_ETRIAL;
     if (playing || s == UP_WRITING || s == UP_WRITTEN || (receiving(now) && memcmp(owner, who, 16))) return ETA_UPD_EBUSY;
+    if (bad_why && !memcmp(bad_header, h, ETA_UPD_HDR)) return bad_why;
     if (looked && now - looked < S) return ETA_UPD_EBUSY;
     if (eta_update_parse(h, ETA_UPD_HDR, &u)) return ETA_UPD_EHEADER;
     looked = now;
     int bad = update_check(h, &u);
-    if (bad) return (uint8_t)-bad;
-    if (memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length) m->got = 0;   /* else go on where it stopped */
+    if (bad) { memcpy(bad_header, h, ETA_UPD_HDR); return bad_why = (uint8_t)-bad; }
+    if (memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length || (began && now - began >= 600 * S)) { m->got = 0; began = now; }
+    if (!began) began = now;   /* else go on where it stopped */
     memcpy(m->header, h, ETA_UPD_HDR);
     memcpy(owner, who, 16);
     m->state = UP_READY;
