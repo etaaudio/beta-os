@@ -194,7 +194,7 @@ int main(int argc, char **argv)
         uint8_t *p;
         uint32_t k;
         while (dac && (p = usb_piece(&k)) && rx_take(p, k, usb_left_ns()) && usb_send()) {}
-        rx_tick(now, dac ? usb_left_ns() : 0, usb_count()->dry);
+        rx_tick(now_ns(), dac ? usb_left_ns() : 0, usb_count()->dry);   /* the time now: a group is kept together by it */
         if (dac) check_dac(); else net_wait(100);
     }
 }
