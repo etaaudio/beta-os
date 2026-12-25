@@ -10,6 +10,20 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-25: 1.2.1, USB blocks of 5 and 10 ms, in the emulator only
+
+[Music and cores](https://github.com/etaaudio/beta-os/actions/runs/51806325783), [update](https://github.com/etaaudio/beta-os/actions/runs/51805134913), [release](https://github.com/etaaudio/beta-os/actions/runs/51806325837);
+the test lines are [here](2026-12-25-usb-5-and-10-ms/lines.txt). Nothing of 1.2.1 has been on a real Pi yet.
+
+- **Passed:** 1, 5 and 10 ms, then automatic (2 ms), changed while music played, with the normal kernel and the one with fault checks. Each change starts the DAC once; 0 wrong frames, 0 jumps and
+  0 silent frames within each of the five parts. 0.125 ms was refused, as it has to be with this DAC, and the music went on. A minute at 20 ms: 0 gaps.
+- **Passed:** the update test, on cdad099. The release commit after it changes the version, the notes and the music test.
+- **Failed, then passed:** "ODE layout, again" stopped with "only 3 counts" where it needs 4. The emulated Pi ran slower than real time: the sender's clock correction stood at -500 ppm and the
+  buffer had grown to 138.6 ms instead of 20. Still 0 gaps, 0 late, 0 underruns. The same layout passed beside it, and the repeat passed with 23.5 ms and -124.5 ppm, so that one wasn't quite on time either.
+- **Failed, repaired before the release:** the first build ([music](https://github.com/etaaudio/beta-os/actions/runs/51803996845), [update](https://github.com/etaaudio/beta-os/actions/runs/51803996857)).
+  eta-protocol now has the update's message numbers itself, so our own copy and patch of them clashed. They are gone.
+- **Not shown:** a DAC that takes a packet every 0.125 ms gets 80 packets in a block of 10 ms; the emulator's takes one a millisecond, so 10. Only a real Pi can show that.
+
 ## 2026-12-24: 1.2.0 on the real Pi: the shorter start works, and two stops are unexplained
 
 A change of rate now takes 0.2 to 0.3 s, before up to 1.7 s. Two stops of 1.6 s in music that evening didn't come back in 15 minutes of nearly silent streaming, with the Mac busy and
