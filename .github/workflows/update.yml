@@ -38,6 +38,7 @@ jobs:
           curl -sfL --retry 3 -o card.img.xz https://github.com/etaaudio/beta-os/releases/download/v1.1.1-beta.1/beta-os-1.1.1-beta.1-card.img.xz
           echo "ca01313135c8fc24d1abebdfac2ee0c3ea3fd71d3c0c04b1a206d0b4ad9390cf  card.img.xz" | sha256sum -c
           xz -d card.img.xz; sh kernel/make-two-places.sh card.img kernel.elf
+          echo 'kern.maxphys="65536"' >>loader.conf; mcopy -o -i card.img@@1M loader.conf ::/boot/loader.conf   # only here: QEMU's SD card gets stuck on 512 KB at once
           set -o pipefail; sudo bash kernel/update-test.sh card.img | tee results.txt
       - if: always()
         uses: actions/upload-artifact@v4
