@@ -4,7 +4,7 @@
 It does nothing else: two programs and one small FreeBSD kernel. The aim is as little going on in the Pi as possible while it plays. Nobody expects it to sound different
 from [Lyte OS](https://github.com/etaaudio/lyte-os) or [ODE](https://github.com/etaaudio/open-design-endpoint-gentoo).
 
-**[Download the stable version](https://github.com/etaaudio/beta-os/releases/latest)** (9 MB) · [How to use it](music-card.md) · [Every test in detail](results/README.md)
+**[Download the stable version](https://github.com/etaaudio/beta-os/releases/latest)** (7 MB) · [How to use it](music-card.md) · [Every test in detail](results/README.md)
 
 ## The short version
 
@@ -40,7 +40,8 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
 | 16:28 | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
 | Evening | **The first update from ETA Player**, to 1.2.0-beta.3 |
-| Evening | **Version 1.2.0**, now the normal one: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same evening |
+| Evening | **Version 1.2.0**, a normal release: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same evening |
+| 25 December, 07:43 | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. Tested in the emulator only |
 
 ## Tests on the real Pi
 
@@ -55,7 +56,21 @@ One Raspberry Pi 4 and one DAC connection, a Schiit Eitr 2, over a network cable
 | 44.1 and 192 kHz | Both work |
 | DAC unplugged while playing | The music comes back by itself |
 
-## The latest results, 24 December 2026
+## 25 December 2026: longer USB cycles
+
+A USB cycle is how much music the Pi hands to the DAC at a time. Until 1.2.0 the longest was 2 ms; 1.2.1 also takes 5 and 10 ms. Automatic is still 2 ms.
+
+| Test, in the emulator | Result |
+|---|---|
+| Changing to 1, 5 and 10 ms and back to automatic while music plays | Every change worked. No gaps or wrong sound within any part |
+| A minute of music at the normal settings | Nothing missing |
+| A whole update over the network | passed |
+| Interrupts for each processor core | **One of three failed**, passed when repeated: the emulated Pi's clock ran too slowly to count. No music was lost |
+
+Not tried on a real Pi yet. The emulator's DAC is an older, simpler type than most USB DACs, so 5 and 10 ms still have to be shown there.
+[Details](results/README.md)
+
+## Results of 24 December 2026
 
 **Fast pausing.** Some short bursts of music went missing when pause and play were pressed quickly. There were two different faults:
 
@@ -112,6 +127,7 @@ the power off and on.
 ## What we don't know yet
 
 - Why the music sometimes stops for 1.6 seconds, twice on the evening of 24 December. 15 minutes of looking for it showed no stop ([details](results/2026-12-24-stops-and-starts/README.md))
+- Whether USB cycles of 5 and 10 ms work on a real Pi
 - Whether rare gaps turn up over many hours
 - How it does with other DACs, or above 192 kHz
 - How warm it gets and how much power it uses
