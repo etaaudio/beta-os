@@ -3,8 +3,8 @@
 A small system for the Raspberry Pi 4 with one job: it takes ETA audio from the network cable and plays it bit-perfect on a USB DAC. It does what
 [Lyte OS](https://github.com/etaaudio/lyte-os) does, but on FreeBSD instead of Linux. "βETA" is its name; it is no longer a test version.
 
-**[Download βETA OS](https://github.com/etaaudio/beta-os/releases/latest)** and [how to use it](docs/music-card.md). For a **spare** SD card: everything on it is erased. It doesn't update itself: for a
-new version you write the card again.
+**[Download βETA OS](https://github.com/etaaudio/beta-os/releases/latest)** and [how to use it](docs/music-card.md). For a **spare** SD card: everything on it is erased. From 1.2.0 on, new
+versions come over the network: press "Check for update" in ETA Player.
 
 **New here?** [Its history and tests](docs/history.md), on one page.
 
@@ -12,7 +12,7 @@ new version you write the card again.
 
 ## Where it stands
 
-Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`. Version 1.1.0 has the same kernel and programs.
+Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `beta-os-music8`. Version 1.1.0 has the same kernel and programs; 1.2.0 adds updates and repairs.
 
 | | |
 |---|---|
@@ -21,7 +21,7 @@ Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `bet
 | Memory in use | 86 to 89 MB |
 | Programs | 2 |
 | Start-up, by the kernel's own clock | 4.7 s, measured on an earlier card |
-| Card image | 9 MB |
+| Card image | 7 MB |
 
 **Suggested:** a buffer of 20 ms; 5 ms for low latency.
 
@@ -52,14 +52,15 @@ The price: the sound core never rests. What that costs in heat and power hasn't 
 ## How it works
 
 - **Base:** FreeBSD 15.1. NetBSD and OpenBSD don't let a program send sound straight to a USB DAC.
-- **One small kernel file** with everything in it, built by GitHub for the Pi 4's own processor. It runs from memory and writes only its notes to the card.
-- **Six changes to FreeBSD** (`kernel/*.patch`): the sound core collects USB's reports and the network's packets itself, and its clock stops.
+- **One small kernel file** with everything in it, built by GitHub for the Pi 4's own processor. It runs from memory and writes only its notes and updates to the card.
+- **Seven changes to FreeBSD** (`kernel/*.patch`): the sound core collects USB's reports and the network's packets itself, and its clock stops.
 - **Four cores:** 0 for USB and the system, 1 for the other program, 2 for the network's interrupts (idle, as the sound core collects), 3 for sound alone.
 
 ## What is where
 
 | Read | For |
 |---|---|
+| [docs/designs/update-from-eta-player.md](docs/designs/update-from-eta-player.md) | How updates over the network work, and how the Pi goes back if one fails |
 | [docs/results](docs/results/README.md) | Everything we tried, newest first, with the numbers, failures included. A diary: older entries keep the numbers of their day |
 | [docs/music-card.md](docs/music-card.md) | How to use the card |
 | [kernel](kernel) | The small kernel, its changes, the first program, and the tests GitHub runs |

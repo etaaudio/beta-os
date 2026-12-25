@@ -1,0 +1,18 @@
+Letting go of a USB transfer takes 3 ms, not 20. FreeBSD waits until the chip can no longer be reading it (2 ms), counted in its clock's
+ticks and one more: 20 ms with our HZ=100, for each of a DAC's 20 transfers in turn. A change of rate stood still for 0.4 s.
+
+--- a/sys/dev/usb/usb_transfer.c	2026-12-24 15:45:29
++++ b/sys/dev/usb/usb_transfer.c	2026-12-24 15:45:29
+@@ -1381,8 +1381,10 @@
+ 		usb_timeout_t temp;
+ 		temp = usbd_get_dma_delay(info->udev);
+ 		if (temp != 0) {
+-			usb_pause_mtx(&info->bus->bus_mtx,
+-			    USB_MS_TO_TICKS(temp));
++			/* in time, not in ticks: those are 10 ms at HZ=100 */
++			USB_BUS_UNLOCK(info->bus);
++			pause_sbt("USBWAIT", (temp + 1) * SBT_1MS, 0, 0);
++			USB_BUS_LOCK(info->bus);
+ 		}
+ 	}
+ 

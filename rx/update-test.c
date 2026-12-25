@@ -1,0 +1,92 @@
+/* The rules of an update with a pretend starter and a network that loses, repeats and mixes up. Run by update-test.sh.   SPDX-License-Identifier: MIT */
+#include "update.h"
+#include "eta_proto.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define S 1000000000ull
+static struct update_shared m;
+static uint64_t t = 5 * S;
+static uint8_t *file; static size_t len;
+static const uint8_t me[16] = { 1 }, you[16] = { 2 };
+static bool playing;
+
+static bool say(const uint8_t *who, uint8_t step, const uint8_t *h, uint32_t at, const uint8_t *d, size_t k, const char *sys, update_answer *a)
+{
+    uint8_t b[1500], p[4];
+    eta_ctrl_begin(b, sizeof b, ETA_T_UPDATE, 1);
+    eta_ctrl_add_tlv(b, sizeof b, ETA_TAG_UPDATE_STEP, &step, 1);
+    if (h) eta_ctrl_add_tlv(b, sizeof b, ETA_TAG_UPDATE_HEADER, h, ETA_UPD_HDR);
+    if (sys) eta_ctrl_add_tlv(b, sizeof b, ETA_TAG_SYSTEM, sys, (uint8_t)strlen(sys));
+    if (d) {
+        eta_put32(p, at); eta_ctrl_add_tlv(b, sizeof b, ETA_TAG_UPDATE_PLACE, p, 4);
+        for (size_t i = 0; i < k; i += 255) eta_ctrl_add_tlv(b, sizeof b, ETA_TAG_UPDATE_DATA, d + i, (uint8_t)(k - i < 255 ? k - i : 255));
+    }
+    return update_message(who, playing, b, (size_t)eta_ctrl_finish(b), t, a);
+}
+#define IS(st, wh) do { if (a.state != (st) || a.why != (wh)) { printf("line %d: state %d why %d place %u\n", __LINE__, a.state, a.why, a.place); exit(1); } } while (0)
+
+int main(int argc, char **argv)
+{
+    FILE *f = fopen(argv[1], "rb"); assert(argc > 2 && f);
+    file = malloc(32 << 20); len = fread(file, 1, 32 << 20, f) - ETA_UPD_HDR; fclose(f);
+    uint8_t *h = file, *d = file + ETA_UPD_HDR, old[ETA_UPD_HDR], bad[ETA_UPD_HDR];
+    f = fopen(argv[2], "rb"); assert(f && fread(old, 1, sizeof old, f) == sizeof old); fclose(f);
+    update_answer a;
+    assert(!say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a) && !update_busy(t));   /* a card that can't */
+    update_init(&m); m.state = UP_READY;
+    say(me, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN);
+    say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN);
+    playing = true; say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY); playing = false;
+    say(me, ETA_UPD_BEGIN, old, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EOLDER);
+    say(me, ETA_UPD_BEGIN, old, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EOLDER);   /* the answer got lost: the same again */
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY); t += S;   /* one signature a second */
+    memcpy(bad, h, sizeof bad); bad[150] ^= 1;
+    say(me, ETA_UPD_BEGIN, bad, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ESIGNATURE); t += S;
+    assert(!update_busy(t) && !m.header[0]);
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(update_busy(t));
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+    t += S; say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY);
+    say(you, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN); assert(!m.got);
+    say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+    for (int i = 0; i < 80; i++) { t += 8 * S; if (update_busy(t)) say(me, ETA_UPD_PIECE, NULL, m.got, d + m.got, 1, NULL, &a); }   /* a byte every 8 s: 10 minutes at most */
+    assert(!update_busy(t) && m.got > 70 && m.got < 76);
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!a.place);
+    /* a bad network: a fifth is lost each way, some come twice or from elsewhere in the file */
+    srand(1); uint32_t want = 0, sent = 0; int paused = 0;
+    while (want < len) {
+        size_t k = len - want < ETA_UPD_PIECE_MAX ? len - want : ETA_UPD_PIECE_MAX;
+        t += 1000000; sent++;
+        if (rand() % 5 == 0) continue;
+        say(me, ETA_UPD_PIECE, NULL, want, d + want, k, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+        if (rand() % 7 == 0) say(me, ETA_UPD_PIECE, NULL, want, d + want, k, NULL, &a);
+        if (rand() % 7 == 0) { uint32_t x = (uint32_t)rand() % (uint32_t)len; if (x != m.got) say(me, ETA_UPD_PIECE, NULL, x, h, 100, NULL, &a); }
+        if (rand() % 5) want = a.place;
+        if (!paused && want > len / 2) {   /* gone for 11 s: music may play; the receiver starts again; then it goes on where it was */
+            uint32_t was = m.got; paused = 1; t += 11 * S; assert(!update_busy(t)); update_init(&m);
+            say(me, ETA_UPD_PIECE, NULL, want, d + want, k, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN);
+            say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(a.place == was && was);
+            t += 11 * S; say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); assert(a.place == was); want = was;
+        }
+    }
+    assert(m.got == len && !memcmp(m.system, d, len));
+    say(me, ETA_UPD_PIECE, NULL, (uint32_t)len, d, 1, NULL, &a); assert(m.got == len);   /* past the end */
+    say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITING, 0); assert(m.ask == UP_WRITE && update_busy(t));
+    m.ask = UP_NOTHING; say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITING, 0); assert(m.ask == UP_NOTHING);   /* not twice */
+    t += 30 * S; assert(update_busy(t));
+    m.state = UP_FAILED; say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EWRITE); assert(!update_busy(t));
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!a.place);   /* all of it again */
+    m.state = UP_WRITTEN; say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITTEN, 0);
+    m.state = UP_TRIAL; t += 20 * S;
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ETRIAL);
+    say(me, ETA_UPD_KEEP, NULL, 0, NULL, 0, "beta-os 9.9.9", &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN); assert(m.ask == UP_NOTHING);
+    say(me, ETA_UPD_KEEP, NULL, 0, NULL, 0, "beta-os " VERSION, &a); IS(ETA_UPD_WRITING, 0); assert(m.ask == UP_KEEP);
+    m.state = UP_KEPT; say(me, ETA_UPD_KEEP, NULL, 0, NULL, 0, "beta-os " VERSION, &a); IS(ETA_UPD_KEPT, 0);
+    for (int i = 0; i < 300000; i++) {   /* anything at all */
+        uint8_t r[400]; size_t n = (size_t)(rand() % 400); for (size_t j = 0; j < n; j++) r[j] = (uint8_t)rand();
+        if (n > 8) { eta_ctrl_begin(r, sizeof r, ETA_T_UPDATE, 1); eta_put16(r + 6, (uint16_t)(n - 8)); }
+        m.state = (uint32_t)(1 + rand() % 6); update_message(me, false, r, n, t += 1000000, &a);
+    }
+    printf("ok   update rules: %zu bytes over a bad network in %u pieces\n", len, sent);
+}

@@ -34,12 +34,13 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | 24 December, 09:06 | Buffers of 5 and 4 ms work, 3 and 2 ms lose sound |
 | 09:16 | 6.5 minutes of music at a 5 ms buffer, nothing missing |
 | 10:42 | First public test version |
-| 11:22 | **Version 1.1.0**, now the stable one |
+| 11:22 | **Version 1.1.0**, the first normal one |
 | 12:09 | 1.1.1-beta.1, a test version with two repairs for unusual DACs. Not tried on a real Pi yet |
 | Afternoon | Tests of fast pausing, and of a safe way to update the card (below) |
 | 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
 | 16:28 | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
 | Evening | **The first update from ETA Player**, to 1.2.0-beta.3 |
+| Evening | **Version 1.2.0**, now the normal one: updates over the network, repairs for unusual DACs, and a shorter start |
 
 ## Tests on the real Pi
 
@@ -81,7 +82,7 @@ its own script stopped too early.
 |---|---|
 | A new song or play after a pause, same sample rate | 0.1 to 0.3 seconds |
 | From 192 to 44.1 kHz | about 0.7 seconds |
-| From 44.1 to 192 kHz | about 1.7 seconds. We want this shorter |
+| From 44.1 to 192 kHz | about 1.7 seconds. 1.2.0 should make this shorter; not measured on a real Pi yet |
 
 **Updates over the network.** The Pi gets a new system over the network, saves it on the card beside the old one, checks it there, and tries it once. This is what the first one on a
 real Pi 4 did:
@@ -114,4 +115,4 @@ the power off and on.
 - How it does with other DACs, or above 192 kHz
 - How warm it gets and how much power it uses
 
-Version 1.1.0 also has a known fault: a DAC that is plugged in but doesn't respond makes the receiver start again every 12 seconds. The repair is in 1.1.1-beta.1.
+Version 1.1.0 also had a known fault: a DAC that is plugged in but doesn't respond made the receiver start again every 12 seconds. That is repaired in 1.2.0.
