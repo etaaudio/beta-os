@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sends an update to a receiver, as ETA will:   update-send.py <address%adapter> version | send <file.update> [cut] | keep <version>
+"""Sends an update to a receiver, as ETA will:   update-send.py <address%adapter, or ff02::1%adapter> version | send <file.update> [cut] | keep <version>
 SPDX-License-Identifier: MIT"""
 import os, socket, struct, sys, time
 T_HELLO, T_CAPS, T_UPDATE, T_STATE = 0x10, 0x11, 0x19, 0x1A
@@ -16,15 +16,16 @@ def fields(b):
     while at + 2 <= len(b): d[b[at]] = b[at + 2:at + 2 + b[at + 1]]; at += 2 + b[at + 1]
     return d
 def ask(kind, body, answer, tries=50):
+    global to   # found by its answer
     for _ in range(tries):
         try: s.sendto(message(kind, body), to)
         except OSError: time.sleep(.2); continue
         until = time.time() + .2
         while (left := until - time.time()) > 0:
             s.settimeout(left)
-            try: b = s.recv(9000)
+            try: b, at = s.recvfrom(9000)
             except OSError: break
-            if len(b) >= 8 and b[3] == answer: return fields(b)
+            if len(b) >= 8 and b[3] == answer: to = at; return fields(b)
     sys.exit("no answer")
 def version(tries=50): return ask(T_HELLO, tlv(0x01, b"\x01") + tlv(0x02, b"test") + tlv(0x19, b"update-send-test"), T_CAPS, tries).get(0x27, b"none").decode()
 def step(n, body=b""):
