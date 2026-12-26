@@ -11,6 +11,6 @@ reported 465 to 570 ms played for each, with no gaps. Cause not found yet.
 
 Not covered: `rx/usb.c`, FreeBSD's USB, the network and the Mac's sender.
 
-    cc -DCYC=500 -DJIT=3000 -DPPM=80 -Ilyte-os/rx docs/results/2026-12-24-short-bursts/bursts.c lyte-os/eta-protocol/common/*.c -o bursts && ./bursts
+    cc -DCYC=500 -DJIT=3000 -DPPM=80 -Ilyte-os/rx docs/results/short-bursts/bursts.c lyte-os/eta-protocol/common/*.c -o bursts && ./bursts
 
 **Later the same day:** the real Pi wrote down its sounds, 9 of 9 there; see the [diary](../README.md). The test with pauses that seemed to lose notes was not valid.

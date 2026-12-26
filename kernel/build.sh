@@ -13,7 +13,7 @@ mkdir -p base root/dev root/sbin root/card root/std
 curl -sfL --retry 3 -o base.txz https://download.freebsd.org/releases/arm64/aarch64/15.1-RELEASE/base.txz
 echo "5b7a46a0abfbe23a1d4454b5600e2efcfce16b705bc7e9c851c37470c035ef98  base.txz" | sha256sum -c
 tar -xJf base.txz -C base ./usr/include ./usr/lib ./lib
-# the quickest of 12 ways: docs/results/2026-12-24-compilers
+# the quickest of 12 ways: docs/results/compilers
 e=eta-update
 sign="-Ieta-update/common -Ilyte-os/eta-protocol/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c rx/update_check.c"
 cc="clang-18 --target=aarch64-unknown-freebsd15.1 --sysroot=$top/base -fuse-ld=lld-18 -O2 -mcpu=cortex-a72+nocrypto -flto -Wall -Wextra -static -Iusbtest"

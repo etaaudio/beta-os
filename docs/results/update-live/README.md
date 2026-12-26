@@ -1,6 +1,6 @@
 # The first update over the network on a real Pi 4
 
-2026-12-24, βETA OS 1.2.0-beta.1 on the card, 1.2.0-beta.2 sent from a Mac over Wi-Fi with `kernel/update-send.py`. The log: [log.txt](log.txt).
+βETA OS 1.2.0-beta.1 on the card, 1.2.0-beta.2 sent from a Mac over Wi-Fi with `kernel/update-send.py`. The log: [log.txt](log.txt).
 
 | Step | Result |
 |---|---|
