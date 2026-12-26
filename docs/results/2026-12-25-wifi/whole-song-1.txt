@@ -1,0 +1,5 @@
+load 6.3369140625
+receiver Beta-OS | packets of 1452 | buffer 500 ms
+speed 1: 12 Mbit/s, sent 64715, lost 0 (0.00 %) | silence: gaps 0 late 0 dry 0 | level 446..480 ms | longest without a report 153 ms | Mac: queue full 0, latest 87 ms
+speed 2: 25 Mbit/s, sent 129437, lost 0 (0.00 %) | silence: gaps 0 late 0 dry 0 | level 147..480 ms | longest without a report 487 ms | Mac: queue full 0, latest 451 ms
+speed 4: the receiver ended the stream after 20.5 s, counters (1, 1, 0, 0, 0, 83087)

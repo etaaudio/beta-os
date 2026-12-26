@@ -10,6 +10,46 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-25: a whole song at once over Wi-Fi
+
+Step 0 of ETA's [design for sending songs ahead](https://github.com/etaaudio/ETA/blob/main/docs/designs/songs_ahead.md): does Wi-Fi carry it, and is it needed?
+Same Pi, Mac and Wi-Fi as below. A [test program](2026-12-25-wifi/burst.py) sends 192 kHz music without a break at a multiple of playing speed; the Pi counts and drops it, and plays
+silence beside it (44.1 kHz, 500 ms buffer, 4 ms sends). Raw: [first](2026-12-25-wifi/whole-song-1.txt), [second round](2026-12-25-wifi/whole-song-2.txt).
+
+| Speed | Mbit/s | Seconds | Packets | Lost | The silence beside it |
+|---|---|---|---|---|---|
+| 1 | 12 | 60 | 64,715 | 0 | no gaps |
+| 2 | 25 | 60 | 129,437 | 0 | no gaps |
+| 3 | 37 | 40 | 129,428 | 0 | no gaps |
+| 4, first | 49 | 20.5 | not known | not known | the stream ended |
+| 4, second | 49 | 21.8 | 85,644 | 36 | the stream ended |
+| 4, third | 49 | 40 | 172,575 | 0 | no gaps |
+| 8 | 98 | 30, then rest | 258,876 | 0 | no gaps |
+
+- **The Wi-Fi carries a song at 8 times its speed** without a lost packet, on a Mac that was busy building programs.
+- **The second stop came from the Mac, not from the Wi-Fi:** the test program itself stood still for 1.7 s, over three times what the buffer holds. The first stop was at nearly the same moment (20 s) and
+  probably the same, but the program didn't record that yet. Why it stood still is not known. ETA's own sender runs at a higher priority and wasn't tested here.
+- **The Wi-Fi never made a pause over 0.25 s** by itself in the second round. So it gives no reason to store whole songs; a Mac that stands still, or Wi-Fi that is really gone, would be one.
+- **Weak points:** under 5 minutes in all, one evening, a strong signal. Nothing was stored on the Pi: its memory and its network queue under a real receiver of songs are still open.
+
+## 2026-12-25: from the Mac over Wi-Fi
+
+Real Pi 4 (βETA OS 1.2.2) on a network cable, ETA 1.2.4 and 1.2.5 on a Mac on 5 GHz Wi-Fi with a strong signal (-53 dBm), pure silence, one minute each ([raw](2026-12-25-wifi)).
+
+| Buffer | Sends | Music | Gaps | |
+|---|---|---|---|---|
+| 200 ms | 4 ms | 192 kHz | 0 | buffer down to 43 ms |
+| 200 ms | 4 ms | 44.1 kHz | 0 | buffer down to 108 ms |
+| 200 ms | 2 ms | 192 kHz | 1 | |
+| 500 ms | 1 ms | 192 kHz | 0 | buffer down to 168 ms |
+| 500 ms | 4 ms | 192 kHz | 0 | buffer down to 206 ms |
+| 20 ms | 0.5 ms | 44.1 kHz | 2 | 48 packets late |
+
+- **ETA's default on Wi-Fi becomes 200 ms with 4 ms sends.** The cable keeps 20 ms with 0.5 ms.
+- **Not a planned test:** 500 ms with 1 ms sends had 20 gaps in 65 s at 192 kHz while the Mac was busy building; with 4 ms sends there were none in 540 s (the raw line says -20: the counter had started again). 200 ms with 2 ms sends had none in 563 s at 44.1 kHz, so the case for 4 ms rests on one gap at 192 kHz. The minute above didn't repeat the 20 gaps.
+- **Our own mistake:** the first round ran while other music played, and changed its settings. It now waits for a quiet minute and gives up when something plays.
+- **Weak points:** one minute each, no repeats, one Mac in one room. The Mac was busy in some of the rounds.
+
 ## 2026-12-25: a song that goes on after a restart, on the real Pi
 
 Read from ETA's log afterwards, not a planned test. The real Pi with βETA OS, ETA 1.2 on a Mac, 20 ms buffer, 0.5 ms sends, 192 kHz.
