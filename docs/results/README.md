@@ -10,6 +10,22 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-25: a song that goes on after a restart, on the real Pi
+
+Read from ETA's log afterwards, not a planned test. The real Pi with βETA OS, ETA 1.2 on a Mac, 20 ms buffer, 0.5 ms sends, 192 kHz.
+
+- **The repair of the stops in the middle of a song holds here.** A stream had to be opened anew in a song. It then played for 360 s without a stop. With the old fault (below) there was one about every 37 s.
+  That is one case; it wasn't repeated.
+- **Not explained:** that stop itself, 2.0 s after a skip to the next song, and one 0.3 s after a song was started. No setting was changed just before either.
+  The other 7 stops in 83 minutes came within 0.4 s of a change of buffer or USB block, which closes the stream on purpose.
+
+## 2026-12-25: ETA's shared code on FreeBSD, in the emulator only
+
+[eta-protocol](https://github.com/etaaudio/eta-protocol)'s own unit tests (a95d0f1), on FreeBSD 15.1 on a PC processor, with the address and undefined-behaviour checks ([output](2026-12-25-shared-code-on-freebsd/output.txt)).
+
+- **Failed first** ([run](https://github.com/etaaudio/beta-os/actions/runs/51883566454)): `common/eta_conf.c` doesn't compile. It sets `_POSIX_C_SOURCE`, and FreeBSD then hides `getentropy`. βETA OS doesn't use this file, so no card was affected.
+- **All passed** with that setting left out on FreeBSD ([run](https://github.com/etaaudio/beta-os/actions/runs/51883739087)), the update file's code among them. The change isn't in eta-protocol yet.
+
 ## 2026-12-25: buffers under 5 ms on a direct cable, by send cycle
 
 Real Pi 4 (βETA OS 1.2.2), ETA 1.2.1 on a Mac, one cable between them, 44.1 kHz, pure silence, USB cycle on automatic, one minute each ([raw](2026-12-25-direct-cable)).
@@ -74,7 +90,7 @@ A stop is "receiver is IDLE but we are streaming": the receiver closed the strea
 - **How well that fits:** [the same rule replayed over the log's times](2026-12-25-stops-mid-song/predicted.txt) accounts for all 14 stops. The 8 that began at the limit came within 0.9 s of the prediction, for example 37.1 s
   predicted and 36.9 s seen at 20 ms. The other 6 are up to 2.4 s off. No reopened stream went on more than 2 s past its predicted stop. Reproduced the same day in ETA's own code: after such a
   reopening it took a level of 20 ms for 1,010 ms, and ETA on that Mac showed -500 ppm. The fault is in ETA Player on the Mac since ETA 1.1.5. The repair
-  ([eta-sender 34](https://github.com/etaaudio/eta-sender/pull/34)) reads 20.3 ms in the same test; it isn't released or tried with a real receiver yet.
+  ([eta-sender 34](https://github.com/etaaudio/eta-sender/pull/34)) reads 20.3 ms in the same test. It came out in ETA 1.1.13 the same day, and [a reopened song played on](#2026-12-25-a-song-that-goes-on-after-a-restart-on-the-real-pi) on the real Pi.
 - **What it means:** the first change of a setting or dropout in a song sets it off, at 20 ms too, there with a stop about every 37 s until the next song. Music from other Mac apps isn't affected. The table above
   says nothing about which settings are good.
 - **Our mistake:** the first version of this entry blamed one small delay. In [a simulation of the receiver](2026-12-25-stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
