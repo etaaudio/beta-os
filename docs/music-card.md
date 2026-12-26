@@ -9,6 +9,12 @@ ETA, and a **spare** SD card. Everything on that card is erased. Don't use your 
 4. "Beta-OS" shows up in ETA by itself.
 5. Play music, and turn the volume up slowly.
 
+| Green light | Meaning |
+|---|---|
+| Steady | It works, and the DAC is taking sound |
+| Fast blinking | Still starting, a check failed, or no working DAC |
+| Off, or slow repeating flashes | It didn't start |
+
 **Settings**, in `BETA.TXT` on the small drive that shows up with the card in your computer:
 
 | Line | What it does |
@@ -26,4 +32,4 @@ ETA, and a **spare** SD card. Everything on that card is erased. Don't use your 
 - Use the cable. Over Wi-Fi there were gaps.
 - Unplug the DAC and plug it in again: the music comes back by itself.
 
-**Not in it yet:** native DSD, other sources than ETA and BAE, Wi-Fi on the Pi itself, HATs such as the Pi2AES, and the green light.
+**Not in it yet:** native DSD, other sources than ETA and BAE, Wi-Fi on the Pi itself, and HATs such as the Pi2AES.
