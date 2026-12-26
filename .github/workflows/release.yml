@@ -29,7 +29,8 @@ jobs:
         run: |
           [ "$(./mkupdate --public)" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
           before=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
-          ./mkupdate --previous "${before#v}" --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
+          step="--previous ${before#v}"; [ "$(cat VERSION)" = 2.0.0 ] && step=--any-version   # the owner's one jump, from 1.2 to 2.0.0 with all ETA projects
+          ./mkupdate $step --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(cat VERSION); sha256sum "beta-os-$v-card.img.xz" "beta-os-$v.update" | tee SHA256SUMS   # ETA Player reads it
