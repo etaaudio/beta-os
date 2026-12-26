@@ -1,0 +1,33 @@
+name: Shared code on FreeBSD
+# eta-protocol's own unit tests on FreeBSD 15.1 in an emulator. Only for this branch.
+on:
+  push:
+    branches: [protocol-on-freebsd]
+permissions:
+  contents: read
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: etaaudio/eta-protocol, path: eta-protocol }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - uses: actions/cache@v4
+        with:
+          path: freebsd.raw.xz
+          key: freebsd-15.1-amd64-basic-ci-ufs
+      - run: |
+          set -eu
+          git -C eta-protocol log -1 --format='eta-protocol %H'
+          f=FreeBSD-15.1-RELEASE-amd64-BASIC-CI-ufs.raw.xz
+          [ -f freebsd.raw.xz ] || curl -sfL --retry 3 -o freebsd.raw.xz "https://download.freebsd.org/releases/CI-IMAGES/15.1-RELEASE/amd64/Latest/$f"
+          echo "908e735f18ba192eaf48c2703b549225c9b96e74e3784bd9278c7120b4139962  freebsd.raw.xz" | sha256sum -c
+          xz -dkf -T0 freebsd.raw.xz
+          [ -w /dev/kvm ] || sudo chmod 666 /dev/kvm
+          qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 -display none -serial file:console.txt -drive if=virtio,file=freebsd.raw,format=raw -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 &
+          trap 'kill %1 2>/dev/null || true' EXIT
+          on() { ssh -q -p 2222 -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 "$@"; }
+          n=0; until on true; do n=$((n + 1)); [ $n -lt 60 ] || { tail -40 console.txt; exit 1; }; sleep 2; done
+          tar -cf - eta-protocol | on 'tar -xf - -C /root'
+          on 'uname -srm; cc --version | head -1; cd /root/eta-protocol && sh tests/run.sh 2>&1; r=$?; echo "tests/run.sh ended with $r"; exit $r'
