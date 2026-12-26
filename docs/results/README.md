@@ -10,6 +10,16 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 1.2.3 on the real Pi
+
+Raspberry Pi 4, Schiit Eitr 2, a Mac with ETA 1.2.5 over the cable. **The new part, storing whole songs, hasn't run here yet:** it needs a newer ETA.
+
+- **The update went through,** from 1.2.2 with the file dropped on ETA Player: 33 s from start to finish, 21 of them until the Pi was back.
+- **It plays.** 192 kHz with a 500 ms buffer, 4 ms sends and 10 ms USB blocks, 89 s of one song: 0 gaps, 0 late packets, 0 underruns on the Pi. 15 interrupts a second, 88 MB.
+- **First time 10 ms USB blocks played on a real Pi.** 89 s is short; hours are still to come.
+- **Explained: the stops 2 s after a skip to another song** (3 of 15 skips with 1.2.2, 2 of 3 here). The fault was in ETA on the Mac. It waits for the old stream to close and looks every 2 ms; the Pi closes and opens within 1 ms.
+  ETA missed that, sent nothing for 2 s, and the Pi closed the stream, as it should. With ETA's real code and Lyte OS's receiver code on one Mac: 31 silences in 220 skips, and 0 in 330 with the new way of waiting. It comes with the ETA after 1.2.6.
+
 ## Songs sent ahead: virtual tests
 
 ETA Player's fourth play mode sends whole songs ahead, and the receiver plays on without a network ([design](https://github.com/etaaudio/ETA/blob/main/docs/designs/songs_ahead.md)). βETA OS takes this from Lyte OS's
