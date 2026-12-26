@@ -10,6 +10,27 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## The green light: virtual tests
+
+The Pi's green light now does what Lyte OS's does: steady when the DAC takes sound, fast blinking otherwise. The first program sets pin 42 (lit when high, from the Pi's own
+device tree) through FreeBSD's `gpioc`, which the kernel already had. FreeBSD's `gpioled` was left out: by the same device tree it would have turned the red light off.
+**No emulator showed a light. Whether pin 42 lights up is for the real Pi.** Run in an emulator (QEMU 8.2) on a Mac, not on GitHub:
+
+| Test | Result |
+|---|---|
+| Starting, DAC working, DAC pulled for 3 and 30 s | right each time: blinking, steady, blinking, steady |
+| No SD card, so a failed check, with a working DAC | right: it kept blinking |
+| The usual music test, kernels MUSIC and MUSICCHECK | **2 of 12 parts failed on both, twice each:** the minute of music and the USB blocks |
+| Those two parts, twice each, with the old first program and the new one | old: 3 of 4 failed, new: 4 of 4. The emulated computer stood still for up to 0.6 s |
+| 76 s of music, four times each | old: 1 whole, new: 2 whole; the others had gaps, or the emulator was too slow to count |
+| Clock interrupts a second while it played, core 1, where the first program runs | old: 2.7 and 3.0, new: 2.5 and 2.6 |
+| The same on core 0, ten starts each without music | old: 5 to 18, new: 5 to 21, about 12 and 10 on average |
+
+- **Not explained:** in two of the new program's music runs core 0's clock stood near 30 a second from the start on. Ten more starts didn't show it again. To be looked at on the real Pi.
+- **Our mistake:** the first try ran both kernels' tests at once, on one network port, and with QEMU 10, where MUSICCHECK stops in FreeBSD's SD card driver before our program starts.
+- The emulated Pi 4 printed nothing, as before.
+- When a stream starts or the USB blocks change, the DAC starts again and the light blinks for about 2 s.
+
 ## 1.2.3 on the real Pi
 
 Raspberry Pi 4, Schiit Eitr 2, a Mac with ETA 1.2.5 over the cable. **The new part, storing whole songs, hasn't run here yet:** it needs a newer ETA.
