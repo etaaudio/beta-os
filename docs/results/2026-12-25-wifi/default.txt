@@ -1,0 +1,11 @@
+ETA 1.2.5 | receiver Beta-OS 1.2.2 | READY | buffer 500 ms cycle 4000 us | ppm 63.17
+waited 0 s for the updater
+round wifi-2 | cable  | was (500, 4000) | usb auto False
+on en0
+192000 Hz  200 ms sends 4000 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 43.23..203.94 ms  ppm -79..83  first fault -  readings 221  Mac load 27.5 BUSY WITH swift-frontend,swiftc
+192000 Hz  200 ms sends 2000 us  FAILED restarts 0  Pi: gaps 1 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 49.72..203.90 ms  ppm -95..41  first fault 34 s  readings 234  Mac load 23.5
+ 44100 Hz  200 ms sends 4000 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 107.72..201.37 ms  ppm -48..40  first fault -  readings 233  Mac load 10.0
+192000 Hz  500 ms sends 1000 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 168.39..504.59 ms  ppm -141..13  first fault -  readings 233  Mac load 17.7
+192000 Hz  500 ms sends 4000 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 205.54..503.33 ms  ppm -128..-4  first fault -  readings 230  Mac load 19.1
+back to auto (500, 4000) : True True
+ROUND DONE
