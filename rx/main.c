@@ -119,6 +119,33 @@ static bool updates(void)   /* the starter gives us memory for one, if this card
     return m != MAP_FAILED;
 }
 
+/* Songs sent ahead (SPEC 10.4) may use all memory that is free, less what eta.c keeps for the system. */
+static uint64_t pages(const char *what)
+{
+    unsigned v = 0;
+    size_t n = sizeof v;
+    return sysctlbyname(what, &v, &n, NULL, 0) ? 0 : (uint64_t)v * (unsigned)getpagesize();
+}
+static uint64_t room(void)   /* on a large Pi, FreeBSD starts to look for memory to give back before eta.c's 100 MB are reached */
+{
+    static uint64_t early;
+    if (!early) early = pages("vm.stats.vm.v_free_target") + (8 << 20);
+    uint64_t more = early > 100 << 20 ? early - (100 << 20) : 0, n = pages("vm.stats.vm.v_free_count");
+    return n > more ? n - more : 0;
+}
+static void back(uint8_t *at, size_t n)   /* new addresses in their place: the memory is free at once, which madvise doesn't promise here */
+{
+    if (mmap(at, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) == MAP_FAILED) _exit(3);
+}
+static void songs(void)
+{
+    size_t n = (size_t)pages("vm.stats.vm.v_page_count");
+    void *m = n ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0) : MAP_FAILED;
+    if (m == MAP_FAILED) { printf("receiver: FAIL no songs ahead: no addresses for them\n"); return; }
+    rx_songs(m, n, room, back);
+    printf("receiver: up to %u MB for songs sent ahead\n", (unsigned)(room() >> 20));
+}
+
 static unsigned turns;   /* of the loop: shows how long one takes, whatever the compiler or kernel */
 static int said = -1;   /* what was said about the DAC last; -1: nothing yet */
 
@@ -161,6 +188,7 @@ int main(int argc, char **argv)
     if (can) rx_system("beta-os " VERSION);
     printf("receiver: name %s, buffer %s ms, user %u, network open\n", argv[2], argv[3], (unsigned)getuid());
 
+    songs();
     bool dac = false;
     uint64_t look = 0, tell = now_ns() + 1000 * MS;
     for (;; turns++) {
