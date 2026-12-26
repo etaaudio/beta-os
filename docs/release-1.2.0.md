@@ -29,7 +29,7 @@ A small system for the Raspberry Pi 4 with one job: ETA in from the network cabl
 
 **Shown only in a simulation:** the two DAC repairs.
 
-**Known issue:** now and then the music stops for about 1.6 seconds and goes on by itself. This happened twice on the evening of the release, and with older versions too. The cause isn't known yet: [what we tried](https://github.com/etaaudio/beta-os/blob/main/docs/results/2026-12-24-stops-and-starts/README.md).
+**Known issue:** now and then the music stops for about 1.6 seconds and goes on by itself. This happened twice on the evening of the release, and with older versions too. The cause isn't known yet: [what we tried](https://github.com/etaaudio/beta-os/blob/main/docs/results/stops-and-starts/README.md).
 
 **Not tested:** other DACs, a Windows or Linux computer, hours of play, rates above 192 kHz, heat. The sound core never rests, so the Pi may run warmer.
 
