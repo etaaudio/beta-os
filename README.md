@@ -16,7 +16,7 @@ Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `bet
 
 | | |
 |---|---|
-| Interrupts, whole system, playing | **5 to 9 a second** once settled: 5 to 7 with a buffer of 300 ms, the same at 44.1 and 192 kHz ([details](docs/results/2026-12-24-zeeflow-conditions/README.md)), 6 to 9 with 2 to 20 ms ([details](docs/results/2026-12-24-fast-mode/README.md)). More for some seconds after a start or a change |
+| Interrupts, whole system, playing | **5 to 9 a second** once settled: 5 to 7 with a buffer of 300 ms, the same at 44.1 and 192 kHz ([details](docs/results/zeeflow-conditions/README.md)), 6 to 9 with 2 to 20 ms ([details](docs/results/fast-mode/README.md)). More for some seconds after a start or a change |
 | Interrupts, sound core | **1 a second** |
 | Memory in use | 86 to 89 MB |
 | Programs | 2 |

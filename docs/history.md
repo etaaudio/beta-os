@@ -23,7 +23,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 
 | When | What happened |
 |---|---|
-| 23 December | Research into FreeBSD, NetBSD and OpenBSD, and a first plan |
+| Day 1 | Research into FreeBSD, NetBSD and OpenBSD, and a first plan |
 | | First test in an emulator: can FreeBSD play straight to a USB DAC? |
 | | Our own small kernel plays in the emulator |
 | | **First music on a real Pi**, with standard FreeBSD |
@@ -31,7 +31,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | | 10 minutes of music with nothing missing |
 | | The DAC is unplugged twice, and the music comes back without a restart |
 | | About 10 interrupts a second on the real Pi |
-| 24 December | Buffers of 5 and 4 ms work, 3 and 2 ms lose sound |
+| Day 2 | Buffers of 5 and 4 ms work, 3 and 2 ms lose sound |
 | | 6.5 minutes of music at a 5 ms buffer, nothing missing |
 | | First public test version |
 | | **Version 1.1.0**, the first normal one |
@@ -41,7 +41,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
 | | **The first update from ETA Player**, to 1.2.0-beta.3 |
 | | **Version 1.2.0**, a normal release: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same day |
-| 25 December | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. The real Pi took it from ETA Player, and plays. The new cycles are only tested in the emulator |
+| Day 3 | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. The real Pi took it from ETA Player, and plays. The new cycles are only tested in the emulator |
 
 ## Tests on the real Pi
 
@@ -56,7 +56,7 @@ One Raspberry Pi 4 and one DAC connection, a Schiit Eitr 2, over a network cable
 | 44.1 and 192 kHz | Both work |
 | DAC unplugged while playing | The music comes back by itself |
 
-## 25 December 2026: longer USB cycles
+## Longer USB cycles
 
 A USB cycle is how much music the Pi hands to the DAC at a time. Until 1.2.0 the longest was 2 ms; 1.2.1 also takes 5 and 10 ms. Automatic is still 2 ms.
 
@@ -83,7 +83,7 @@ The emulator's DAC is an older, simpler type than most USB DACs, so USB cycles o
 These stops come from a fault in ETA on the Mac, not from the Pi: after a change of settings in the middle of a song, ETA Player slowly falls behind until the buffer is empty. So the table doesn't show
 which settings are good. The default hasn't been played on 1.2.1 yet. [Details](results/README.md)
 
-## Results of 24 December 2026
+## Results of day 2
 
 **Fast pausing.** Some short bursts of music went missing when pause and play were pressed quickly. There were two different faults:
 
@@ -139,7 +139,7 @@ the power off and on.
 
 ## What we don't know yet
 
-- Why the music sometimes stops for 1.6 seconds, twice on the evening of 24 December. 15 minutes of looking for it showed no stop ([details](results/2026-12-24-stops-and-starts/README.md))
+- Why the music sometimes stops for 1.6 seconds, twice in one evening. 15 minutes of looking for it showed no stop ([details](results/stops-and-starts/README.md))
 - Whether USB cycles of 5 and 10 ms work on a real Pi
 - Whether rare gaps turn up over many hours
 - How it does with other DACs, or above 192 kHz

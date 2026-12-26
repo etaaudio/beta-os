@@ -1,6 +1,6 @@
 name: CI
 
-# Test 1 as it came out clean on 2026-12-23 (docs/results): the card's own script, all six settings, on FreeBSD in an emulator.
+# Test 1 as it came out clean (docs/results): the card's own script, all six settings, on FreeBSD in an emulator.
 on:
   push:
     branches: [main]

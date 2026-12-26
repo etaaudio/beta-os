@@ -1,7 +1,7 @@
 # The sound core empties the network port; USB's blocks change size while music plays
 
-**Later, 2026-12-24:** blocks of 0.25 and 0.125 ms work, memory stays at 86 to 89 MB, and sends of 0.125 ms are taken ([small blocks](../2026-12-24-music7-real-pi/README.md),
-[fast mode](../2026-12-24-fast-mode/README.md)). What follows is what we knew the day before.
+**Later:** blocks of 0.25 and 0.125 ms work, memory stays at 86 to 89 MB, and sends of 0.125 ms are taken ([small blocks](../music7-real-pi/README.md),
+[fast mode](../fast-mode/README.md)). What follows is what we knew before that.
 
 Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 [run 51532191412](https://github.com/etaaudio/beta-os/actions/runs/51532191412) (2f5b02a).
@@ -47,7 +47,7 @@ Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 No gain from smaller blocks. A first run (`usb-blocks.txt`) had our other test's settings mixed in: its figures don't count, and its clean counters for
 0.25 and 0.125 ms were those of the stream after the restart.
 
-**Why 0.25 and 0.125 ms failed** (24 December, `small-blocks.txt`): both sizes failed within a second in each of four combinations (20 ms buffer with 0.5 and
+**Why 0.25 and 0.125 ms failed** (`small-blocks.txt`): both sizes failed within a second in each of four combinations (20 ms buffer with 0.5 and
 4 ms sends, 300 ms with 4 ms, 10 ms with 0.5 ms), always with "no room for sound (12)". FreeBSD allows 63 transfers on one endpoint (`USB_EP_REF_MAX`,
 `sys/dev/usb/usbdi.h`), we asked for 64 and 120. So the size itself was not the trouble, our count was. The receiver now takes 60 at most: 15 ms queued with
 blocks of 0.25 ms, 7.5 ms with 0.125 ms. Not yet tried on the Pi, and QEMU's DAC can't take blocks under 1 ms. Each failed start also kept memory (120 to 175 MB

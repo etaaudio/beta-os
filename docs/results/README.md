@@ -10,11 +10,11 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
-## 2026-12-25: a whole song at once over Wi-Fi
+## A whole song at once over Wi-Fi
 
 Step 0 of ETA's [design for sending songs ahead](https://github.com/etaaudio/ETA/blob/main/docs/designs/songs_ahead.md): does Wi-Fi carry it, and is it needed?
-Same Pi, Mac and Wi-Fi as below. A [test program](2026-12-25-wifi/burst.py) sends 192 kHz music without a break at a multiple of playing speed; the Pi counts and drops it, and plays
-silence beside it (44.1 kHz, 500 ms buffer, 4 ms sends). Raw: [first](2026-12-25-wifi/whole-song-1.txt), [second round](2026-12-25-wifi/whole-song-2.txt).
+Same Pi, Mac and Wi-Fi as below. A [test program](wifi/burst.py) sends 192 kHz music without a break at a multiple of playing speed; the Pi counts and drops it, and plays
+silence beside it (44.1 kHz, 500 ms buffer, 4 ms sends). Raw: [first](wifi/whole-song-1.txt), [second round](wifi/whole-song-2.txt).
 
 | Speed | Mbit/s | Seconds | Packets | Lost | The silence beside it |
 |---|---|---|---|---|---|
@@ -32,9 +32,9 @@ silence beside it (44.1 kHz, 500 ms buffer, 4 ms sends). Raw: [first](2026-12-25
 - **The Wi-Fi never made a pause over 0.25 s** by itself in the second round. So it gives no reason to store whole songs; a Mac that stands still, or Wi-Fi that is really gone, would be one.
 - **Weak points:** under 5 minutes in all, one evening, a strong signal. Nothing was stored on the Pi: its memory and its network queue under a real receiver of songs are still open.
 
-## 2026-12-25: from the Mac over Wi-Fi
+## From the Mac over Wi-Fi
 
-Real Pi 4 (βETA OS 1.2.2) on a network cable, ETA 1.2.4 and 1.2.5 on a Mac on 5 GHz Wi-Fi with a strong signal (-53 dBm), pure silence, one minute each ([raw](2026-12-25-wifi)).
+Real Pi 4 (βETA OS 1.2.2) on a network cable, ETA 1.2.4 and 1.2.5 on a Mac on 5 GHz Wi-Fi with a strong signal (-53 dBm), pure silence, one minute each ([raw](wifi)).
 
 | Buffer | Sends | Music | Gaps | |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ Real Pi 4 (βETA OS 1.2.2) on a network cable, ETA 1.2.4 and 1.2.5 on a Mac on 5
 - **Our own mistake:** the first round ran while other music played, and changed its settings. It now waits for a quiet minute and gives up when something plays.
 - **Weak points:** one minute each, no repeats, one Mac in one room. The Mac was busy in some of the rounds.
 
-## 2026-12-25: a song that goes on after a restart, on the real Pi
+## A song that goes on after a restart, on the real Pi
 
 Read from ETA's log afterwards, not a planned test. The real Pi with βETA OS, ETA 1.2 on a Mac, 20 ms buffer, 0.5 ms sends, 192 kHz.
 
@@ -59,16 +59,16 @@ Read from ETA's log afterwards, not a planned test. The real Pi with βETA OS, E
 - **Not explained:** that stop itself, 2.0 s after a skip to the next song, and one 0.3 s after a song was started. No setting was changed just before either.
   The other 7 stops in 83 minutes came within 0.4 s of a change of buffer or USB block, which closes the stream on purpose.
 
-## 2026-12-25: ETA's shared code on FreeBSD, in the emulator only
+## ETA's shared code on FreeBSD, in the emulator only
 
-[eta-protocol](https://github.com/etaaudio/eta-protocol)'s own unit tests (a95d0f1), on FreeBSD 15.1 on a PC processor, with the address and undefined-behaviour checks ([output](2026-12-25-shared-code-on-freebsd/output.txt)).
+[eta-protocol](https://github.com/etaaudio/eta-protocol)'s own unit tests (a95d0f1), on FreeBSD 15.1 on a PC processor, with the address and undefined-behaviour checks ([output](shared-code-on-freebsd/output.txt)).
 
 - **Failed first** ([run](https://github.com/etaaudio/beta-os/actions/runs/51883566454)): `common/eta_conf.c` doesn't compile. It sets `_POSIX_C_SOURCE`, and FreeBSD then hides `getentropy`. βETA OS doesn't use this file, so no card was affected.
 - **All passed** with that setting left out on FreeBSD ([run](https://github.com/etaaudio/beta-os/actions/runs/51883739087)), the update file's code among them. The change isn't in eta-protocol yet.
 
-## 2026-12-25: buffers under 5 ms on a direct cable, by send cycle
+## Buffers under 5 ms on a direct cable, by send cycle
 
-Real Pi 4 (βETA OS 1.2.2), ETA 1.2.1 on a Mac, one cable between them, 44.1 kHz, pure silence, USB cycle on automatic, one minute each ([raw](2026-12-25-direct-cable)).
+Real Pi 4 (βETA OS 1.2.2), ETA 1.2.1 on a Mac, one cable between them, 44.1 kHz, pure silence, USB cycle on automatic, one minute each ([raw](direct-cable)).
 Counted gaps by buffer (down) and send cycle (across); "-": the sends don't fit.
 
 | | 2 ms | 1 ms | 0.5 ms | 0.25 ms | 0.125 ms |
@@ -88,7 +88,7 @@ Counted gaps by buffer (down) and send cycle (across); "-": the sends don't fit.
   No other sample rate was played, and there was no matching round through the switch, so this doesn't show what the direct cable changes.
 - The first try at a round, through the switch, was stopped within its first minute and gave no numbers.
 
-## 2026-12-25: playing in sync, on computers only
+## Playing in sync, on computers only
 
 ETA's own Linux sender to two copies of the receiver, pretend DACs 100 ppm apart ([run](https://github.com/etaaudio/lyte-os/actions/runs/51834110558), middle of about 160 samples a round):
 
@@ -102,7 +102,7 @@ ETA's own Linux sender to two copies of the receiver, pretend DACs 100 ppm apart
 - The first test build failed: the update patch no longer fitted the receiver's code.
 - **Not shown:** a real Pi, or real DACs.
 
-## 2026-12-25: the first music from 1.2.1 on the real Pi, and small buffers that stop
+## The first music from 1.2.1 on the real Pi, and small buffers that stop
 
 Read from ETA's log afterwards, not a planned test. ETA 1.1.12, Schiit Eitr 2, 192 kHz/32 bit unless noted. The update from ETA Player took 34 s.
 A stop is "receiver is IDLE but we are streaming": the receiver closed the stream and ETA opened a new one. Stops within 0.3 s of a change of buffer or USB block are left out, as those close it on purpose.
@@ -127,21 +127,21 @@ A stop is "receiver is IDLE but we are streaming": the receiver closed the strea
 - **Why, found the same day: a fault in ETA on the Mac, not in βETA OS.** When ETA Player's stream is opened anew in the middle of a song, ETA skips to the right place, but its clock control counts that skip
   as sound still waiting in the buffer. So it slows down, by 20 ppm a second, to its limit of -500 ppm, and keeps that for the next stream. The music falls behind until the buffer is used up. When every packet
   has been late for 50 ms the receiver ends the stream (`LOST_MS` in `rx/eta.c`), ETA opens a new one in the middle of the song, and it starts over.
-- **How well that fits:** [the same rule replayed over the log's times](2026-12-25-stops-mid-song/predicted.txt) accounts for all 14 stops. The 8 that began at the limit came within 0.9 s of the prediction, for example 37.1 s
+- **How well that fits:** [the same rule replayed over the log's times](stops-mid-song/predicted.txt) accounts for all 14 stops. The 8 that began at the limit came within 0.9 s of the prediction, for example 37.1 s
   predicted and 36.9 s seen at 20 ms. The other 6 are up to 2.4 s off. No reopened stream went on more than 2 s past its predicted stop. Reproduced the same day in ETA's own code: after such a
   reopening it took a level of 20 ms for 1,010 ms, and ETA on that Mac showed -500 ppm. The fault is in ETA Player on the Mac since ETA 1.1.5. The repair
-  ([eta-sender 34](https://github.com/etaaudio/eta-sender/pull/34)) reads 20.3 ms in the same test. It came out in ETA 1.1.13 the same day, and [a reopened song played on](#2026-12-25-a-song-that-goes-on-after-a-restart-on-the-real-pi) on the real Pi.
+  ([eta-sender 34](https://github.com/etaaudio/eta-sender/pull/34)) reads 20.3 ms in the same test. It came out in ETA 1.1.13 the same day, and [a reopened song played on](#a-song-that-goes-on-after-a-restart-on-the-real-pi) on the real Pi.
 - **What it means:** the first change of a setting or dropout in a song sets it off, at 20 ms too, there with a stop about every 37 s until the next song. Music from other Mac apps isn't affected. The table above
   says nothing about which settings are good.
-- **Our mistake:** the first version of this entry blamed one small delay. In [a simulation of the receiver](2026-12-25-stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
+- **Our mistake:** the first version of this entry blamed one small delay. In [a simulation of the receiver](stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
 - **Not new in 1.2.1,** as far as runs this short can show. The safe preset hasn't been played on 1.2.1 yet, nor have USB blocks of 5 and 10 ms on a real Pi.
-- **One other stop has a cause:** "no STATUS for 500 ms; last packet 1218 ms ago". The network cable was being plugged in; ETA saw the adapter 0.9 s later. The two stops of 24 December stay unexplained.
+- **One other stop has a cause:** "no STATUS for 500 ms; last packet 1218 ms ago". The network cable was being plugged in; ETA saw the adapter 0.9 s later. The two stops of 1.6 s stay unexplained.
 - **"It doesn't play":** ETA on the Mac was in Standby for 11 minutes, so nothing was sent. Not a fault of the Pi.
 
-## 2026-12-25: 1.2.1, USB blocks of 5 and 10 ms, in the emulator only
+## 1.2.1, USB blocks of 5 and 10 ms, in the emulator only
 
 [Music and cores](https://github.com/etaaudio/beta-os/actions/runs/51806325783), [update](https://github.com/etaaudio/beta-os/actions/runs/51805134913), [release](https://github.com/etaaudio/beta-os/actions/runs/51806325837);
-the test lines are [here](2026-12-25-usb-5-and-10-ms/lines.txt). These blocks haven't been on a real Pi yet.
+the test lines are [here](usb-5-and-10-ms/lines.txt). These blocks haven't been on a real Pi yet.
 
 - **Passed:** 1, 5 and 10 ms, then automatic (2 ms), changed while music played, with the normal kernel and the one with fault checks. Each change starts the DAC once; 0 wrong frames, 0 jumps and
   0 silent frames within each of the five parts. 0.125 ms was refused, as it has to be with this DAC, and the music went on. A minute at 20 ms: 0 gaps.
@@ -152,49 +152,49 @@ the test lines are [here](2026-12-25-usb-5-and-10-ms/lines.txt). These blocks ha
   eta-protocol now has the update's message numbers itself, so our own copy and patch of them clashed. They are gone.
 - **Not shown:** a DAC that takes a packet every 0.125 ms gets 80 packets in a block of 10 ms; the emulator's takes one a millisecond, so 10. Only a real Pi can show that.
 
-## 2026-12-24: 1.2.0 on the real Pi: the shorter start works, and two stops are unexplained
+## 1.2.0 on the real Pi: the shorter start works, and two stops are unexplained
 
-A change of rate now takes 0.2 to 0.3 s, before up to 1.7 s. Two stops of 1.6 s in music that evening didn't come back in 15 minutes of nearly silent streaming, with the Mac busy and
-quiet. The cause is open. [Details](2026-12-24-stops-and-starts/).
+A change of rate now takes 0.2 to 0.3 s, before up to 1.7 s. Two stops of 1.6 s in music before that didn't come back in 15 minutes of nearly silent streaming, with the Mac busy and
+quiet. The cause is open. [Details](stops-and-starts/).
 
-## 2026-12-24: 1.2.0-beta.4, a shorter start after a change of rate
+## 1.2.0-beta.4, a shorter start after a change of rate
 
 The Pi was silent for more than 500 ms while it switched the DAC, so the Mac gave up and started over. FreeBSD waited 20 ms for each of 20 USB transfers; now 3 ms, and STATUS goes on
 meanwhile. In a simulation: from about 1.5 s to 0.13 to 0.18 s if the DAC settles within 60 ms, 0.49 s if it takes 390 ms. In the emulator music and updates still pass
 ([music](https://github.com/etaaudio/beta-os/actions/runs/51701188053), [update](https://github.com/etaaudio/beta-os/actions/runs/51701188045)); its DAC has one rate, so it can't show the
 gain. This is the code of 1.2.0; the entry above has it on a real Pi.
 
-## 2026-12-24: the first update from ETA Player
+## The first update from ETA Player
 
 The real Pi went from 1.2.0-beta.2 to 1.2.0-beta.3 with ETA 1.1.7's own update window, and plays. This is the first time 1.2.0-beta.3 runs on a real Pi: 7 interrupts a second,
 87 MB of memory.
 
-## 2026-12-24: 1.2.0-beta.3, a whole update in the emulator
+## 1.2.0-beta.3, a whole update in the emulator
 
 All passed: an older system, a wrong signature and a damaged system refused; the power cut while it was written; going back when nobody keeps it; keeping it, also after a power cut.
 Both systems on the card were whole afterwards ([run](https://github.com/etaaudio/beta-os/actions/runs/51692491663)). The emulator's SD card needs writes of 64 KB at most for this.
 
-## 2026-12-24: the first update over the network on a real Pi
+## The first update over the network on a real Pi
 
-1.2.0-beta.1 took 1.2.0-beta.2 over Wi-Fi: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](2026-12-24-update-live/).
+1.2.0-beta.1 took 1.2.0-beta.2 over Wi-Fi: 26.6 s to send, 5.1 s to write and check on the card, 25 s until the new one answered. [Details](update-live/).
 
-## 2026-12-24: the real Pi writes down its sounds: 9 of 9
+## The real Pi writes down its sounds: 9 of 9
 
 1.2.0-beta.2 with `-DSOUNDS`, ETA 1.1.4, 192 kHz/24 bit, over Wi-Fi, 0 gaps. Notes of 300, 350, 400 and 450 ms: 296, 350, 400 and 450 ms handed to USB. One tone cut by play for 0.6 s
 and pause for 0.1 s: 725, 603, 607, 610 and 604 ms. A fifth note never left the Mac, by the test script's own fault. No loss found in the Mac's sender or up to the Pi's USB output.
 Not covered: the same over the cable, the USB converter and the DAC behind it. Our earlier test with pauses that seemed to lose notes is not valid: its script trusted a position that
 is wrong for a moment around a pause, and could stop before the last note. A listener's report of missing bursts in a song stands, unexplained.
 
-## 2026-12-24: short bursts, twice looked for, not found
+## Short bursts, twice looked for, not found
 
-Some 0.6 s notes seemed to go missing on the real Pi. The receiver's rules pass 15 of 15 with a pretend DAC ([details](2026-12-24-short-bursts/)), and the whole receiver passes 80 of
-80 in the emulator ([details](2026-12-24-short-bursts-emulator/)). The cause is still open.
+Some 0.6 s notes seemed to go missing on the real Pi. The receiver's rules pass 15 of 15 with a pretend DAC ([details](short-bursts/)), and the whole receiver passes 80 of
+80 in the emulator ([details](short-bursts-emulator/)). The cause is still open.
 
-## 2026-12-24: try a system once, and go back
+## Try a system once, and go back
 
-All four steps passed, in the emulator and on the real Pi. [Details](2026-12-24-try-once/).
+All four steps passed, in the emulator and on the real Pi. [Details](try-once/).
 
-## 2026-12-24: 1.1.1-beta.1, two repairs that came with 1.2.0
+## 1.1.1-beta.1, two repairs that came with 1.2.0
 
 The silent DAC (next entry), and DACs that report their speed in another scale: eta-usb b8e4be1. A DAC that counts in 10.14, or per millisecond, was never followed, so it would run
 dry or over after a while. eta-usb's own test covers that with a pretend DAC. QEMU's DAC reports no speed, so the card tests don't show it. No real DAC like that was tried.
@@ -202,11 +202,11 @@ dry or over after a while. eta-usb's own test covers that with a pretend DAC. QE
 The published card (ca013131) in GitHub's Card test, run 51658864723, in QEMU: plays after 12 of 12 power cuts; starts without a DAC; a DAC plugged in plays after 1.2 to 4.8 s; the
 cable out for 5 s: no complaint. Not on a real Pi.
 
-## 2026-12-24: a DAC that is plugged in but silent
+## A DAC that is plugged in but silent
 
-The receiver was stopped every 12 s and forgot its senders. Mended, shown with a pretend DAC only. [Details](2026-12-24-silent-dac/).
+The receiver was stopped every 12 s and forgot its senders. Mended, shown with a pretend DAC only. [Details](silent-dac/).
 
-## 2026-12-24: the published card, treated roughly
+## The published card, treated roughly
 
 In the emulator only, the exact file of 0.1.0-beta.1 (`kernel/card-test.py`, [run 51650906330](https://github.com/etaaudio/beta-os/actions/runs/51650906330)):
 - **Power cut:** 4 cards, each cut at a random moment and started again 3 times. All 12 starts played, and nothing on the cards had changed but `RESULTS.TXT`. They are marked as
@@ -215,33 +215,33 @@ In the emulator only, the exact file of 0.1.0-beta.1 (`kernel/card-test.py`, [ru
 - **Not shown:** a real SD card losing power in the middle of a write.
 - Tried on a Mac first: the emulator was too slow there, as the Mac was busy. Those runs say nothing about the card.
 
-## 2026-12-24: interrupts under ZeeFlow's conditions
+## Interrupts under ZeeFlow's conditions
 
-Real Pi, buffer 300 ms, up to 7,681 packets a second: 5 to 7 a second. ZeeFlow's authors give 226 at 705.6 kHz. [Details](2026-12-24-zeeflow-conditions/).
+Real Pi, buffer 300 ms, up to 7,681 packets a second: 5 to 7 a second. ZeeFlow's authors give 226 at 705.6 kHz. [Details](zeeflow-conditions/).
 
-## 2026-12-24: fast mode, buffers under 10 ms
+## Fast mode, buffers under 10 ms
 
 On the real Pi, 20 s each: 20, 10, 5 and 4 ms clean, 3 ms had 2 gaps, 2 ms 35. The DAC never ran dry. 6 to 9 interrupts a second. Music at 5 ms: 6.5 minutes, 0 gaps.
-[Details](2026-12-24-fast-mode/).
+[Details](fast-mode/).
 
-## 2026-12-24: music7 on the real Pi
+## Music7 on the real Pi
 
 Seven short tests, all clean, at 20 and 10 ms, also with the 0.25 and 0.125 ms USB blocks that failed before. 7 to 25 interrupts a second,
-1 of them on the sound core, 86 to 89 MB. [Details](2026-12-24-music7-real-pi/).
+1 of them on the sound core, 86 to 89 MB. [Details](music7-real-pi/).
 
-## 2026-12-24: compilers, and interrupts by core
+## Compilers, and interrupts by core
 
-Both in the emulator or on GitHub's machines: [compilers](2026-12-24-compilers/), [cores](2026-12-24-cores/).
+Both in the emulator or on GitHub's machines: [compilers](compilers/), [cores](cores/).
 
-## 2026-12-23: the music card, the first real Pi, and the network collected
+## The music card, the first real Pi, and the network collected
 
-[Music card](2026-12-23-music-card/), [first real Pi](2026-12-23-first-real-pi/), [network collected](2026-12-23-network-collected/).
+[Music card](music-card/), [first real Pi](first-real-pi/), [network collected](network-collected/).
 
-## 2026-12-23: the sound core does its own USB work, and its clock stops
+## The sound core does its own USB work, and its clock stops
 
 Our first changes to FreeBSD itself (`kernel/0001-*.patch`, `0002-*.patch`), each with a switch. The same never sleeping player each time, 5 pieces
 of 4 ms, on its own core. Emulator on GitHub, silence, 10 s, four runs each. Interrupts a second **without USB**: the emulator always makes 1,000 of
-those, also when the chip is told not to. [Raw](2026-12-23-quiet-kernel/).
+those, also when the chip is told not to. [Raw](quiet-kernel/).
 
 | | First version | Corrected after review | Clean |
 |---|---|---|---|
@@ -264,10 +264,10 @@ What we got wrong on the way:
 
 Not shown: USB interrupts on a real chip, network, a real DAC's feedback, and a pulled plug.
 
-## 2026-12-23: a player that sleeps on the USB core, without touching FreeBSD
+## A player that sleeps on the USB core, without touching FreeBSD
 
 Emulator on GitHub, silence, 10 s runs, three each, all USB work on core 0. Interrupts a second **without USB** (the emulator always makes 1,000
-of those). [Raw](2026-12-23-sleeping-player/).
+of those). [Raw](sleeping-player/).
 
 | Player | Small kernel | Standard kernel | Clean |
 |---|---|---|---|
@@ -280,11 +280,11 @@ So the clock and the signals between cores do go away without changing FreeBSD, 
 pieces, one late turn is a gap (2.5 and 9.3 ms were lost). The FreeBSD changes aim for the same count with a player that never sleeps.
 Nothing else was running, and no network. Not run on a Pi.
 
-## 2026-12-23: the first small kernel
+## The first small kernel
 
 `kernel/BETA` starts from nothing and holds only the Pi 4's parts, the network, USB and one read-only system inside the file. FreeBSD's standard
 kernel was built the same way to compare. Both on GitHub, started directly (no U-Boot) in an emulated 4-core Arm computer, safe preset,
-silence. Raw: [2026-12-23-small-kernel](2026-12-23-small-kernel).
+silence. Raw: [small-kernel](small-kernel).
 
 | | Small | Standard |
 |---|---|---|
@@ -308,10 +308,10 @@ Interrupts a second without USB, averages of run 2 (the emulator can't measure U
   but needs it always; build 3 started but couldn't read its own files, Ubuntu's `makefs` writes the UFS2 format wrong (UFS1 works).
 - **Not proven:** that it starts on a Pi. No strict hardening yet. The network port was built in, but the emulator doesn't have that one.
 
-## 2026-12-23: Lyte OS, ODE and FreeBSD, interrupts
+## Lyte OS, ODE and FreeBSD, interrupts
 
 On GitHub (`compare/`), an emulated Cortex-A72 with 4 cores, the same player, safe preset, silence, never sleeping. Without USB, and no music from the network.
-Raw: [2026-12-23-three-systems](2026-12-23-three-systems).
+Raw: [three-systems](three-systems).
 
 | System | Clock | Between cores | Together | Clean |
 |---|---|---|---|---|
@@ -324,7 +324,7 @@ Raw: [2026-12-23-three-systems](2026-12-23-three-systems).
 - **Not explained:** ODE with ETA only waiting for music had 2,300 to 3,500 interrupts a second on cores 0 and 1. It may be the emulator. The Pi's own count settles it.
 - **Failed first:** ODE's settings weren't where the script looked; our counter didn't compile on GitHub's older compiler; the player picked up FreeBSD's USB header on Linux.
 
-## 2026-12-23: Lyte OS, cores and busy mode
+## Lyte OS, cores and busy mode
 
 Its kernel, safe preset, 10 seconds, three times each. On a Mac (hardware speed) and on GitHub (emulated processor). Clean runs of 3:
 
@@ -345,11 +345,11 @@ Its kernel, safe preset, 10 seconds, three times each. On a Mac (hardware speed)
 - The 0 of 3 on the Mac didn't repeat on GitHub. The Mac has four fast cores, all needed for that run.
 - A sleeping player on another core than the USB chip's costs a signal per piece, 250 a second. On the Mac "2 cores, one for sound, sleeps" shows only 9: not explained, on GitHub it was about 258.
 
-## 2026-12-23: FreeBSD and Lyte OS's kernel, side by side
+## FreeBSD and Lyte OS's kernel, side by side
 
 On one Mac, by turns, three rounds: the same emulated computer (2 cores, 1 GB), pretend DAC, program (`usbplay`, with `eta-usb`), tone and
 settings. FreeBSD as on the card. Linux is Lyte OS's kernel plus one driver for the emulator (`CONFIG_PCI_HOST_GENERIC`), its start line, and
-sound on core 1. Raw: [2026-12-23-bsd-and-linux](2026-12-23-bsd-and-linux). A cell is the time lost in 10 seconds.
+sound on core 1. Raw: [bsd-and-linux](bsd-and-linux). A cell is the time lost in 10 seconds.
 
 | Setting | FreeBSD 1 | 2 | 3 | Linux 1 | 2 | 3 |
 |---|---|---|---|---|---|---|
@@ -368,15 +368,15 @@ sound on core 1. Raw: [2026-12-23-bsd-and-linux](2026-12-23-bsd-and-linux). A ce
 - Never sleeping, FreeBSD had 230 clock interrupts a second, Linux 6. That is Lyte OS's work on the tick, which FreeBSD would need too.
 - FreeBSD: 12 or 13 programs with this test, 76 MB. Nothing has been taken out yet. Not measured for Linux here.
 
-## 2026-12-23: test 1 on GitHub
+## Test 1 on GitHub
 
 The same script and settings, on FreeBSD 15.1 for PC processors in an emulator on GitHub's machine: all six clean
-([raw](2026-12-23-github-run-1.txt)), and the recorded tone has no hole. It runs again with every change to the code.
+([raw](github-run-1.txt)), and the recorded tone has no hole. It runs again with every change to the code.
 
 1,000 USB interrupts a second for 1,000 packets, from 1 to 16 ms pieces. **That is the emulator's doing, not a finding about FreeBSD:** see
 "FreeBSD and Lyte OS's kernel" below.
 
-**Failed: run 2, all six** ([raw](2026-12-23-github-run-2-failed.txt)). The pretend device refused the first request to switch it on.
+**Failed: run 2, all six** ([raw](github-run-2-failed.txt)). The pretend device refused the first request to switch it on.
 Why it refused isn't known: 12 more plays from four fresh starts on a Mac were clean. Why everything after it failed is known:
 
 - **A trap in FreeBSD.** It notes a new setting before asking the device (`usbd_set_alt_interface_index`), and skips a request for a
@@ -398,7 +398,7 @@ Why it refused isn't known: 12 more plays from four fresh starts on a Mac were c
 **Our own mistake:** the emulator records at 44.1 kHz unless told otherwise, and the check read it as 48 kHz, so 10 seconds of tone
 looked like 9.2. Nothing was missing. The rate is set now.
 
-## 2026-12-23: test 1 in an emulator
+## Test 1 in an emulator
 
 FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16 bit, no feedback, one packet a millisecond.
 
@@ -410,11 +410,11 @@ FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16
 | 1 | 4 x 8 ms | yes | -7.0 ms | 9.24 ms | 661 | no |
 | 1 | 2 x 16 ms | yes | -6.6 ms | 17.04 ms | 663 | no |
 | 1 | 16 x 1 ms | yes | -4.9 ms | 3.65 ms | 669 | no, but reported as "NOT CLEAN" |
-| 2, Mac quiet | all six again ([raw](2026-12-23-emulator-card-run-2.txt)) | | 0.9 ms at most | 16.81 ms | 659 to 667 | no |
-| 3, card with the "ask again" fix ([raw](2026-12-23-emulator-card-run-3.txt)) | 2 x 16 ms | yes | **58.4 ms** | 74.22 ms | | **yes**, the other five no |
-| 4, card with the volume fix ([raw](2026-12-23-emulator-card-run-4.txt)) | 4 x 4 ms, tone | yes | **4.6 ms** | 10.14 ms | | **yes**, the other five no |
-| 5, same card ([raw](2026-12-23-emulator-card-run-5.txt)) | 16 x 1 ms | yes | **3.9 ms** | 5.85 ms | | **yes**, the other five no |
-| 6, same card ([raw](2026-12-23-emulator-card-run-6.txt)) | 4 x 8 ms | yes | **124.8 ms** | 133.71 ms | | **yes**, the other five no |
+| 2, Mac quiet | all six again ([raw](emulator-card-run-2.txt)) | | 0.9 ms at most | 16.81 ms | 659 to 667 | no |
+| 3, card with the "ask again" fix ([raw](emulator-card-run-3.txt)) | 2 x 16 ms | yes | **58.4 ms** | 74.22 ms | | **yes**, the other five no |
+| 4, card with the volume fix ([raw](emulator-card-run-4.txt)) | 4 x 4 ms, tone | yes | **4.6 ms** | 10.14 ms | | **yes**, the other five no |
+| 5, same card ([raw](emulator-card-run-5.txt)) | 16 x 1 ms | yes | **3.9 ms** | 5.85 ms | | **yes**, the other five no |
+| 6, same card ([raw](emulator-card-run-6.txt)) | 4 x 8 ms | yes | **124.8 ms** | 133.71 ms | | **yes**, the other five no |
 
 **Failed, or not as hoped**
 
@@ -434,7 +434,7 @@ FreeBSD 15.1 in QEMU 11.2 on a Mac, with QEMU's pretend sound device: 48 kHz, 16
 
 **Not tried:** a real DAC, a real Pi, a high speed DAC, feedback, any rate but 48 kHz.
 
-## 2026-12-23: which BSD, from their source code
+## Which BSD, from their source code
 
 **NetBSD and OpenBSD: dropped.** Both refuse to let a program send sound straight to a USB device (`ugen.c`). Details and links are in
 [research.md](../research.md).

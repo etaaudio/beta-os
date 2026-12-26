@@ -1,8 +1,8 @@
-# Code review, 25 December 2026
+# Code review 1
 
 This page covers βETA OS: its kernel, its receiver, and the receiver rules it shares with [Lyte OS](https://github.com/etaaudio/lyte-os).
 
-Read by a fresh Claude reviewer with one question: what would make it faster or safer, and would a move to C or Rust help? The reviewer only read the code. **Speeds are estimates unless it says measured**, and "open" means nobody has fixed or disproved it yet. The status was checked against `main` on the same day.
+Read by a fresh Claude reviewer with one question: what would make it faster or safer, and would a move to C or Rust help? The reviewer only read the code. **Speeds are estimates unless it says measured**, and "open" means nobody has fixed or disproved it yet. The status was checked against `main` then.
 
 **In short:** the device side is already C and well tuned. Expect microseconds from what is left, nothing a listener or the interrupt count would show.
 
