@@ -32,7 +32,7 @@ playing: 1021 and 1022 a second in all, 5.7 and 5.9 on core 1; 1.2.3 had 1019 an
 | The same on core 0, ten starts each without music | old: 5 to 18, new: 5 to 21, about 12 and 10 on average |
 
 - **Not from the light, and not explained:** in two of the new program's music runs on the Mac core 0's clock stood near 30 a second, and once on GitHub at 53. Older versions
-  did it too, now and then: 61 with 1.2.2, 50 on main the same day, 32 to 37 before that. The sound was whole. To be looked at on the real Pi.
+  did it too, now and then: 61 with 1.2.2, 50 on main the same day, 32 to 37 before that. On GitHub the sound was whole; one of the two runs on the Mac had gaps. To be looked at on the real Pi.
 - **Our mistake:** the first try ran both kernels' tests at once, on one network port, and with QEMU 10, where MUSICCHECK stops in FreeBSD's SD card driver before our program starts.
 - The emulated Pi 4 printed nothing, as before.
 - When a stream starts or the USB blocks change, the DAC starts again and the light blinks for about 2 s.
