@@ -1,4 +1,4 @@
-# The way to the first card with music, 2026-12-23
+# The way to the first card with music
 
 **In short:** the tone card's kernel worked in the emulator. The first tries with music found three faults that the tone test could not show.
 

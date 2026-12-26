@@ -1,4 +1,4 @@
-# Buffers under 5 ms, 25 December 2026
+# Buffers under 5 ms
 
 Real Pi 4 with βETA OS 1.2.1, Schiit Eitr 2, over a wired home network (Mac, 2.5 Gbit/s USB adapter, switch or router, Pi), a Mac (M1) with ETA 1.1.13, 0.5 ms sends, 1 minute per run, music at -138 dB. "Restarts" are streams that had to begin again. The DAC never ran dry in any run.
 

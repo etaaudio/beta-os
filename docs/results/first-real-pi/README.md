@@ -1,4 +1,4 @@
-# The first real Pi, 2026-12-23
+# The first real Pi
 
 **Overtaken:** the newest card makes 5 to 9 interrupts a second ([newest results](../README.md)).
 
@@ -29,7 +29,7 @@ did not look at. WDIOC_SETTIMEOUT feeds it as well. On a real Pi this would have
 
 ## Our own small kernel on the real Pi: it plays, with 164 interrupts a second
 
-The same evening, Pi, DAC and settings, over a cable, card `beta-os-music2` (9 MB; starts through FreeBSD's loader, no other FreeBSD on it):
+The same Pi, DAC and settings, over a cable, card `beta-os-music2` (9 MB; starts through FreeBSD's loader, no other FreeBSD on it):
 
 | | Standard FreeBSD | Our small kernel |
 |---|---|---|

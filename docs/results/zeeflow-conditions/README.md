@@ -1,6 +1,6 @@
 # Interrupts under ZeeFlow's conditions, as near as our DAC allows
 
-ZeeFlow's figures are its authors' own ([page](https://github.com/Comzee/ZeeFlow/blob/main/docs/kernel/isolation-and-interrupts.md), read 2026-12-24):
+ZeeFlow's figures are its authors' own ([page](https://github.com/Comzee/ZeeFlow/blob/main/docs/kernel/isolation-and-interrupts.md)):
 Raspberry Pi 4 or Compute Module 4, Linux, 2 cores running, 705.6 kHz to USB. We have not run ZeeFlow.
 Ours: real Pi 4, card music8, 4 cores running, Eitr 2, silence, buffer 300 ms. Both count every interrupt of every core that runs, clock and signals between cores too,
 over 10 s. [Readings](readings.txt).

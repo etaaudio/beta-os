@@ -29,7 +29,7 @@ Runs: [1](https://github.com/etaaudio/beta-os/actions/runs/51688345538), [2](htt
 
 - Nothing mutes or waits after an OPEN, but for silence up to the buffer level. In the same format the DAC isn't touched (`rx/main.c`, `rx_output`).
 - After CLOSE, what has arrived plays out. An OPEN drops what is not yet in the DAC's queue (`lyte-os/rx/eta.c` 328 to 330). With the pretend DAC of the
-  [first test](../2026-12-24-short-bursts/), 192 kHz/24 bit, 5 bursts each: an OPEN right after CLOSE cost the last 1.9 to 2.3 ms
+  [first test](../short-bursts/), 192 kHz/24 bit, 5 bursts each: an OPEN right after CLOSE cost the last 1.9 to 2.3 ms
   of 5 of 5; with 2, 5, 10, 15, 20, 25, 30 and 50 ms between them all were whole. Far too little to lose a note.
 - **"0 gaps" proves less than it seems.** The counters are sent only while the stream is open (`eta.c` 164) and are cleared by the next OPEN (329). Packets missing at the very end are not
   counted at all: after CLOSE the stream ends at the newest one that came (269 and 270). So a gap in the last moments of a short burst may never be shown.

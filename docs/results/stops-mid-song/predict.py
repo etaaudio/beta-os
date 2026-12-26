@@ -10,7 +10,7 @@ def need(ppm,buf,limit):          # seconds until the drift has used up the buff
         if lost*1000>=buf: return t+.05,ppm
     return None,ppm
 for l in open('/Library/Logs/ETA/etad.log',errors='replace'):
-    m=re.match(r'(2026-12-25 07:\S+) etad: (.*)',l)
+    m=re.match(r'(\d{4}-\d\d-\d\d \S+) etad: (.*)',l)
     if not m: continue
     t,x=T(m[1]),m[2]
     if re.match(r'play \d',x): first=True                # a song's start: no jump
