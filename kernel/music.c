@@ -5,6 +5,7 @@
 #include "once.h"
 #include "place.h"
 #include "update.h"
+#include <sys/gpio.h>
 #include <sys/ioctl.h>
 #include <sys/rtprio.h>
 #include <sys/socket.h>
@@ -26,6 +27,38 @@ enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
 static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode; } opt = { "Beta-OS", 20, 1, 0, 0, 0 };
+
+static int lamp = -1;   /* the Pi's pins, once the green light's is ours */
+static bool ok = true;   /* every check at the start went well */
+
+static void failed(const char *what) { ok = false; say("FAIL %s\n", what); }
+
+/* Through the pins, not FreeBSD's gpioled: that one would turn the red light off too. The Pi 4's green light is pin 42, lit when high, and the
+ * Pi's other chip with pins has only 8, so it refuses. No light: the music goes on without */
+enum { GREEN = 42 };
+static void find_light(const char *model)
+{
+    struct gpio_pin p = { .gp_pin = GREEN, .gp_flags = GPIO_PIN_OUTPUT };
+    for (int i = 0; i < 4 && lamp < 0 && strstr(model, "Raspberry Pi 4"); i++) {
+        char dev[16];
+        snprintf(dev, sizeof dev, "/dev/gpioc%d", i);
+        lamp = open(dev, O_RDWR | O_CLOEXEC);
+        if (lamp >= 0 && ioctl(lamp, GPIOSETCONFIG, &p)) { close(lamp); lamp = -1; }
+    }
+    say("green light: %s\n", lamp >= 0 ? "found" : "none");
+}
+
+static void light(bool steady)   /* each pass of the main loop: steady is written once, anything else blinks */
+{
+    static bool on;
+    static int was = -1, told = -1;
+    if (told != steady) say("%.1f s: green light: %s\n", now(), steady ? "steady" : "blinking");
+    told = steady;
+    on = steady || !on;
+    struct gpio_req r = { GREEN, on };
+    if (on != was && lamp >= 0) ioctl(lamp, GPIOSET, &r);
+    was = on;
+}
 
 static void read_options(const char *path)   /* one "name=value" a line; # starts a remark */
 {
@@ -309,23 +342,25 @@ int main(void)
     sysctlbyname("hw.fdt.model", m, &n, NULL, 0); n = sizeof v - 1;
     sysctlbyname("kern.ident", v, &n, NULL, 0);
     emulator = strstr(m, "dummy-virt") != NULL;
-    say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n%s", m, v, num("kern.hz"), num("hw.ncpu"), now(), out ? "" : "FAIL can't write to the card\n");
+    say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n", m, v, num("kern.hz"), num("hw.ncpu"), now());
+    if (!out) failed("can't write to the card");
+    find_light(m);
     if (num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* ODE's layout, the best of seven ways: docs/results/cores */
     read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
     if (small) {
-        if (!set("hw.usb.owner_collects", 1) || !set("kern.eventtimer.quietcpu", opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", 0)) say("FAIL no such switch\n");
-        if (!set("hw.genet.rx_group_us", 8000)) say("FAIL no network groups\n");
-        if (!set("net.link.ether.owner_collects", 1)) say("FAIL no collecting from the network\n");
+        if (!set("hw.usb.owner_collects", 1) || !set("kern.eventtimer.quietcpu", opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", 0)) failed("no such switch");
+        if (!set("hw.genet.rx_group_us", 8000)) failed("no network groups");
+        if (!set("net.link.ether.owner_collects", 1)) failed("no collecting from the network");
         set("net.inet6.ip6.dad_count", 0);
-        if (!network_up()) say("FAIL network port\n");
+        if (!network_up()) failed("network port");
         usb_on_core_0();
         if (opt.ode) say("layout=ode: %d network interrupts on core 2, %d kernel threads kept to cores 0 and 1\n", net_on_core(2), kernel_off(2));
-    } else if (!network_up()) say("FAIL network port\n");
+    } else if (!network_up()) failed("network port");
     if (opt.busy) keep_awake();
     if (opt.sound_core >= 0) on_core(opt.ode);
     say("settings: name %s, buffer %d ms, sound core %d, others busy %d, port %s\n", opt.name, opt.buffer_ms, opt.sound_core, opt.busy, port);
     keep();
-    if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) say("FAIL pipe\n");
+    if (pipe2(numbers, O_CLOEXEC | O_NONBLOCK)) failed("pipe");
 
     feed();
     if (small) update_open();
@@ -334,8 +369,9 @@ int main(void)
     int alive = -1, words = -1, reports = 0;
     bool good = false, noted = false, had_hub = false, answer = false;
     double heard = 0, retry = 0, count_from = 0, ready = 0, fine = 0, well = 0, next_log = 0;
-    for (double t, second = 0;; usleep(good ? 1000000 : 100000)) {
+    for (double t, second = 0;; usleep(ok && good ? 1000000 : 100000)) {
         t = now();
+        light(ok && good);
         if (!good) give_usb();
         if (words >= 0) while (pass_on(words)) {}
         if (t - second < .9) continue;

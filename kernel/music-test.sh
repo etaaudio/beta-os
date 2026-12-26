@@ -62,12 +62,14 @@ minute() {
 unplug() {   # unplug <name> <seconds>: in the middle of the music; the sender has to come back by itself
     send >"$1.log" 2>&1 &
     sleep 5
-    local g l; g=$(count 'receiver: DAC good'); l=$(count 'receiver: DAC lost')
+    local g l b s; g=$(count 'receiver: DAC good'); l=$(count 'receiver: DAC lost'); b=$(count 'green light: blinking'); s=$(count 'green light: steady')
     monitor "device_del dac"; sleep "$2"; cp heard.wav "$1.before.wav"
     [ "$(count 'receiver: DAC lost')" -gt "$l" ] || echo "  the receiver never said that the DAC was lost"
     monitor "device_add usb-audio,audiodev=a,id=dac"
     good "$g" 30 && sleep 15 || echo "  the DAC did not come back within 30 s"
     stop_sender
+    # the emulator has no light: this is what the Pi's would have shown
+    [ "$(count 'green light: blinking')" -gt "$b" ] && [ "$(count 'green light: steady')" -gt "$s" ] || { echo "  the green light did not blink and come back"; return 1; }
     judge "$1" 44 384000 0
 }
 stall() {
@@ -151,6 +153,7 @@ if [ -n "${CORES:-}" ]; then
 fi
 if good 0 150; then
     sleep 3
+    [ "$(grep -ao 'green light: .*' console.txt | tr -d '\r' | tr '\n' ' ')" = "green light: none green light: blinking green light: steady " ] || fail "the green light: $(grep -a 'green light' console.txt)"
     step minute "a minute of ETA, sends of 0.5 ms, buffer 20 ms" minute
     cp heard.wav minute.wav
     step ahead "a song of 30 s sent ahead, 2 packets of 100 lost" ahead 1430000 30 0 0 20
