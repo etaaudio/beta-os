@@ -55,7 +55,7 @@ Step 1 comes before any kernel work because it costs least and decides most.
 ## Proposal for steps 3 and 4, second version
 
 **Status:** changes 1 and 2 are built (`kernel/0001-*.patch`, `0002-*.patch`):
-11 to 14 a second without USB in the emulator, from about 493 ([results](../results/README.md)). Change 3 waits for a Pi, and the network port's own collecting comes
+11 to 14 a second without USB in the emulator, from about 493. Change 3 waits for a Pi, and the network port's own collecting comes
 first (`docs/research.md`, ZeeFlow). Where this text and the patches differ, the patches hold: a cushion of 6 pieces of 4 ms, interrupts again when nobody has collected for 50 ms.
 
 The first version was reviewed and was not ready: it left out up to 250 a second for the DAC's

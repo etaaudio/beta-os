@@ -27,4 +27,4 @@ Version 1.2.0 was tried on one Pi 4 with one DAC, from a Mac. The newest version
 
 ---
 
-**[Advanced](docs/ADVANCED.md)**: measurements, how it works, its history and tests, and what is where.
+**[Advanced](docs/ADVANCED.md)**: measurements, how it works, and what is where.
