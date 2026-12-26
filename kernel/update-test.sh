@@ -2,7 +2,7 @@
 # A whole update in the emulator: sent over the network, written to the card, tried once, given up or kept, and the power cut while it is written.
 # On GitHub's Ubuntu, as root, after build.sh UPDATE:   update-test.sh <card.img, gets written to>   SPDX-License-Identifier: MIT
 set -u
-card=$1 bad=0 vm= new="beta-os 1.99.0-beta.1" old="beta-os $(cat VERSION)" pi='fe80::5054:ff:fe12:3456%tap0'
+card=$1 bad=0 vm= new="beta-os 99.0.0-beta.1" old="beta-os $(cat VERSION)" pi='fe80::5054:ff:fe12:3456%tap0'
 truncate -s 128M "$card"; : >all.txt; : >console.txt
 ip tuntap add tap0 mode tap; sysctl -qw net.ipv6.conf.tap0.disable_ipv6=0 net.ipv6.conf.tap0.accept_dad=0; ip link set tap0 up
 trap 'kill -9 $vm 2>/dev/null; ip link del tap0; chmod a+r ./*.txt' EXIT
@@ -34,7 +34,7 @@ seen "ON TRIAL" 90; send version; want "it runs $new"
 seen "nobody kept the new system" 240; sleep 5; send version; want "it runs $old"
 is "a new system that is kept" send send newer.update; want "written after"
 sleep 5; for _ in $(seq 60); do send version >/dev/null; grep -qF "it runs $new" said.txt && break; sleep 1; done; want "it runs $new"
-send keep 1.99.0-beta.1; want "kept after"
+send keep 99.0.0-beta.1; want "kept after"
 off; on
 is "the power goes: the new one is the usual one" send version; want "it runs $new"
 seen "system b, the usual one" 5; off
