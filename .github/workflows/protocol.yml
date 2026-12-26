@@ -29,5 +29,8 @@ jobs:
           trap 'kill %1 2>/dev/null || true' EXIT
           on() { ssh -q -p 2222 -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 "$@"; }
           n=0; until on true; do n=$((n + 1)); [ $n -lt 60 ] || { tail -40 console.txt; exit 1; }; sleep 2; done
+          # candidate fix: FreeBSD hides getentropy when _POSIX_C_SOURCE is set
+          sed -i 's/^#define _POSIX_C_SOURCE 200809L$/#ifndef __FreeBSD__\n&\n#endif/' eta-protocol/common/eta_conf.c
+          git -C eta-protocol diff
           tar -cf - eta-protocol | on 'tar -xf - -C /root'
-          on 'uname -srm; cc --version | head -1; cd /root/eta-protocol && sh tests/run.sh 2>&1; r=$?; echo "tests/run.sh ended with $r"; exit $r'
+          on 'uname -srm; cd /root/eta-protocol && sh tests/run.sh 2>&1; r=$?; echo "tests/run.sh ended with $r"; [ $r = 0 ] || { echo "== again, going on after a failure"; sed "s/^set -e$/set +e/" tests/run.sh > tests/all.sh; sh tests/all.sh 2>&1; }; exit $r'
