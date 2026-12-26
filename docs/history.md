@@ -44,6 +44,7 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 | Day 3 | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. The real Pi took it from ETA Player, and plays. The new cycles are only tested in the emulator |
 | | 1.2.3, a test version: it can store whole songs that a coming ETA sends ahead. Only tested on computers and in the emulator |
 | | 1.2.4-beta.1, a test version: the Pi's green light shows whether the DAC plays. Only tested in the emulator, which has no light |
+| | 1.2.4-beta.2, a test version: the red light goes off while the green one is steady. The green light worked on a real Pi; the red one is still to be seen there |
 
 ## Tests on the real Pi
 
