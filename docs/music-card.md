@@ -15,6 +15,8 @@ ETA, and a **spare** SD card. Everything on that card is erased. Don't use your 
 | Fast blinking | Still starting, a check failed, or no working DAC |
 | Off, or slow repeating flashes | It didn't start |
 
+The red light goes off when the green one is steady, and comes back when it blinks. While it is off it can't warn you about a weak power supply.
+
 **Settings**, in `BETA.TXT` on the small drive that shows up with the card in your computer:
 
 | Line | What it does |

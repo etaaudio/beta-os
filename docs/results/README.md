@@ -10,6 +10,13 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## The red light off while the green one is steady
+
+Asked for after 1.2.4-beta.1 ran on a real Pi, where the green light worked. The first program finds the red light by its name in the Pi's device tree, `PWR_LED_OFF`, because
+the same chip switches the SD card's voltage. It writes only when the green light changes between steady and blinking, so never while music simply plays. Not found or refused: the music goes on.
+
+**Checked so far with a pretend Pi only:** the right pin, off and on again, one write a change, no chip, a chip that refuses, another computer. **The red light itself is for the real Pi.**
+
 ## The green light: virtual tests
 
 The Pi's green light now does what Lyte OS's does: steady when the DAC takes sound, fast blinking otherwise. The first program sets pin 42 (lit when high, from the Pi's own
