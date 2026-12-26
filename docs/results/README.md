@@ -10,6 +10,32 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## Songs sent ahead: virtual tests
+
+ETA Player's fourth play mode sends whole songs ahead, and the receiver plays on without a network ([design](https://github.com/etaaudio/ETA/blob/main/docs/designs/songs_ahead.md)). βETA OS takes this from Lyte OS's
+receiver, and gives songs all free memory but 100 MB. **Nothing here ran on the real Pi, with a real DAC or a real network.**
+
+| Test | Where | Result |
+|---|---|---|
+| 30 s of music, 2 % of packets lost | βETA OS in an emulator on GitHub | passed |
+| 30 s of music, no network for 15 s | the same | passed |
+| All of the memory filled with a song, then given back | the same | passed |
+| Whole; 5 % of packets lost; 3.5 s without a network; the cable out for 2 s | Lyte OS's receiver on Linux, every sample checked | nothing wrong, nothing missing |
+| Ten scenes: pause, next, jump, restart, other formats, songs larger than the memory | the Mac's own sending code with Lyte OS's receiver code, two programs on one Mac | passed |
+| From the button to music | the same | 0.14 to 0.21 s |
+| Between songs of different formats | the same | about 0.2 s |
+
+**What the ten scenes found**
+
+- **About 0.1 s of music played twice after a pause.** While the receiver fades out it can't yet say where it stopped, and the Mac took an older place. Now the Mac waits for the answer.
+- **2 s of silence between songs of different formats,** also in released versions of ETA. The Mac missed an answer that came too fast.
+
+**Our own mistakes**
+
+- One memory check failed on GitHub because other programs there used 32 MB meanwhile. It allows for that now.
+- One scene lost messages on purpose and still wanted music within 0.6 s of the button. It failed now and then, with nothing wrong. The buttons are timed without losses now.
+- With many tests at once the Mac was too busy to keep its pretend DAC filled. All the music was there, but it took up to 0.4 s longer.
+
 ## A whole song at once over Wi-Fi
 
 Step 0 of ETA's [design for sending songs ahead](https://github.com/etaaudio/ETA/blob/main/docs/designs/songs_ahead.md): does Wi-Fi carry it, and is it needed?

@@ -37,7 +37,7 @@ plays on a real Pi 4: see [results](results/README.md).
 
 ## Tried
 
-2026-12-23, FreeBSD 15.1 in an emulator (QEMU) with its pretend USB sound device. That one is an older, slower kind without
+FreeBSD 15.1 in an emulator (QEMU) with its pretend USB sound device. That one is an older, slower kind without
 feedback, so this shows only that the way in works. The program is `usbtest/usbplay.c`.
 
 - **FreeBSD's own sound driver must stay off the DAC.** It leaves it turned down or silent ([results](results/README.md)).

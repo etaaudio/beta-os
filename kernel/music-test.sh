@@ -12,6 +12,7 @@ get || exit 1
 echo "eta-sender $(git -C eta-sender rev-parse --short HEAD)"
 (cd eta-sender/linux && p=../eta-protocol/common && gcc -O2 -std=c11 -D_GNU_SOURCE -I$p eta-send/{main,net_tx,net_tx_udp,status,player}.c ../tests/stub_drv.c \
     $p/eta_{conf,proto,timeline,clock,testsignal,format,decode,flac}.c -o "$top/eta-send" -lm -lpthread) || exit 1
+gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I$c lyte-os/tests/send_ahead.c $c/eta_{proto,timeline,testsignal}.c -o send-ahead || exit 1
 gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I$c kernel/heard.c $c/eta_{testsignal,proto}.c -o heard || exit 1
 
 ip tuntap add tap0 mode tap || exit 1
@@ -105,6 +106,18 @@ small() {   # small <name> <ms>: is the buffer taken, and does music play? Gaps 
     judge "$1" "$at" 384000 0 && echo "  $2 ms: no gaps" || echo "  $2 ms: with gaps"
     grep -q '"ok": *true' "$1.ask" && awk '/^stream/ { for (i = 2; i <= NF; i++) if ($i ~ /^frames/) n += $(i - 1) } END { exit !(n >= 384000) }' "$1.heard.log"
 }
+ahead() {   # ahead <name> <frames at least> <more for send-ahead>: a song stored in the receiver
+    local at name=$1 least=$2; shift 2; at=$(size)
+    chrt -f 40 ./send-ahead tap0 "$@" >"$name.log" 2>&1; local ok=$?
+    sed 's/^/  /' "$name.log"
+    judge "$name" "$at" "$least" 1 && [ $ok = 0 ]
+}
+full() {   # whether the sound was whole is told, not judged: this is about the memory
+    local n=$(count 'the receiver stopped')
+    FILL=70 chrt -f 40 ./send-ahead tap0 9000 >"$1.log" 2>&1; local ok=$?
+    sed 's/^/  /' "$1.log"
+    [ $ok = 0 ] && [ "$(count 'the receiver stopped')" = "$n" ]
+}
 back() { local at; at=$(size); send >"$1.log" 2>&1 & sleep 4; ask "rx buffer 20"; sleep 14; stop_sender; judge "$1" "$at" 384000 0; }
 step() {   # step <name> <what> <function> [more]: twice at most
     local name=$1 what=$2 how=$3 try ok; shift 3
@@ -140,6 +153,9 @@ if good 0 150; then
     sleep 3
     step minute "a minute of ETA, sends of 0.5 ms, buffer 20 ms" minute
     cp heard.wav minute.wav
+    step ahead "a song of 30 s sent ahead, 2 packets of 100 lost" ahead 1430000 30 0 0 20
+    step away "a song of 30 s sent ahead, and no network for 15 s" ahead 1430000 30 6 15
+    step full "all of the memory filled with a song" full
     step unplug3 "the DAC unplugged for 3 s" unplug 3
     step unplug30 "the DAC unplugged for 30 s" unplug 30
     step stall "the sender stands still for a second" stall
