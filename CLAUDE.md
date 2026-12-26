@@ -5,7 +5,7 @@
 - Wanted by the user: a hardened kernel, compiled into one file, loaded into memory, with all that makes Lyte OS good.
 - Work the EGM way (https://github.com/google/elephant-goldfish-model): design, review by fresh sessions, the user's approval, then code. The draft design is `docs/designs/beta-os.md`.
 - Nobody expects it to sound different. Never claim it does.
-- Record as you go: every try goes into `ETA-git-history/beta-os/docs/results/` on the owner's Desktop with its numbers, failed ones and our own mistakes too, never on GitHub. Nothing is dropped because it failed.
+- Record as you go, failed tries and our own mistakes too. Test results are kept off GitHub: never commit them, and don't link to them.
 - Say what was read, what ran in an emulator, and what only the real Pi can prove.
 - Never put email addresses, real names, computer user names, IP or MAC addresses in commits, files or requests to outside services.
 - Commit as `ETA Audio <361787505+etaaudio@users.noreply.github.com>`; end commit messages with `Co-Authored-By: Claude Code <noreply@anthropic.com>`.

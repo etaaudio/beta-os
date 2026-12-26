@@ -5,5 +5,5 @@ ident		MUSIC
 device		virtio
 device		virtio_pci
 device		vtnet
-# for the Pi 4's own processor, which has no crypto instructions: docs/results/compilers
+# for the Pi 4's own processor, which has no crypto instructions
 makeoptions	COPTFLAGS="-O2 -pipe -mcpu=cortex-a72+nocrypto"
