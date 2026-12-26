@@ -1,0 +1,22 @@
+ETA 1.2.1 | receiver Beta-OS 1.2.2 | READY | buffer 20 ms cycle 500 us | ppm -154.0
+direct: media: autoselect (1000baseT <full-duplex>)
+waited 0 s for the updater
+round direct2 | cable 1000baseT | was (20, 500) | usb auto True
+ 44100 Hz    4 ms sends 2000 us  FAILED restarts 0  Pi: gaps 1 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 3.63..4.08 ms  ppm -152..34  first fault 50 s  readings 233  Mac load 2.1
+ 44100 Hz    4 ms sends 1000 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 3.80..4.57 ms  ppm -153..5  first fault -  readings 233  Mac load 2.3
+ 44100 Hz    4 ms sends 250 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 3.85..4.37 ms  ppm -121..6  first fault -  readings 234  Mac load 2.2
+ 44100 Hz    4 ms sends 125 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 1.47..4.62 ms  ppm -158..39  first fault -  readings 232  Mac load 2.0
+ 44100 Hz    3 ms sends 1000 us  FAILED restarts 0  Pi: gaps 2 late 1 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 2.53..3.67 ms  ppm -172..62  first fault 18 s  readings 231  Mac load 1.6
+ 44100 Hz    3 ms sends 250 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 2.73..3.54 ms  ppm -152..23  first fault -  readings 233  Mac load 1.8
+ 44100 Hz    3 ms sends 125 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 2.76..3.60 ms  ppm -157..15  first fault -  readings 232  Mac load 1.8
+ 44100 Hz    2 ms sends 1000 us  FAILED restarts 0  Pi: gaps 3957 late 4 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 1.50..2.72 ms  ppm -172..65  first fault 9 s  readings 231  Mac load 2.0
+ 44100 Hz    2 ms sends 250 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 1.71..2.65 ms  ppm -167..25  first fault -  readings 233  Mac load 1.6
+ 44100 Hz    2 ms sends 125 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 1.62..2.57 ms  ppm -160..40  first fault -  readings 232  Mac load 1.7
+ 44100 Hz  1.5 ms sends 500 us  FAILED restarts 0  Pi: gaps 21903 late 3925 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 0.84..2.38 ms  ppm -197..86  first fault 10 s  readings 232  Mac load 1.8
+ 44100 Hz  1.5 ms sends 125 us  CLEAN  restarts 0  Pi: gaps 0 late 0 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 1.12..2.15 ms  ppm -170..50  first fault -  readings 232  Mac load 2.4
+ 44100 Hz    1 ms sends 500 us  FAILED restarts 4  Pi: gaps 53112 late 21578 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 0.82..2.24 ms  ppm -232..-2  first fault 8 s  readings 230  Mac load 2.7
+ 44100 Hz    1 ms sends 125 us  FAILED restarts 1  Pi: gaps 42850 late 58044 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 0.67..1.75 ms  ppm -176..21  first fault 10 s  readings 231  Mac load 2.9
+ 44100 Hz 0.75 ms sends 125 us  FAILED restarts 14  Pi: gaps 68113 late 125674 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 0.57..2.68 ms  ppm -200..-25  first fault 9 s  readings 225  Mac load 2.8
+ 44100 Hz  0.5 ms sends 125 us  FAILED restarts 17  Pi: gaps 95448 late 170361 too_far 0 underruns 0  Mac: late cycles 1 underruns 0 skips 0  level 0.54..1.43 ms  ppm -269..-2  first fault 3 s  readings 225  Mac load 2.2
+back to (20, 500) : True
+ROUND DONE
