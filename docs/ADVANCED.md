@@ -8,7 +8,6 @@ A small system for the Raspberry Pi 4 with one job: it takes ETA audio from the 
 **[Download βETA OS](https://github.com/etaaudio/beta-os/releases/latest)** and [how to use it](music-card.md). For a **spare** SD card: everything on it is erased. From 1.2.0 on, new
 versions come over the network: press "Check for update" in ETA Player.
 
-**New here?** [Its history and tests](history.md), on one page.
 
 **Tried on one Raspberry Pi 4 with one DAC**, a Schiit Eitr 2, from a Mac. Nobody expects it to sound different from Lyte OS or ODE.
 
@@ -18,7 +17,7 @@ Measured on a real Raspberry Pi 4 with a Schiit Eitr 2 over the cable, card `bet
 
 | | |
 |---|---|
-| Interrupts, whole system, playing | **5 to 9 a second** once settled: 5 to 7 with a buffer of 300 ms, the same at 44.1 and 192 kHz ([details](results/zeeflow-conditions/README.md)), 6 to 9 with 2 to 20 ms ([details](results/fast-mode/README.md)). More for some seconds after a start or a change |
+| Interrupts, whole system, playing | **5 to 9 a second** once settled: 5 to 7 with a buffer of 300 ms, the same at 44.1 and 192 kHz, 6 to 9 with 2 to 20 ms. More for some seconds after a start or a change |
 | Interrupts, sound core | **1 a second** |
 | Memory in use | 86 to 89 MB |
 | Programs | 2 |
@@ -63,7 +62,6 @@ The price: the sound core never rests. What that costs in heat and power hasn't 
 | Read | For |
 |---|---|
 | [docs/designs/update-from-eta-player.md](designs/update-from-eta-player.md) | How updates over the network work, and how the Pi goes back if one fails |
-| [docs/results](results/README.md) | Everything we tried, newest first, with the numbers, failures included. A diary: older entries keep the numbers of their day |
 | [docs/music-card.md](music-card.md) | How to use the card |
 | [kernel](../kernel) | The small kernel, its changes, the first program, and the tests GitHub runs |
 | [rx](../rx) | The receiver. ETA's rules in it are Lyte OS's own |

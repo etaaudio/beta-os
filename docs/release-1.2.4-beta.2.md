@@ -36,7 +36,7 @@ When music starts or the USB cycle changes, the green light blinks and the red o
 
 **Tested on GitHub, in an emulator:** a minute of music without a gap, the DAC pulled for 3 and 30 seconds, buffers from 3 to 300 ms, USB cycles of 1, 5 and 10 ms, songs sent ahead, and an update over the network.
 
-**Known issue:** now and then the music stops for about 1.6 seconds and goes on by itself: [what we tried](https://github.com/etaaudio/beta-os/blob/main/docs/results/stops-and-starts/README.md).
+**Known issue:** now and then the music stops for about 1.6 seconds and goes on by itself. The cause isn't known yet.
 
 **Not in it yet:** native DSD, HATs, Wi-Fi on the Pi, the full hardening we want.
 
