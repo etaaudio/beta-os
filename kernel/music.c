@@ -29,11 +29,12 @@ static char port[IFNAMSIZ];
 static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode; } opt = { "Beta-OS", 20, 1, 0, 0, 0 };
 
 static int lamp = -1;   /* the Pi's pins, once the green light's is ours */
+static int red = -1, red_pin;   /* the same for the red light */
 static bool ok = true;   /* every check at the start went well */
 
 static void failed(const char *what) { ok = false; say("FAIL %s\n", what); }
 
-/* Through the pins, not FreeBSD's gpioled: that one would turn the red light off too. The Pi 4's green light is pin 42, lit when high, and the
+/* Through the pins, not FreeBSD's gpioled: that one would turn the red light off for good. The Pi 4's green light is pin 42, lit when high, and the
  * Pi's other chip with pins has only 8, so it refuses. No light: the music goes on without */
 enum { GREEN = 42 };
 static void find_light(const char *model)
@@ -48,11 +49,30 @@ static void find_light(const char *model)
     say("green light: %s\n", lamp >= 0 ? "found" : "none");
 }
 
+/* The red light is on that other chip, beside the SD card's voltage: only a pin with exactly this name will do. High is off, as the name says */
+static void find_red(const char *model)
+{
+    for (int i = 0; i < 4 && red < 0 && strstr(model, "Raspberry Pi 4"); i++) {
+        char dev[16];
+        snprintf(dev, sizeof dev, "/dev/gpioc%d", i);
+        int f = open(dev, O_RDWR | O_CLOEXEC);
+        struct gpio_pin p = { 0 };
+        for (; f >= 0 && red < 0 && p.gp_pin < 8 && !ioctl(f, GPIOGETCONFIG, &p); p.gp_pin++)
+            if (!strcmp(p.gp_name, "PWR_LED_OFF")) { red = f; red_pin = p.gp_pin; }
+        if (f >= 0 && red < 0) close(f);
+    }
+    say("red light: %s\n", red >= 0 ? "found" : "none");
+}
+
 static void light(bool steady)   /* each pass of the main loop: steady is written once, anything else blinks */
 {
     static bool on;
     static int was = -1, told = -1;
-    if (told != steady) say("%.1f s: green light: %s\n", now(), steady ? "steady" : "blinking");
+    if (told != steady) {
+        say("%.1f s: green light: %s\n", now(), steady ? "steady" : "blinking");
+        struct gpio_req off = { red_pin, steady };   /* the red light is on only while something isn't right */
+        if (red >= 0 && ioctl(red, GPIOSET, &off)) say("the red light refused: %s\n", strerror(errno));
+    }
     told = steady;
     on = steady || !on;
     struct gpio_req r = { GREEN, on };
@@ -345,6 +365,7 @@ int main(void)
     say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n", m, v, num("kern.hz"), num("hw.ncpu"), now());
     if (!out) failed("can't write to the card");
     find_light(m);
+    find_red(m);
     if (num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* ODE's layout, the best of seven ways: docs/results/cores */
     read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
     if (small) {
