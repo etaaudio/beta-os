@@ -1,0 +1,7 @@
+44100 Hz, buffer 200 ms, sends 4000 us, on en0: 48 s, gaps 0, late 0, underruns 0
+44100 Hz, buffer 200 ms, sends 2000 us, on en0: 563 s, gaps 0, late 0, underruns 0
+44100 Hz, buffer 20 ms, sends 500 us, on en0: 37 s, gaps 1, late 43, underruns 0
+44100 Hz, buffer 500 ms, sends 1000 us, on en0: 50 s, gaps 0, late 0, underruns 0
+192000 Hz, buffer 500 ms, sends 1000 us, on en0: 65 s, gaps 20, late 0, underruns 0
+192000 Hz, buffer 500 ms, sends 4000 us, on en0: 540 s, gaps -20, late 0, underruns 0
+path set to auto; etad is looking for the receiver there (eta status to watch) back to automatic
