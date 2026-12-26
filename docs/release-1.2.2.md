@@ -25,7 +25,7 @@ If you have one receiver, you don't need this version, and it won't sound differ
 
 **What a real Pi has shown with 1.2.0:** one Raspberry Pi 4, one DAC (Schiit Eitr 2), one Mac: 15 minutes of nearly silent streaming without a gap, 5 changes between 44.1 and 192 kHz, and three updates over the network. If an update doesn't start, the Pi goes back to the version before it by itself.
 
-**Known issue:** now and then the music stops for about 1.6 seconds and goes on by itself. This happened twice on the evening of 24 December, and with older versions too. The cause isn't known yet: [what we tried](https://github.com/etaaudio/beta-os/blob/main/docs/results/2026-12-24-stops-and-starts/README.md).
+**Known issue:** now and then the music stops for about 1.6 seconds and goes on by itself. This happened twice in one evening, and with older versions too. The cause isn't known yet: [what we tried](https://github.com/etaaudio/beta-os/blob/main/docs/results/stops-and-starts/README.md).
 
 **Not tested:** other DACs, a Windows or Linux computer, hours of play, rates above 192 kHz, heat. The sound core never rests, so the Pi may run warmer.
 
