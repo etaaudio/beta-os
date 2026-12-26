@@ -9,7 +9,7 @@ Takes about 3 minutes, on a Raspberry Pi 4 with a **spare** SD card. Everything 
 3. Wait 3 minutes. Soon after it starts there is a soft, steady tone for 10 seconds.
 4. Unplug the Pi, put the card in your computer and open `RESULTS.TXT`.
 
-Bad results are as useful as good ones: they all go into [docs/results](../docs/results/README.md).
+Bad results are as useful as good ones: they are all kept.
 
 What the answers mean: `OK` is a clean run. `NOT CLEAN` played with holes. `FAIL` says what stopped it. If there is no `RESULTS.TXT`,
 FreeBSD itself didn't start.

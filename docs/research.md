@@ -2,7 +2,7 @@
 
 2026-12-23. Read in the source: FreeBSD `main` for the drivers and `releng/15.1` for kernel options, NetBSD `trunk`, OpenBSD `master`.
 "Yes" means the code is there, not that it works on our Pi. What was run, in an emulator, is under "Tried". Since then FreeBSD
-plays on a real Pi 4: see [results](results/README.md).
+plays on a real Pi 4.
 
 ## Which BSD
 
@@ -40,11 +40,11 @@ plays on a real Pi 4: see [results](results/README.md).
 FreeBSD 15.1 in an emulator (QEMU) with its pretend USB sound device. That one is an older, slower kind without
 feedback, so this shows only that the way in works. The program is `usbtest/usbplay.c`.
 
-- **FreeBSD's own sound driver must stay off the DAC.** It leaves it turned down or silent ([results](results/README.md)).
+- **FreeBSD's own sound driver must stay off the DAC.** It leaves it turned down or silent.
 - **A program can take the DAC from FreeBSD's sound driver and play to it.** The recorded tone had no holes, in pieces of 1, 4, 8
   and 16 ms. With the computer busy with other work, two of the runs had holes.
-- **Larger pieces may not lower the USB interrupts.** From the source, not measured: the emulator can't show it
-  ([why](results/README.md)). FreeBSD asks for an interrupt with
+- **Larger pieces may not lower the USB interrupts.** From the source, not measured: the emulator can't show it.
+  FreeBSD asks for an interrupt with
   every packet (`xhci.c`, `XHCI_TRB_3_IOC_BIT`). A real DAC gets 8,000 packets a second, so up to 8,000 interrupts, held back only by
   `XHCI_IMOD_DEFAULT`. Linux asks once a piece.
 - That one number may be enough, but every packet also leaves two notes in a list of 232 (`XHCI_MAX_EVENTS`). At 10 ms that is about
