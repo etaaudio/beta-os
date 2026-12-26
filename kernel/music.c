@@ -310,7 +310,7 @@ int main(void)
     sysctlbyname("kern.ident", v, &n, NULL, 0);
     emulator = strstr(m, "dummy-virt") != NULL;
     say("\nBETA OS, music card\n%s, kernel %s, clock %ld, cores %ld, started in %.1f s\n%s", m, v, num("kern.hz"), num("hw.ncpu"), now(), out ? "" : "FAIL can't write to the card\n");
-    if (num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* ODE's layout, the best of seven ways: docs/results/2026-12-24-cores */
+    if (num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* ODE's layout, the best of seven ways: docs/results/cores */
     read_options(small ? "/card/BETA.TXT" : "/boot/efi/BETA.TXT");
     if (small) {
         if (!set("hw.usb.owner_collects", 1) || !set("kern.eventtimer.quietcpu", opt.sound_core > 0 ? opt.sound_core : -1) || !set("kern.timecounter.alloweddeviation", 0)) say("FAIL no such switch\n");
