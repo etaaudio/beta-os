@@ -10,6 +10,28 @@ The safe preset: 20 ms waiting for the DAC, as in Lyte OS's best tested setting 
 the tone. The other settings are there to learn from and some will fail. It was added after the runs below,
 which had 16 or 32 ms.
 
+## 2026-12-25: buffers under 5 ms on a direct cable, by send cycle
+
+Real Pi 4 (βETA OS 1.2.2), ETA 1.2.1 on a Mac, one cable between them, 44.1 kHz, pure silence, USB cycle on automatic, one minute each ([raw](2026-12-25-direct-cable)).
+Counted gaps by buffer (down) and send cycle (across); "-": the sends don't fit.
+
+| | 2 ms | 1 ms | 0.5 ms | 0.25 ms | 0.125 ms |
+|---|---|---|---|---|---|
+| 4 ms | 1 | 0 | 11 | 0 | 0 |
+| 3 ms | - | 2 | 14 | 0 | 0 |
+| 2 ms | - | 3,957 | 34 | 0 | 0 |
+| 1.5 ms | - | - | 21,903 | 9 | 0 |
+| 1 ms | - | - | 53,112 | 75,260 | 42,850 |
+| 0.75 ms | - | - | - | 45,940 | 68,113 |
+| 0.5 ms | - | - | - | 85,002 | 95,448 |
+
+- **1 ms and below failed at every send cycle,** with 1 to 17 restarts in the minute.
+- **2 to 4 ms had no gaps with sends of 0.25 or 0.125 ms.** With 0.5 ms all three had some.
+- At 0.5 ms sends: 20, 10 and 5 ms had none, 6 ms had one. That one is not explained.
+- **Weak points:** one minute each and no repeats. 2 to 4 ms with 0.5 ms sends ran in the first round, most others in the second, so something else on the Mac could have added to those.
+  No other sample rate was played, and there was no matching round through the switch, so this doesn't show what the direct cable changes.
+- The first try at a round, through the switch, was stopped within its first minute and gave no numbers.
+
 ## 2026-12-25: playing in sync, on computers only
 
 ETA's own Linux sender to two copies of the receiver, pretend DACs 100 ppm apart ([run](https://github.com/etaaudio/lyte-os/actions/runs/51834110558), middle of about 160 samples a round):
