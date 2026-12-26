@@ -10,7 +10,12 @@ permissions:
   contents: read
 
 jobs:
+  tested:   # the pull request had exactly these files and passed: not tested again
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    uses: etaaudio/ETA/.github/workflows/tested.yml@main
   kernel:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     name: ${{ matrix.conf }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -28,8 +33,8 @@ jobs:
         with: { name: "${{ matrix.conf }}", path: "kernel.bin\nkernel.elf\nroot/receiver\nroot/sbin/init\n*.wav.xz\n*.log\npi4.txt\nresults.txt\nconsole.txt\nbuild.txt\ntoolchain.txt", if-no-files-found: ignore, retention-days: 14 }
   cores:   # the same kernel, its cores used in different ways
     name: Cores, ${{ matrix.what }}
-    needs: kernel
-    if: ${{ !cancelled() }}
+    needs: [tested, kernel]
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
