@@ -4,7 +4,7 @@ Real Pi 4 with βETA OS 1.2.0, Schiit Eitr 2, ETA 1.1.9 on a Mac, over the netwo
 
 ## The stops: not seen again
 
-At 18:51:05 and 18:51:59 that evening, the Mac heard nothing from the Pi for 500 ms, gave up, and streamed again 1.6 to 1.7 s later. The Pi hadn't restarted. ETA's log shows the same with older
+Twice, 54 s apart, the Mac heard nothing from the Pi for 500 ms, gave up, and streamed again 1.6 to 1.7 s later. The Pi hadn't restarted. ETA's log shows the same with older
 versions: 134 of 2,033 streams before 1.2.0-beta.3, 5 of 13 with it, 2 of 9 with 1.2.0. Some of those are cables pulled on purpose and other tests, so the numbers can't be compared.
 
 | 5 minutes each, 44.1 kHz | Mac's load, 1 minute, highest or last | Streams lost | Gaps | Longest answer to ping, 5 a second | Mac late by more than 100 ms |

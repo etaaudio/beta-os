@@ -37,7 +37,7 @@ ODE's Pure mode gives core 0 to USB and the system, core 1 to every other progra
 - Core 2 has nothing to do once the sound core collects.
 - Not shown here: the Pi's own network port and USB, its timing, its heat.
 
-After this the user decided: the network is always collected. The switches for that, for collecting USB, for the quiet clock and for the groups are gone.
+Decided after this: the network is always collected. The switches for that, for collecting USB, for the quiet clock and for the groups are gone.
 
 ## Once more: the totals are the same, the sound core is not
 

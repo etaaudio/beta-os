@@ -17,7 +17,7 @@ Code: patch 0004, `rx/net.c`, `rx/usb.c`; card `beta-os-music3`, kernel from
 
 "Exact": every sample there and in its place, to within a rounding step, as QEMU's DAC plays at 240/255 of full volume.
 
-## On the real Pi 4 (Schiit Eitr 2, 44.1 kHz/16 bit, 20 ms buffer, a podcast)
+## On the real Pi 4 (Schiit Eitr 2, 44.1 kHz/16 bit, 20 ms buffer)
 
 | | Before (`beta-os-music2`), cable | Cable | Wi-Fi |
 |---|---|---|---|

@@ -51,7 +51,7 @@ This kernel was GitHub's from commit b38b762, with our two programs replaced on 
 
 ## 10 minutes at the safe preset, our small kernel: nothing missing
 
-20 ms buffer, 0.5 ms sends, 44.1 kHz/16 bit, over the cable, real music. 396 readings (`small-kernel-10-minutes.csv`: time, state, receiver, rate, format, send
+20 ms buffer, 0.5 ms sends, 44.1 kHz/16 bit, over the cable, real music. 396 readings (`small-kernel-10-minutes.csv`: seconds, state, receiver, rate, format, send
 in µs, buffer, level, ppm, interrupts, memory, stream, then the receiver's gaps, late, dry and the sender's gaps, dry, dropped).
 
 - Gaps 0, late 0, ran dry 0, dropped 0. The music was stopped and started once, after 8 minutes.
@@ -61,25 +61,24 @@ in µs, buffer, level, ppm, interrupts, memory, stream, then the receiver's gaps
 
 ## Unplugging the DAC on the real Pi, our small kernel: the music came back both times, without a restart
 
-Same evening, same settings, seen from ETA on the Mac:
+Same settings, seen from ETA on the Mac:
 
 | | Short | Long |
 |---|---|---|
-| DAC lost, stream ended | 22:28:05 | 22:28:20 |
-| Music again | 22:28:15 | 22:29:05 |
+| Music back after | 10 s | 45 s |
 | Interrupts a second meanwhile | not seen | 40 to 50 |
 | Gaps, late, dry afterwards | 0 | 0 |
 
-The times hold the time the plug was out, which was not clocked. The owner: "it didn't reboot like lyte". Lyte OS's newer repairs have not been on a Pi yet.
+The times hold the time the plug was out, which was not clocked. Lyte OS's newer repairs have not been on a Pi yet.
 
 Memory: 96.3 MB before, 98.1 MB after two new streams. So a start does not take 8 MB each time, but it still grows.
 
-**One gap** with 15 late packets at 22:27:04, in the stream before that, while the listener paused and played ten times. Those pauses did not reach the Pi:
+**One gap** with 15 late packets in the stream before that, during ten pauses. Those pauses did not reach the Pi:
 the player went on with silence. Whether Mac, cable or Pi was late isn't known.
 
 ## The network cable, and other formats, on the real Pi
 
-- **Network cable out and in:** ETA lost the Pi at 22:30:15, music again at 22:30:38, without a restart. Most of that the cable was out: "it came back quick after plugging in".
+- **Network cable out and in:** music back 23 s after ETA lost the Pi, without a restart. Most of that the cable was out.
 - **Silent files through ETA's own player,** 22 s each, 20 ms and 0.5 ms sends, picture from ETA's side:
 
 | | Started within | Buffer | Gaps, late, dry | Interrupts a second | Memory |

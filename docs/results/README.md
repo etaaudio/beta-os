@@ -46,18 +46,18 @@ Real Pi 4 (βETA OS 1.2.2) on a network cable, ETA 1.2.4 and 1.2.5 on a Mac on 5
 | 20 ms | 0.5 ms | 44.1 kHz | 2 | 48 packets late |
 
 - **ETA's default on Wi-Fi becomes 200 ms with 4 ms sends.** The cable keeps 20 ms with 0.5 ms.
-- **While the user listened,** not a planned test: 500 ms with 1 ms sends had 20 gaps in 65 s at 192 kHz while the Mac was busy building; with 4 ms sends there were none in 540 s (the raw line says -20: the counter had started again). 200 ms with 2 ms sends had none in 563 s at 44.1 kHz, so the case for 4 ms rests on one gap at 192 kHz. The minute above didn't repeat the 20 gaps.
-- **Our own mistake:** the first round didn't notice that the user had started a song, stopped it once and changed the settings under it. It now waits for a quiet minute and gives up when something plays.
+- **Not a planned test:** 500 ms with 1 ms sends had 20 gaps in 65 s at 192 kHz while the Mac was busy building; with 4 ms sends there were none in 540 s (the raw line says -20: the counter had started again). 200 ms with 2 ms sends had none in 563 s at 44.1 kHz, so the case for 4 ms rests on one gap at 192 kHz. The minute above didn't repeat the 20 gaps.
+- **Our own mistake:** the first round ran while other music played, and changed its settings. It now waits for a quiet minute and gives up when something plays.
 - **Weak points:** one minute each, no repeats, one Mac in one room. The Mac was busy in some of the rounds.
 
 ## 2026-12-25: a song that goes on after a restart, on the real Pi
 
 Read from ETA's log afterwards, not a planned test. The real Pi with βETA OS, ETA 1.2 on a Mac, 20 ms buffer, 0.5 ms sends, 192 kHz.
 
-- **The repair of the stops in the middle of a song holds here.** At 17:22:45 a stream had to be opened anew in a song. It then played for 6 minutes, until 17:28:44, without a stop. With the old fault (below) there was one about every 37 s.
+- **The repair of the stops in the middle of a song holds here.** A stream had to be opened anew in a song. It then played for 360 s without a stop. With the old fault (below) there was one about every 37 s.
   That is one case; it wasn't repeated.
-- **Not explained:** that stop itself, 2.0 s after a skip to the next song, and one at 17:59:58, 0.3 s after a song was started. No setting was changed just before either.
-  The other 7 stops between 17:00 and 18:23 came within 0.4 s of a change of buffer or USB block, which closes the stream on purpose.
+- **Not explained:** that stop itself, 2.0 s after a skip to the next song, and one 0.3 s after a song was started. No setting was changed just before either.
+  The other 7 stops in 83 minutes came within 0.4 s of a change of buffer or USB block, which closes the stream on purpose.
 
 ## 2026-12-25: ETA's shared code on FreeBSD, in the emulator only
 
@@ -104,7 +104,7 @@ ETA's own Linux sender to two copies of the receiver, pretend DACs 100 ppm apart
 
 ## 2026-12-25: the first music from 1.2.1 on the real Pi, and small buffers that stop
 
-Read from ETA's log afterwards, not a planned test: the owner tried settings while listening. ETA 1.1.12, Schiit Eitr 2, 192 kHz/32 bit unless noted. The update from ETA Player took 34 s, from 07:44:06 to 07:44:40.
+Read from ETA's log afterwards, not a planned test. ETA 1.1.12, Schiit Eitr 2, 192 kHz/32 bit unless noted. The update from ETA Player took 34 s.
 A stop is "receiver is IDLE but we are streaming": the receiver closed the stream and ETA opened a new one. Stops within 0.3 s of a change of buffer or USB block are left out, as those close it on purpose.
 
 | Version | Buffer | Sends | Played | Stops |
@@ -129,14 +129,14 @@ A stop is "receiver is IDLE but we are streaming": the receiver closed the strea
   has been late for 50 ms the receiver ends the stream (`LOST_MS` in `rx/eta.c`), ETA opens a new one in the middle of the song, and it starts over.
 - **How well that fits:** [the same rule replayed over the log's times](2026-12-25-stops-mid-song/predicted.txt) accounts for all 14 stops. The 8 that began at the limit came within 0.9 s of the prediction, for example 37.1 s
   predicted and 36.9 s seen at 20 ms. The other 6 are up to 2.4 s off. No reopened stream went on more than 2 s past its predicted stop. Reproduced the same day in ETA's own code: after such a
-  reopening it took a level of 20 ms for 1,010 ms, and ETA on the owner's Mac showed -500 ppm. The fault is in ETA Player on the Mac since ETA 1.1.5. The repair
+  reopening it took a level of 20 ms for 1,010 ms, and ETA on that Mac showed -500 ppm. The fault is in ETA Player on the Mac since ETA 1.1.5. The repair
   ([eta-sender 34](https://github.com/etaaudio/eta-sender/pull/34)) reads 20.3 ms in the same test. It came out in ETA 1.1.13 the same day, and [a reopened song played on](#2026-12-25-a-song-that-goes-on-after-a-restart-on-the-real-pi) on the real Pi.
 - **What it means:** the first change of a setting or dropout in a song sets it off, at 20 ms too, there with a stop about every 37 s until the next song. Music from other Mac apps isn't affected. The table above
   says nothing about which settings are good.
-- **Our mistake:** the first version of this entry, and what we told the owner, blamed one small delay. In [a simulation of the receiver](2026-12-25-stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
+- **Our mistake:** the first version of this entry blamed one small delay. In [a simulation of the receiver](2026-12-25-stops-mid-song/stops.txt) single hold-ups of up to 40 ms never end a stream; only packets that stay late do.
 - **Not new in 1.2.1,** as far as runs this short can show. The safe preset hasn't been played on 1.2.1 yet, nor have USB blocks of 5 and 10 ms on a real Pi.
-- **One other stop that night has a cause:** at 00:53:20, "no STATUS for 500 ms; last packet 1218 ms ago". The network cable was being plugged in; ETA saw the adapter 0.9 s later. The two stops of 24 December stay unexplained.
-- **"It doesn't play":** ETA on the Mac was in Standby from 07:38:09 to 07:49:07, so nothing was sent. Not a fault of the Pi.
+- **One other stop has a cause:** "no STATUS for 500 ms; last packet 1218 ms ago". The network cable was being plugged in; ETA saw the adapter 0.9 s later. The two stops of 24 December stay unexplained.
+- **"It doesn't play":** ETA on the Mac was in Standby for 11 minutes, so nothing was sent. Not a fault of the Pi.
 
 ## 2026-12-25: 1.2.1, USB blocks of 5 and 10 ms, in the emulator only
 

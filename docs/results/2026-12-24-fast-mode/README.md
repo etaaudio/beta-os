@@ -21,7 +21,7 @@ the smallest the DAC has. Running dry no longer counts as a broken DAC. 20 ms st
 - Memory: 86.6 to 88.9 MB.
 - A first try measured nothing: another sender (BAE) was playing to the Pi, which turned ETA away as it should. It is not in the file.
 - **Music at 5 ms, 6.5 minutes:** 44.1 kHz, 16 bit, the Mac's own sound output, sends of 0.5 ms: 0 gaps, 0 late packets, never dry, 6 interrupts a second, 1 on
-  the sound core, 88.9 MB. The user stopped the test there.
+  the sound core, 88.9 MB.
 - **The level isn't steady in that music:** readings from 2.6 to 9.2 ms in the first two minutes, 5 to 8 after that, and the sender's correction went from -34 to
   -253 ppm. No gap came of it. Not looked into; it is the sender's side.
 - Not shown: rare gaps over hours, music at other rates at these sizes, a Windows or Linux sender.

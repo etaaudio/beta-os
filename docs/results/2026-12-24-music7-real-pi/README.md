@@ -22,5 +22,5 @@ About 20 s counted per row (49 s for the first). [Raw](short-tests.txt), except 
 - **Went wrong in the test:** the 10 ms setting didn't take in the first 0.125 ms run at 10 ms, so that run was at 20 ms (sixth line of the raw file).
   The reason isn't known. Repeated with a longer pause it took.
 
-**Not shown:** rare gaps. The ten minutes at the safe preset were stopped after 49 s, at the user's wish for short tests. Also not tried: under
+**Not shown:** rare gaps. The ten minutes at the safe preset were stopped after 49 s. Also not tried: under
 10 ms (that receiver allowed no less; [the next card does](../2026-12-24-fast-mode/README.md)), other DACs, temperature, and how much the Pi 4 build itself brings.

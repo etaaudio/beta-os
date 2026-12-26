@@ -1,5 +1,5 @@
 # five set-ups by turns, three rounds, each in another order
-cd /private/tmp/claude-502/s/799293921044/scratchpad/cores
+cd "$(dirname "$0")"
 typeset -A L; L=(1 "maxcpus=1" 2 "maxcpus=2" 2own "maxcpus=2 isolcpus=1 nohz_full=1" 4 "maxcpus=4" 4own "maxcpus=4 isolcpus=1 nohz_full=1")
 for r in ${@:-1 2 3}; do case $r in 1) o=(1 2 2own 4 4own);; 2) o=(4own 4 2own 2 1);; *) o=(2own 1 4own 2 4);; esac
  for c in $o; do g=$c-$r.log; rm -f $g

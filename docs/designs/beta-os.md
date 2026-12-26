@@ -54,7 +54,7 @@ Step 1 comes before any kernel work because it costs least and decides most.
 
 ## Proposal for steps 3 and 4, second version (2026-12-23)
 
-**Status:** changes 1 and 2 are built (`kernel/0001-*.patch`, `0002-*.patch`; the owner's go-ahead, 2026-12-23: "tests in emulation are good enough"):
+**Status:** changes 1 and 2 are built (`kernel/0001-*.patch`, `0002-*.patch`, 2026-12-23):
 11 to 14 a second without USB in the emulator, from about 493 ([results](../results/README.md)). Change 3 waits for a Pi, and the network port's own collecting comes
 first (`docs/research.md`, ZeeFlow). Where this text and the patches differ, the patches hold: a cushion of 6 pieces of 4 ms, interrupts again when nobody has collected for 50 ms.
 
@@ -141,7 +141,7 @@ A suspicion for the last one: collecting waits for transfers that never finish. 
 **Rules for the receiver (step 5):**
 
 - A sender that stays more than 50 ms behind: end the stream, so that ETA starts a new one.
-- A lost DAC may restart the Pi. The owner: "a restart is ok on an embeded device". About 9 seconds after the loss, never twice within
+- A lost DAC may restart the Pi. About 9 seconds after the loss, never twice within
   9 seconds, and not if the DAC is back and works.
 
 ## Ways it could go wrong

@@ -25,7 +25,7 @@ for l in open('/Library/Logs/ETA/etad.log',errors='replace'):
             if song: pred=None; ppm=RIGHT
             else: ppm=max(-500,ppm-20*d)
             nxt=None if song else need(p0,cur,200)[0]
-            if d>1: print(f'{m[1][11:]} {cur:5} ms  ran {d:5.1f} s  {"STOPPED " if own else "closed  "} predicted stop: {"none (song start)" if song else "%.1f s"%nxt}   offset at start {p0:.0f}')
+            if d>1: print(f'{cur:5} ms  ran {d:5.1f} s  {"STOPPED " if own else "closed  "} predicted stop: {"none (song start)" if song else "%.1f s"%nxt}   offset at start {p0:.0f}')
         start=None
     if b: cur=float(b[1]); chg=t
     if 'send cycle' in x or 'USB blocks of' in x: chg=t

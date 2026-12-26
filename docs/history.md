@@ -23,25 +23,25 @@ It uses 86 to 89 MB of memory. The price: one of the four processor cores never 
 
 | When | What happened |
 |---|---|
-| 23 December 2026, 14:38 | Research into FreeBSD, NetBSD and OpenBSD, and a first plan |
-| 15:14 | First test in an emulator: can FreeBSD play straight to a USB DAC? |
-| 16:49 | Our own small kernel plays in the emulator |
-| 22:03 | **First music on a real Pi**, with standard FreeBSD |
-| 22:15 | Our small kernel plays on the real Pi |
-| 22:25 | 10 minutes of music with nothing missing |
-| 22:29 | The DAC is unplugged twice, and the music comes back without a restart |
-| 23:32 | About 10 interrupts a second on the real Pi |
-| 24 December, 09:06 | Buffers of 5 and 4 ms work, 3 and 2 ms lose sound |
-| 09:16 | 6.5 minutes of music at a 5 ms buffer, nothing missing |
-| 10:42 | First public test version |
-| 11:22 | **Version 1.1.0**, the first normal one |
-| 12:09 | 1.1.1-beta.1, a test version with two repairs for unusual DACs. Not tried on a real Pi yet |
-| Afternoon | Tests of fast pausing, and of a safe way to update the card (below) |
-| 16:20 | **The first update over the network on a real Pi.** The card stayed in the Pi |
-| 16:28 | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
-| Evening | **The first update from ETA Player**, to 1.2.0-beta.3 |
-| Evening | **Version 1.2.0**, a normal release: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same evening |
-| 25 December, 07:43 | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. The real Pi took it from ETA Player a minute later, and plays. The new cycles are only tested in the emulator |
+| 23 December | Research into FreeBSD, NetBSD and OpenBSD, and a first plan |
+| | First test in an emulator: can FreeBSD play straight to a USB DAC? |
+| | Our own small kernel plays in the emulator |
+| | **First music on a real Pi**, with standard FreeBSD |
+| | Our small kernel plays on the real Pi |
+| | 10 minutes of music with nothing missing |
+| | The DAC is unplugged twice, and the music comes back without a restart |
+| | About 10 interrupts a second on the real Pi |
+| 24 December | Buffers of 5 and 4 ms work, 3 and 2 ms lose sound |
+| | 6.5 minutes of music at a 5 ms buffer, nothing missing |
+| | First public test version |
+| | **Version 1.1.0**, the first normal one |
+| | 1.1.1-beta.1, a test version with two repairs for unusual DACs. Not tried on a real Pi yet |
+| | Tests of fast pausing, and of a safe way to update the card (below) |
+| | **The first update over the network on a real Pi.** The card stayed in the Pi |
+| | [1.2.0-beta.3](https://github.com/etaaudio/beta-os/releases/tag/v1.2.0-beta.3), the first public test version that can be updated this way |
+| | **The first update from ETA Player**, to 1.2.0-beta.3 |
+| | **Version 1.2.0**, a normal release: updates over the network, repairs for unusual DACs, and a shorter start. On the real Pi the same day |
+| 25 December | **Version 1.2.1**, now the normal one: USB cycles of 5 and 10 ms to choose from. The real Pi took it from ETA Player, and plays. The new cycles are only tested in the emulator |
 
 ## Tests on the real Pi
 

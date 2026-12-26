@@ -37,7 +37,7 @@ second with ODE's layout and our programs built with LTO). How often the receive
 
 - No gain shown: the Pi 4 kernels were 1 % slower here. But this is Apple's processor, not the one they are tuned for. Only the Pi can tell.
 - GitHub's figures (90,000 to 137,000) come from a different machine each and can't be compared.
-- The user decided on Pi builds for the future: -O2 for the Pi 4, as -O3 showed no clear gain over it.
+- Decided: from now on Pi builds, -O2 for the Pi 4, as -O3 showed no clear gain over it.
 
 ## An idea that does more than any compiler: copying in blocks
 
