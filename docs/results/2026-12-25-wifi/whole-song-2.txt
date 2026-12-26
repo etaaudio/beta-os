@@ -1,0 +1,7 @@
+load 43.50830078125
+receiver Beta-OS | packets of 1452 | buffer 500 ms
+  ended by the receiver after 21.8 s; last report 607 ms before | speed 4: 49 Mbit/s, sent 85644, lost 36 (0.04 %) | silence: gaps 1 late 0 dry 7 | level 0..479 ms | longest without a report 1693 ms | Mac: queue full 0, latest 1691 ms | pauses over 250 ms ['20.1s:1693ms/Mac 18ms'] | load 37
+speed 3: 37 Mbit/s, sent 129428, lost 0 (0.00 %) | silence: gaps 0 late 0 dry 0 | level 390..479 ms | longest without a report 178 ms | Mac: queue full 0, latest 173 ms | pauses over 250 ms [] | load 44
+speed 8: 98 Mbit/s, sent 258876, lost 0 (0.00 %) | silence: gaps 0 late 0 dry 0 | level 388..474 ms | longest without a report 228 ms | Mac: queue full 0, latest 294 ms | pauses over 250 ms [] | load 24
+speed 4: 49 Mbit/s, sent 172575, lost 0 (0.00 %) | silence: gaps 0 late 0 dry 0 | level 344..481 ms | longest without a report 233 ms | Mac: queue full 0, latest 194 ms | pauses over 250 ms [] | load 16
+BURSTS DONE

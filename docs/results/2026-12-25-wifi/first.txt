@@ -1,0 +1,5 @@
+ETA 1.2.4 | receiver Beta-OS 1.2.2 | READY | buffer 20 ms cycle 500 us | ppm 64.68
+waited 0 s for the updater
+round wifi-1 | cable  | was (20, 500) | usb auto False
+on en0
+ 44100 Hz   20 ms sends 500 us  FAILED restarts 0  Pi: gaps 2 late 48 too_far 0 underruns 0  Mac: late cycles 0 underruns 0 skips 0  level 19.82..32.22 ms  ppm -80..63  first fault 33 s  readings 230  Mac load 8.4
