@@ -21,9 +21,9 @@
 4. Put the card in the Pi. Connect the DAC to a blue USB socket, then the network cable straight to your computer, then the power.
 5. **Beta-OS** shows up in ETA Player by itself. Play, and turn the amp up slowly.
 
-New versions come over the network: press **Check for update** in ETA Player. More help: [how to use the card](docs/music-card.md).
+New versions come over the network: press **Check for update** in ETA Player on a Mac. More help: [how to use the card](docs/music-card.md).
 
-It has been tried on one Pi 4 with one DAC, from a Mac. Under the [MIT licence](LICENSE); FreeBSD and the Pi's start-up files keep [their own](NOTICE.md).
+Version 1.2.0 was tried on one Pi 4 with one DAC, from a Mac. The newest version hasn't been tried on a real Pi yet. Under the [MIT licence](LICENSE); FreeBSD and the Pi's start-up files keep [their own](NOTICE.md).
 
 ---
 

@@ -3,7 +3,7 @@
 A draft: not approved. The facts behind it are in [research.md](../research.md).
 
 **Overtaken.** Kept as the plan was written, with its numbers and its "not yet". Steps 1 to 6 have run on a real Pi 4 in some form, except the
-full hardening and starting without U-Boot. The goal of under 200 interrupts a second is met with 5 to 9. Where it stands: [README](../../README.md).
+full hardening and starting without U-Boot. The goal of under 200 interrupts a second is met with 5 to 9. Where it stands: [Advanced](../ADVANCED.md#where-it-stands).
 
 ## Why
 
@@ -127,7 +127,7 @@ its own start-up software; if that fails, by U-Boot.
 
 ## What Lyte OS showed on a real Pi 4
 
-The same idea, on Linux: [its measurements](https://github.com/etaaudio/lyte-os/blob/main/README.md). It is a different kernel, so this says what to expect here, not what we have.
+The same idea, on Linux: [its measurements](https://github.com/etaaudio/lyte-os/blob/main/docs/ADVANCED.md#measured). It is a different kernel, so this says what to expect here, not what we have.
 
 | Tried there | Result | For βETA OS |
 |---|---|---|
