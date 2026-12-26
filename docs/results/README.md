@@ -14,7 +14,12 @@ which had 16 or 32 ms.
 
 The Pi's green light now does what Lyte OS's does: steady when the DAC takes sound, fast blinking otherwise. The first program sets pin 42 (lit when high, from the Pi's own
 device tree) through FreeBSD's `gpioc`, which the kernel already had. FreeBSD's `gpioled` was left out: by the same device tree it would have turned the red light off.
-**No emulator showed a light. Whether pin 42 lights up is for the real Pi.** Run in an emulator (QEMU 8.2) on a Mac, not on GitHub:
+**No emulator showed a light. Whether pin 42 lights up is for the real Pi.** 
+
+**On GitHub** (run 51954776553) everything passed the first time: all 12 parts of the music test on both kernels, and an update over the network. Interrupts in the usual layout,
+playing: 1021 and 1022 a second in all, 5.7 and 5.9 on core 1; 1.2.3 had 1019 and 1022, 5.2 and 5.7. Nearly all are the emulated DAC's.
+
+**Before that, in an emulator (QEMU 8.2) on a Mac:**
 
 | Test | Result |
 |---|---|
@@ -26,7 +31,8 @@ device tree) through FreeBSD's `gpioc`, which the kernel already had. FreeBSD's 
 | Clock interrupts a second while it played, core 1, where the first program runs | old: 2.7 and 3.0, new: 2.5 and 2.6 |
 | The same on core 0, ten starts each without music | old: 5 to 18, new: 5 to 21, about 12 and 10 on average |
 
-- **Not explained:** in two of the new program's music runs core 0's clock stood near 30 a second from the start on. Ten more starts didn't show it again. To be looked at on the real Pi.
+- **Not from the light, and not explained:** in two of the new program's music runs on the Mac core 0's clock stood near 30 a second, and once on GitHub at 53. Older versions
+  did it too, now and then: 61 with 1.2.2, 50 on main the same day, 32 to 37 before that. The sound was whole. To be looked at on the real Pi.
 - **Our mistake:** the first try ran both kernels' tests at once, on one network port, and with QEMU 10, where MUSICCHECK stops in FreeBSD's SD card driver before our program starts.
 - The emulated Pi 4 printed nothing, as before.
 - When a stream starts or the USB blocks change, the DAC starts again and the light blinks for about 2 s.
