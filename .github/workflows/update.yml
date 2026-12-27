@@ -4,6 +4,7 @@ name: Update
 on:
   workflow_dispatch:
   push:
+    branches: ['**']   # not tags: a release's commit passed on its branch
     paths: [kernel/*.h, kernel/music.c, kernel/update-*, kernel/make-two-places.sh, kernel/build.sh, rx/*, eta-update/**, .github/workflows/update.yml]
 
 permissions:
