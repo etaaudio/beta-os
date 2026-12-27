@@ -4,6 +4,7 @@ name: Kernel
 on:
   workflow_dispatch:
   push:
+    branches: ['**']   # not tags: a release's commit passed on its branch
     paths: ["kernel/**", "rx/**", "lyte-os", "eta-usb", "usbtest/*.c", "usbtest/*.h", ".github/workflows/kernel.yml"]
 
 permissions:

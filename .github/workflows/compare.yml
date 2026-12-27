@@ -4,6 +4,7 @@ name: Compare
 on:
   workflow_dispatch:
   push:
+    branches: ['**']   # not tags: a release's commit passed on its branch
     paths: ["compare/**", ".github/workflows/compare.yml"]
 
 permissions:
