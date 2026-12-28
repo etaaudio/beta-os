@@ -5,7 +5,11 @@ ident		MUSIC
 device		virtio
 device		virtio_pci
 device		vtnet
-# says why a DAC would not connect, and lets the card's loader.conf set how long USB waits (hw.usb.timings)
+# says why a DAC would not connect, and lets us set how long USB waits, in ms. FreeBSD's own are 300, 20 and 10. For DACs behind USB isolators,
+# which can be slow to wake up; not tried on a real one yet. In here, so that an update brings them; the card's loader.conf goes first
 options 	USB_DEBUG
+envvar		hw.usb.timings.port_powerup_delay=2000
+envvar		hw.usb.timings.port_reset_recovery=200
+envvar		hw.usb.timings.set_address_settle=100
 # for the Pi 4's own processor, which has no crypto instructions
 makeoptions	COPTFLAGS="-O2 -pipe -mcpu=cortex-a72+nocrypto"
