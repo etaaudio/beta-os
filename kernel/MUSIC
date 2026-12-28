@@ -5,5 +5,7 @@ ident		MUSIC
 device		virtio
 device		virtio_pci
 device		vtnet
+# says why a DAC would not connect, and lets the card's loader.conf set how long USB waits (hw.usb.timings)
+options 	USB_DEBUG
 # for the Pi 4's own processor, which has no crypto instructions
 makeoptions	COPTFLAGS="-O2 -pipe -mcpu=cortex-a72+nocrypto"
