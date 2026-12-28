@@ -24,12 +24,13 @@ It won't sound different. 2.0.0 speaks the same language as ETA 2.4.0, so there 
 **Suggested settings:** a 20 ms buffer, which it starts with. For low latency, 5 ms. Less than that may have gaps.
 
 **What a real Pi has shown:** one Raspberry Pi 4, one DAC (Schiit Eitr 2), one Mac.
+- With this version: the update from ETA Player, over the network, and music after it.
 - With an earlier version and ETA 2.3.0: DSD256 made into PCM, whole songs stored on the Pi, jumping within a song, and going on to the next one. No dropouts were counted.
 - With 1.2.4-beta.2: stored music at 192 kHz played on without a gap while the network cable was out for 38 seconds, and went on when it was back.
 - With 1.2.4-beta.1: the green light.
 - With 1.2.0: 15 minutes of nearly silent streaming without a gap, 5 changes between 44.1 and 192 kHz, and three updates over the network. If an update doesn't start, the Pi goes back to the version before it by itself.
 
-**Not tried on a real Pi yet:** this exact version with its three fixes, and playing in sync with other receivers.
+**Not tried on a real Pi yet:** the three rare cases that this version fixes, and playing in sync with other receivers.
 
 **Shown on a computer:** the three fixes, with a pretend DAC and network. Two receivers with this code and pretend DACs stay 8 to 12 millionths of a second together. In an emulator: music, songs sent ahead with lost packets and without a network, and an update over the network.
 
