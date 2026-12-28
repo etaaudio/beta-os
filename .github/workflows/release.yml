@@ -29,7 +29,7 @@ jobs:
         run: |
           [ "$(./mkupdate --public)" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
           before=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
-          step="--previous ${before#v}"; case $(cat VERSION) in 2.0.0|2.3.0) step=--any-version;; esac   # jumps that are meant: βETA OS takes the number of all ETA projects
+          step="--previous ${before#v}"; case $(cat VERSION) in 2.0.0|2.3.0|2.4.0) step=--any-version;; esac   # jumps that are meant: βETA OS takes the number of all ETA projects
           ./mkupdate $step --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
