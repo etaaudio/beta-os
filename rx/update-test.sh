@@ -13,3 +13,4 @@ head -c 3000001 /dev/urandom >"$d/system"
 cc -g -O1 -std=c11 -Wall -Wextra -fsanitize=address,undefined $i -DVERSION='"1.2.0-beta.1"' -DUPDATE_KEYS="{ $key }" \
     rx/update-test.c rx/update.c rx/update_check.c "$p/eta_proto.c" $s -o "$d/test"
 "$d/test" "$d/new" "$d/old"
+cc -g -std=c11 -Wall -Wextra -fsanitize=address,undefined rx/usb-error-test.c -o "$d/usb" && "$d/usb"
