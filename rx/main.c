@@ -103,6 +103,7 @@ static bool find_dac(void)   /* at the lowest rate and the largest sample size *
 }
 
 bool rx_update_busy(uint64_t now) { return update_busy(now); }
+const char *rx_other(void) { return update_other(); }
 bool rx_update(const uint8_t id[ETA_DEVID_LEN], bool playing, const uint8_t *b, size_t n, uint64_t now, uint8_t is[2], uint32_t *place)
 {
     update_answer a;

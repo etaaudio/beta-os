@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sends an update to a receiver, as ETA will:   update-send.py <address%adapter, or ff02::1%adapter> version | send <file.update> [cut | half] | keep <version>
+"""Sends an update to a receiver, as ETA will:   update-send.py <address%adapter, or ff02::1%adapter> version | send <file.update> [cut | half] | keep <version> | switch
 SPDX-License-Identifier: MIT"""
 import os, socket, struct, sys, time
 T_HELLO, T_CAPS, T_UPDATE, T_STATE = 0x10, 0x11, 0x19, 0x1A
@@ -47,6 +47,7 @@ def wait(n, body, good):
 c = caps(600)
 print("it runs", c.get(0x27, b"none").decode(), flush=True)
 print("no way back:", "yes" if c.get(0x32) == b"\1" else "not said", flush=True)
+print("it can start:", c.get(0x33, b"nothing else").decode(), flush=True)
 if what == "send":
     f = open(more[0], "rb").read(); head, data = f[:180], f[180:]
     state, why, at = step(1, tlv(0x29, head))
@@ -60,3 +61,4 @@ if what == "send":
     if more[1:] == ["cut"]: step(3, tlv(0x29, head))
     else: wait(3, tlv(0x29, head), "written")
 elif what == "keep": wait(4, tlv(0x27, f"beta-os {more[0]}".encode()), "kept")
+elif what == "switch": wait(5, tlv(0x33, b"ode-os"), "written")

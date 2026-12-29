@@ -1,6 +1,6 @@
 /* The rules for another system that comes with an update, on any computer:   cc -Ieta-update/common -Ieta-update/third_party/sha-2 other-test.c sha-256.c -o t
  *   ./t   the table alone;   ./t <with-other.py's file> <its kernel> <a card, gets written to>   all of it;   and behind those three, for trial-test.sh:
- *   bring | bring-half | start | look <the place that runs> [trial]   one step of it   SPDX-License-Identifier: MIT */
+ *   bring | bring-half | start | switch | switch-cut (the power goes) | look <the place that runs> [trial]   one step of it   SPDX-License-Identifier: MIT */
 #include <sys/ioctl.h>
 #include <assert.h>
 #include <fcntl.h>
@@ -52,8 +52,10 @@ static int step(char **a)   /* the file, its kernel, the card, what, and for `lo
     const char *what = a[3], *why = NULL; uint32_t code; off_t size = 0;
     if (!strcmp(what, "look")) {
         place_ = *a[4]; other_look(a[5]);
-        printf("%s%s\n", other_failed ? "no way back" : "nothing", other_waiting ? ", waits" : "");
+        printf("%s%s%s\n", other_failed ? "no way back" : "nothing", other_waiting ? ", waits" : "", other_ready ? ", can start" : "");
     } else if (!strcmp(what, "start")) why = other_next();
+    else if (!strcmp(what, "switch")) why = other_asked();
+    else if (!strcmp(what, "switch-cut")) { fuse = 0; why = other_asked(); }
     else {
         int fd = whole_card(&size); assert(fd >= 0); calc_sha_256(want, f, n);
         why = other_write(fd, (uint64_t)size / SECTOR, more, &(struct from){ f, 0, strcmp(what, "bring") ? n / 2 : n }, n, want, 'b', &code);

@@ -2,7 +2,7 @@
 # The update's rules on any computer, with a key made here and thrown away: rx/update-test.sh <eta-protocol's common folder>   SPDX-License-Identifier: MIT
 set -eu
 p=$1 d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
-e=eta-update; i="-I$p -I$e/common -I$e/third_party/monocypher -I$e/third_party/sha-2"
+e=eta-update; i="-I$e/common -I$p -I$e/third_party/monocypher -I$e/third_party/sha-2"
 s="$e/common/eta_update.c $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c"
 cc -O2 -std=c11 $i $s $e/tools/eta-mkupdate.c -o "$d/mk"
 (umask 077; od -An -N32 -tx1 /dev/urandom | tr -d ' \n' >"$d/key")
