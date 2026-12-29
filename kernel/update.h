@@ -32,6 +32,7 @@ static void update_open(void)
     up = m;
     other = here == 'a' ? 'b' : 'a';
     other_look(trial);
+    up->no_way_back = other_failed;
     up->state = trial ? UP_TRIAL : UP_READY;
     say("updates over the network: yes; system %c, %s\n", here, trial ? "ON TRIAL" : "the usual one");
 }

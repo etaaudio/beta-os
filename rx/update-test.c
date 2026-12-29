@@ -82,8 +82,9 @@ int main(int argc, char **argv)
     uint8_t *h = file, *d = file + ETA_UPD_HDR, old[ETA_UPD_HDR], bad[ETA_UPD_HDR];
     f = fopen(argv[2], "rb"); assert(f && fread(old, 1, sizeof old, f) == sizeof old); fclose(f);
     update_answer a;
-    assert(!say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a) && !update_busy(t));   /* a card that can't */
+    assert(!say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a) && !update_busy(t) && !update_no_way_back());   /* a card that can't */
     update_init(&m); m.state = UP_READY;
+    assert(!update_no_way_back()); m.no_way_back = 1; assert(update_no_way_back());   /* and it keeps nobody from an update: */
     say(me, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN);
     say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN);
     playing = true; say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY); playing = false;

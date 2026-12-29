@@ -186,6 +186,7 @@ int main(int argc, char **argv)
     rx_fast((unsigned)atoi(argv[3]) * 1000);   /* this core never sleeps, so a sender may ask for 0.5 ms and up, and send every 0.125 ms */
     rx_most_block(10000);
     if (can) rx_system("beta-os " VERSION);
+    rx_no_way_back(update_no_way_back());
     printf("receiver: name %s, buffer %s ms, user %u, network open\n", argv[2], argv[3], (unsigned)getuid());
 
     songs();

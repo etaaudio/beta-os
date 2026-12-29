@@ -16,3 +16,7 @@ cc -g -O1 -std=c11 -Wall -Wextra -fsanitize=address,undefined $i -DVERSION='"1.2
     rx/update-test.c rx/update.c rx/update_check.c "$p/eta_proto.c" $s -o "$d/test"
 "$d/test" "$d/new" "$d/old" "$d/large"
 cc -g -std=c11 -Wall -Wextra -fsanitize=address,undefined rx/usb-error-test.c -o "$d/usb" && "$d/usb"
+# what it says about itself: Lyte OS's eta.c with our patch
+mkdir "$d/lyte-os"; cp -r "$p/../../rx" "$d/lyte-os/rx"; ln -s "$(cd "$p/.." && pwd)" "$d/lyte-os/eta-protocol"; patch -s -d "$d/lyte-os" -p1 <$e/lyte-os.patch
+cc -g -O1 -std=c11 -Wall -Wextra -fsanitize=address,undefined -I"$d/lyte-os/rx" -I$e/common $i rx/caps-test.c "$d/lyte-os/rx/eta.c" "$p/eta_proto.c" "$p/eta_timeline.c" $s -lm -o "$d/caps"
+"$d/caps"
