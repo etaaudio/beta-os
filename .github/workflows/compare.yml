@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:   # a newer push to the same branch cancels the older run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   kernel:
     name: Kernel (${{ matrix.who }})

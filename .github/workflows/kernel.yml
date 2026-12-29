@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:   # a newer push to the same branch cancels the older run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   tested:   # the pull request had exactly these files and passed: not tested again
     if: github.event_name == 'push' && github.ref_name == 'main'
