@@ -50,6 +50,7 @@ static void large(const char *name)
     for (; m.taken < n; m.taken++) assert(m.system[m.taken % UPDATE_MOST] == d[m.taken]);
     assert(held && m.got == n);
     say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITING, 0); assert(m.state == UP_WRITING && m.ask == UP_NOTHING);
+    say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(a.place == n && m.state == UP_WRITING);   /* ETA was started again */
     m.state = UP_WRITTEN; say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITTEN, 0);
     m.state = UP_FAILED; m.refused = ETA_UPD_ESIZE; t += 20 * S;
     say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!m.got && m.ask == UP_TAKE);

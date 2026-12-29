@@ -9,6 +9,7 @@ static uint8_t owner[16];
 static uint64_t last, looked;   /* the last new piece; the last signature checked: not more than one a second, it is slow */
 static uint64_t began;          /* this update's first begin */
 static uint8_t bad_header[ETA_UPD_HDR], bad_why;   /* the last one refused for good: asked again, the same answer */
+static uint8_t good_header[ETA_UPD_HDR];                 /* the last one that was right: begun again, it isn't checked again */
 static bool going;
 
 void update_init(struct update_shared *shared) { m = shared; going = false; looked = began = 0; bad_why = 0; }
@@ -30,11 +31,13 @@ static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_
     if (s == UP_TRIAL) return ETA_UPD_ETRIAL;
     if (playing || s == UP_WRITING || s == UP_WRITTEN || (receiving(now) && memcmp(owner, who, 16))) return ETA_UPD_EBUSY;
     if (bad_why && !memcmp(bad_header, h, ETA_UPD_HDR)) return bad_why;
-    if (looked && now - looked < S) return ETA_UPD_EBUSY;
+    bool known = !memcmp(good_header, h, ETA_UPD_HDR);
+    if (!known && looked && now - looked < S) return ETA_UPD_EBUSY;
     if (eta_update_parse(h, ETA_UPD_HDR, &u)) return ETA_UPD_EHEADER;
-    looked = now;
-    int bad = update_check(h, &u);
+    if (!known) looked = now;
+    int bad = known ? 0 : update_check(h, &u);
     if (bad) { memcpy(bad_header, h, ETA_UPD_HDR); return bad_why = (uint8_t)-bad; }
+    memcpy(good_header, h, ETA_UPD_HDR);
     bool anew = memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length || (began && now - began >= 600 * S);
     if (anew) { m->got = 0; began = now; }
     if (!began) began = now;   /* else go on where it stopped */
@@ -66,7 +69,8 @@ bool update_message(const uint8_t who[16], bool playing, const uint8_t *b, size_
     if (step == ETA_UPD_BEGIN || step == ETA_UPD_END) {
         if (!h) return false;
         if (same && (s == UP_WRITING || s == UP_WRITTEN)) {
-            *a = (update_answer){ s == UP_WRITING ? ETA_UPD_WRITING : ETA_UPD_WRITTEN, 0, 0 };
+            if (step == ETA_UPD_BEGIN) *a = (update_answer){ ETA_UPD_RECEIVING, 0, m->got };   /* all of it is here: a sender that started again asks for the end next */
+            else *a = (update_answer){ s == UP_WRITING ? ETA_UPD_WRITING : ETA_UPD_WRITTEN, 0, 0 };
             return true;
         }
     }

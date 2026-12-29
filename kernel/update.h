@@ -31,7 +31,7 @@ static void update_open(void)
     if (m == MAP_FAILED) { say("FAIL no memory for updates\n"); return; }
     up = m;
     other = here == 'a' ? 'b' : 'a';
-    other_look();
+    other_look(trial);
     up->state = trial ? UP_TRIAL : UP_READY;
     say("updates over the network: yes; system %c, %s\n", here, trial ? "ON TRIAL" : "the usual one");
 }

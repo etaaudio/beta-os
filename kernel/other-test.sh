@@ -33,6 +33,10 @@ is "the power goes halfway" send send large.update half; want "half of it sent";
 head -c 512 "$card" | cmp - table.bin && echo "  ok: the table is as it was"
 on; send version; want "it runs $old"
 is "all of it" send send large.update; want "written after"
+seen "ON TRIAL" 90; off; on   # nobody keeps it, and the power goes: the old one is back, and the other system doesn't get its start
+send version; want "it runs $old"; sleep 45
+grep -aqF "gets this start" console.txt && fail "the other system started without ours being kept"; seen "another system is on this card" 5
+is "and once more, kept this time" send send large.update; want "written after"
 seen "ON TRIAL" 90; send keep 99.0.0-beta.1; want "kept after"
 seen "the other system gets this start" 90
 seen "another system is on this card" 90; sleep 45; send version; want "it runs $new"

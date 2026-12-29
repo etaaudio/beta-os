@@ -21,6 +21,8 @@ static void say(const char *f, ...) { (void)f; }
 static long num(const char *n) { (void)n; return 0; }
 static bool set(const char *n, int v) { (void)n; (void)v; return true; }
 static double now(void) { return 0; }
+static char place_ = 'b';
+static char running_place(void) { return place_; }
 enum { SECTOR = 512, DIOCGMEDIASIZE = 0, STEP = 65536 };
 #define ioctl(fd, what, to) ((void)(fd), (void)(to), what)
 typedef struct { struct Sha_256 s; uint8_t is[32]; } SHA256_CTX;   /* FreeBSD's names */
@@ -45,7 +47,7 @@ int main(int argc, char **argv)
 {
     uint8_t t[512] = { 0 }, p[512] = "ETA-OTHER-SYSTEM", was[512], x[512];
     uint64_t card = 62333952;
-    (void)other_next; (void)other_take; (void)other_look; (void)other_waiting;
+    (void)other_next; (void)other_take; (void)other_look;
     entry(t + TABLE, 0x0C, 2048, 194560); entry(t + TABLE + 16, 0xA5, 196608, 2048); t[510] = 0x55; t[511] = 0xAA; t[7] = 9;
     entry(p + 16, 0x0C, 204800, 524288); entry(p + 32, 0x0F, 729088, 0);
     memcpy(was, t, 512);
@@ -72,7 +74,7 @@ int main(int argc, char **argv)
         fuse = i; assert(TRY(size, want, n)); assert(pread(fd, x, 512, 0) == 512 && !memcmp(x, was, 512)); assert(other_plan(fd, (char *)x) == (i == 1));
     }
     fuse = -1; assert(!TRY(size, want, n) && placed == 3);
-    assert(other_plan(fd, (char *)x) && x[PLAN_WAITS] == 1);
+    assert(other_plan(fd, (char *)x) && x[PLAN_WAITS] == 'b');
     assert(pread(fd, x, 512, 0) == 512 && !memcmp(x, was, TABLE + 32) && x[TABLE + 32 + 4] == 0x0C && x[TABLE + 48 + 4] == 0x0F);
     assert(!TRY(size, want, n) && placed == 4);                                       /* once more, onto itself */
     puts("all of it written: ok");

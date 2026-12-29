@@ -8,7 +8,7 @@
 
 #define WHOLE_CARD "/dev/mmcsd0"
 enum { TABLE = 446, ENTRY = 16, PLAN_AT = 98 * 2048 };   /* our parts end at 98 MB */
-enum { PLAN_WAITS = 48 };                                /* where in the plan: 1: it wants a start */
+enum { PLAN_WAITS = 48 };                                /* where in the plan: 'a' or 'b': it gets a start once our system there is kept; 0: it had it */
 /* The front of such an update: "ETA-WITH-OTHER-1", our kernel's length and SHA-256, the number of runs, the two entries, the runs: where on the card, how
  * many sectors, and ZEROS if there is nothing but zeros. Then our kernel, filled up to a sector, and what belongs into the other runs, in order. */
 enum { FRONT = 4096, F_KERNEL = 16, F_SHA = 20, F_RUNS = 52, F_PLAN = 56, F_RUN = 88, RUNS = (FRONT - F_RUN) / 8 };
@@ -113,7 +113,7 @@ static const char *other_write(int fd, uint64_t size, other_more more, void *fro
     }
     if ((why = write_place(place, k, kernel, f + F_SHA))) return why;
     memcpy(plan + 16, f + F_PLAN, 2 * ENTRY);
-    plan[PLAN_WAITS] = 1;
+    plan[PLAN_WAITS] = place;
     return overwrite(fd, (off_t)PLAN_AT * SECTOR, plan) && overwrite(fd, 0, t) ? NULL : "can't write the table";
 }
 
@@ -162,11 +162,17 @@ static const char *other_take(struct update_shared *m, const eta_update *u, char
 }
 
 static bool other_waiting;   /* looked up once, at our start */
-static void other_look(void)
+static void other_look(bool trial)
 {
     char plan[SECTOR];
     off_t size = 0;
     int fd = whole_card(&size);
-    other_waiting = fd >= 0 && other_plan(fd, plan) && plan[PLAN_WAITS] == 1;
-    if (fd >= 0) { if (other_plan(fd, plan)) say("another system is on this card%s\n", other_waiting ? ", and gets the next start" : ""); close(fd); }
+    bool there = fd >= 0 && other_plan(fd, plan);
+    other_waiting = there && plan[PLAN_WAITS] == running_place();
+    if (there && !trial && !other_waiting && plan[PLAN_WAITS]) {   /* it came with a system of ours that wasn't kept */
+        plan[PLAN_WAITS] = 0;
+        if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, plan)) say("FAIL can't write the plan\n");
+    }
+    if (there) say("another system is on this card%s\n", other_waiting ? ", and gets the next start" : "");
+    if (fd >= 0) close(fd);
 }
