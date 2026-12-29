@@ -55,6 +55,22 @@ static void large(const char *name)
     m.state = UP_FAILED; m.refused = ETA_UPD_ESIZE; t += 20 * S;
     say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!m.got && m.ask == UP_TAKE);
     m.state = UP_FAILED; say(me, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ESIZE);   /* the card is too small: said at once */
+    /* longer than 10 minutes, while pieces keep coming: it goes on where it is, also when the sender begins again */
+    memset(&m, 0, sizeof m); update_init(&m); m.state = UP_READY; t += 20 * S;
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+    m.ask = UP_NOTHING; m.state = UP_READY;
+    want = 0;
+    for (uint32_t i = 0; want < n; i++) {
+        size_t k = n - want < ETA_UPD_PIECE_MAX ? n - want : ETA_UPD_PIECE_MAX;
+        t += 20 * S / 1000 * 40;   /* slow: the whole file takes well over 10 minutes */
+        say(me, ETA_UPD_PIECE, NULL, want, d + want, k, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+        want = a.place;
+        if (m.got - m.taken > UPDATE_MOST / 2) m.taken = m.got;
+        if (i == 2000) { uint32_t was = m.got; say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(m.got == was); }
+    }
+    assert(m.got == n && t > 700 * S);
+    say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITING, 0);
+    printf("ok   a large one over more than 10 minutes goes on\n");
     printf("ok   a large one: %zu bytes, held back %u times\n", n, held);
     free(h);
 }
@@ -82,9 +98,10 @@ int main(int argc, char **argv)
     t += S; say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY);
     say(you, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ENOTBEGUN); assert(!m.got);
     say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
-    for (int i = 0; i < 80; i++) { t += 8 * S; if (update_busy(t)) say(me, ETA_UPD_PIECE, NULL, m.got, d + m.got, 1, NULL, &a); }   /* a byte every 8 s: 10 minutes at most */
-    assert(!update_busy(t) && m.got > 70 && m.got < 76);
-    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!a.place);
+    for (int i = 0; i < 80; i++) { t += 8 * S; if (update_busy(t)) say(me, ETA_UPD_PIECE, NULL, m.got, d + m.got, 1, NULL, &a); }   /* a byte every 8 s, for more than 10 minutes: it goes on */
+    assert(update_busy(t) && m.got == 80);
+    t += 11 * S; assert(!update_busy(t));   /* nothing for 10 s: not busy any more, and music may play */
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(a.place == 80);   /* begun again: it goes on where it was */
     /* a bad network: a fifth is lost each way, some come twice or from elsewhere in the file */
     srand(1); uint32_t want = 0, sent = 0; int paused = 0;
     while (want < len) {

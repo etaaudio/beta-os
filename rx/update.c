@@ -16,7 +16,8 @@ void update_init(struct update_shared *shared) { m = shared; going = false; look
 
 /* a tag that isn't there has no length either, only no value */
 static const uint8_t *field(const eta_tlv_index *t, uint8_t tag, size_t n) { return t->v[tag] && t->n[tag] == n ? t->v[tag] : NULL; }
-static bool receiving(uint64_t now) { return going && now - last < 10 * S && now - began < 600 * S; }
+/* as long as pieces keep coming: a large file that brings another system may take longer than 10 minutes on slow Wi-Fi */
+static bool receiving(uint64_t now) { return going && now - last < 10 * S; }
 bool update_busy(uint64_t now)
 {
     if (!m) return false;
@@ -38,7 +39,7 @@ static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_
     int bad = known ? 0 : update_check(h, &u);
     if (bad) { memcpy(bad_header, h, ETA_UPD_HDR); return bad_why = (uint8_t)-bad; }
     memcpy(good_header, h, ETA_UPD_HDR);
-    bool anew = memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length || (began && now - began >= 600 * S);
+    bool anew = memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length;
     if (anew) { m->got = 0; began = now; }
     if (!began) began = now;   /* else go on where it stopped */
     memcpy(m->header, h, ETA_UPD_HDR);
