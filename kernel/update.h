@@ -18,6 +18,14 @@ static bool trial;
 static double kept_at;
 #include "other.h"
 static double restart_at;
+static const char *restart_why;
+
+static void look_for_other(void)
+{
+    other_look(trial);
+    up->no_way_back = other_failed;
+    up->other = other_waiting ? OTHER_WAITS : other_ready ? OTHER_READY : OTHER_NONE;
+}
 
 static void update_open(void)
 {
@@ -31,8 +39,7 @@ static void update_open(void)
     if (m == MAP_FAILED) { say("FAIL no memory for updates\n"); return; }
     up = m;
     other = here == 'a' ? 'b' : 'a';
-    other_look(trial);
-    up->no_way_back = other_failed;
+    look_for_other();
     up->state = trial ? UP_TRIAL : UP_READY;
     say("updates over the network: yes; system %c, %s\n", here, trial ? "ON TRIAL" : "the usual one");
 }
@@ -40,7 +47,7 @@ static void update_open(void)
 static bool other_waits(double t)   /* the other system's turn: not on trial, and ETA has heard that ours is kept */
 {
     bool yes = other_waiting && !trial && t >= 30 && t >= kept_at + 10 && writer < 0 && restart_at <= 0;
-    if (yes) other_waiting = false;
+    if (yes) { other_waiting = false; up->other = OTHER_NONE; }
     return yes;
 }
 
@@ -86,10 +93,11 @@ static void update_ended(int st)   /* the writer has */
     writer = -1;
     char why[sizeof up->why];
     memcpy(why, up->why, sizeof why); why[sizeof why - 1] = 0;
-    if (!WIFEXITED(st) || WEXITSTATUS(st)) { update_failed(*why ? why : "the writing broke off"); return; }
+    if (!WIFEXITED(st) || WEXITSTATUS(st)) { update_failed(*why ? why : "the writing broke off"); look_for_other(); return; }
     if (!try_once(other, "update") || once_set() != 1) { update_failed("can't set the mark for one start"); return; }
     up->state = UP_WRITTEN;
     restart_at = now() + 3;   /* time to tell the computer */
+    restart_why = "an update to try";
     say("update: written and checked; next start: system %c, once\n", other);
     keep();
 }
@@ -98,7 +106,7 @@ static void update_ended(int st)   /* the writer has */
 static const char *update_step(double t)
 {
     if (!up) return NULL;
-    if (restart_at > 0 && t >= restart_at) return "an update to try";
+    if (restart_at > 0 && t >= restart_at) return restart_why;
     uint32_t ask = atomic_exchange(&up->ask, UP_NOTHING);
     if (trial) {
         if (ask == UP_KEEP) {
@@ -111,12 +119,19 @@ static const char *update_step(double t)
         } else if (t > TRIAL_S) return "nobody kept the new system";
     } else if (ask == UP_TAKE && restart_at <= 0) {
         say("update: a large one, with another system in it\n");
+        up->other = OTHER_NONE;   /* it may be written over */
         begin_writing(take_it);
         if (writer > 0) up->state = UP_READY;
     } else if (ask == UP_WRITE && restart_at <= 0) {
         up->state = UP_WRITING;
         say("update: all of it is here; writing system %c\n", other);
         begin_writing(write_it);
+    } else if (ask == UP_SWITCH && restart_at <= 0) {   /* the card says whether it can be, not the receiver */
+        const char *why = writer > 0 ? "an update is being written" : other_asked();
+        up->state = why ? UP_NOT_SWITCHED : UP_SWITCHED;
+        if (!why) { restart_at = now() + 3; restart_why = "somebody asked for the other system: it gets this start"; }
+        say("switch: %s\n", why ? why : "the next start is the other system's, once");
+        keep();
     }
     return NULL;
 }

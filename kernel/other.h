@@ -11,7 +11,7 @@
 #endif
 enum { TABLE = 446, ENTRY = 16, PLAN_AT = 98 * 2048 };   /* our parts end at 98 MB */
 enum { PLAN_WAITS = 48 };                                /* where in the plan: 'a' or 'b': it gets a start once our system there is kept; 0: it had it */
-enum { PLAN_TRIAL = 49, PLAN_REMOVED = 52 };             /* how that start went, one of these; and autoboot_txt's `removed` from just before it */
+enum { PLAN_TRIAL = 49, PLAN_HALF = 50, PLAN_REMOVED = 52 };   /* how its last start went, one of these; 1: a new one is written over it, not whole; and autoboot_txt's `removed` from just before that start */
 enum { TRIAL_OLD = 0 /* an earlier version wrote the plan, which doesn't say */, TRIAL_NONE = 'n', TRIAL_STARTED = 's', TRIAL_FAILED = 'f', TRIAL_STAYED = 'y' };
 /* The front of such an update: "ETA-WITH-OTHER-1", our kernel's length and SHA-256, the number of runs, the two entries, the runs: where on the card, how
  * many sectors, and ZEROS if there is nothing but zeros. Then our kernel, filled up to a sector, and what belongs into the other runs, in order. */
@@ -100,6 +100,14 @@ static char other_went(int fd, const char *plan)
     return autoboot_txt(fd, &removed) || (removed && removed != le32((const uint8_t *)plan + PLAN_REMOVED)) ? TRIAL_STAYED : TRIAL_FAILED;
 }
 
+/* Can it be started when somebody asks? It is whole, doesn't wait for its first start, and its parts are in the card's table as the plan has them */
+static bool other_can_start(int fd, const char *plan, uint64_t size)
+{
+    uint8_t t[SECTOR];
+    return !plan[PLAN_WAITS] && !plan[PLAN_HALF] && pread(fd, t, SECTOR, 0) == SECTOR &&
+           t[TABLE + 2 * ENTRY + 4] && !other_table(t, (const uint8_t *)plan + 16, size);
+}
+
 /* The next n bytes of the update, into memory of our own: false if they don't come */
 typedef bool (*other_more)(void *from, uint8_t *to, size_t n);
 
@@ -116,16 +124,17 @@ static const char *other_write(int fd, uint64_t size, other_more more, void *fro
     const char *why = other_runs(f, size, length);
     if (!why) why = pread(fd, t, SECTOR, 0) == SECTOR ? other_table((uint8_t *)t, f + F_PLAN, size) : "can't read the card";
     if (why) { *code = strstr(why, "too small") ? ETA_UPD_ESIZE : ETA_UPD_EDATA; return why; }
-    if (other_plan(fd, t2)) {   /* one that is there gets no start while it is half written over. That it failed once stays known */
-        if (t2[PLAN_WAITS] && t2[PLAN_TRIAL] == TRIAL_OLD) t2[PLAN_TRIAL] = TRIAL_NONE;
-        t2[PLAN_WAITS] = 0;
-        if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, t2)) return "can't write";
-    } else t2[PLAN_TRIAL] = TRIAL_NONE;
     size_t kernel = le32(f + F_KERNEL), full = (kernel + SECTOR - 1) / SECTOR * SECTOR;
     uint8_t *k = malloc(full);
     if (!k) return "no memory";
     if (!more(from, k, full)) return *code = ETA_UPD_ENOTBEGUN, "it stopped coming";
     SHA256_Update(&all, k, full);
+    if (other_plan(fd, t2)) {   /* one that is there gets no start while it is half written over. That it failed once stays known */
+        if (t2[PLAN_WAITS] && t2[PLAN_TRIAL] == TRIAL_OLD) t2[PLAN_TRIAL] = TRIAL_NONE;
+        t2[PLAN_WAITS] = 0;
+        t2[PLAN_HALF] = 1;
+        if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, t2)) return "can't write";
+    } else t2[PLAN_TRIAL] = TRIAL_NONE;
     for (int back = 0; back < 2; back++) for (uint32_t i = 0, n = le32(f + F_RUNS); i < n; i++) {   /* write all, then read what was sent */
         off_t at = (off_t)le32(f + F_RUN + 8 * i) * SECTOR;
         uint32_t many = le32(f + F_RUN + 8 * i + 4);
@@ -182,6 +191,25 @@ static const char *other_next(void)
     return why ? why : set("hw.restart_part", 3) ? NULL : "this kernel can't start another part";
 }
 
+/* The same because somebody asked, after its first start. We don't write autoboot.txt: ODE does at each of its starts, once it is up with a network, and
+ * until then taking the power away brings us back. Once it has stayed, the plan stays as it is; before that, it gets to know how this start goes */
+static const char *other_asked(void)
+{
+    char plan[SECTOR];
+    off_t size = 0;
+    int fd = whole_card(&size);
+    const char *why = fd < 0 || !other_plan(fd, plan) ? "can't read the card" : !other_can_start(fd, plan, (uint64_t)size / SECTOR) ? "it can't be started" : NULL;
+    if (!why && other_went(fd, plan) != TRIAL_STAYED) {
+        uint32_t removed;
+        autoboot_txt(fd, &removed);
+        for (int i = 0; i < 4; i++) plan[PLAN_REMOVED + i] = (char)(removed >> 8 * i);
+        plan[PLAN_TRIAL] = TRIAL_STARTED;
+        if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, plan)) why = "can't write the plan";
+    }
+    if (fd >= 0) close(fd);
+    return why ? why : set("hw.restart_part", 3) ? NULL : "this kernel can't start another part";
+}
+
 /* From the memory shared with the receiver, which has no rights and isn't believed: what is used is copied first */
 static bool from_memory(void *from, uint8_t *to, size_t n)
 {
@@ -207,7 +235,7 @@ static const char *other_take(struct update_shared *m, const eta_update *u, char
     return fd < 0 ? "can't open the card" : other_write(fd, (uint64_t)size / SECTOR, from_memory, m, u->length, u->sha256, place, code);
 }
 
-static bool other_waiting, other_failed;   /* looked up once, at our start */
+static bool other_waiting, other_failed, other_ready;   /* looked up at our start, and after an update that failed */
 static void other_look(bool trial)
 {
     char plan[SECTOR];
@@ -224,6 +252,7 @@ static void other_look(bool trial)
         if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, plan)) say("FAIL can't write the plan\n");
     }
     other_failed = went == TRIAL_FAILED;
-    if (there) say("another system is on this card%s%s\n", other_waiting ? ", and gets the next start" : "", other_failed ? "; its last start failed" : "");
+    other_ready = there && other_can_start(fd, plan, (uint64_t)size / SECTOR);
+    if (there) say("another system is on this card%s%s%s\n", other_waiting ? ", and gets the next start" : "", other_ready ? ", and can be started" : "", other_failed ? "; its last start failed" : "");
     if (fd >= 0) close(fd);
 }

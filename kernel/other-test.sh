@@ -28,7 +28,8 @@ want() { if grep -qF "$1" said.txt; then echo "  ok"; else fail "wanted: $1"; fi
 seen() { local i; for ((i = 0; i < $2; i++)); do grep -aqF "$1" console.txt && { echo "  ok: $1"; return; }; sleep 1; done; fail "never seen: $1"; }
 
 on
-is "the first start" send version; want "it runs $old"; want "no way back: not said"
+is "the first start" send version; want "it runs $old"; want "no way back: not said"; want "it can start: nothing else"
+is "a switch without another system" send switch; want "refused, reason 4"
 is "the power goes halfway" send send large.update half; want "half of it sent"; seen "with another system in it" 5; off
 head -c 512 "$card" | cmp - table.bin && echo "  ok: the table is as it was"
 on; send version; want "it runs $old"
@@ -37,11 +38,15 @@ seen "ON TRIAL" 90; off; on   # nobody keeps it, and the power goes: the old one
 send version; want "it runs $old"; want "no way back: not said"; sleep 45
 grep -aqF "gets this start" console.txt && fail "the other system started without ours being kept"; seen "another system is on this card" 5
 is "and once more, kept this time" send send large.update; want "written after"
-seen "ON TRIAL" 90; send keep 99.0.0-beta.1; want "kept after"
+seen "ON TRIAL" 90; send switch; want "refused, reason 9"; send keep 99.0.0-beta.1; want "kept after"
 seen "the other system gets this start" 90
 seen "another system is on this card" 90; sleep 45; send version; want "it runs $new"
 want "no way back: yes"; seen "its last start failed" 5   # part 3 never ran here, so nobody wrote autoboot.txt
 [ "$(grep -ac 'and gets the next start' console.txt)" = 1 ] || fail "it wants more than one start"
+is "somebody asks for the other system" send switch; want "it can start: ode-os"; want "written after"
+seen "somebody asked for the other system: it gets this start" 15   # it can't start here either, so ours comes back, and doesn't try again by itself
+seen "and can be started; its last start failed" 90; sleep 45; send version; want "it runs $new"; want "it can start: ode-os"
+[ "$(grep -ac 'gets this start' console.txt)" = 2 ] || fail "not two starts: its first one, and the one that was asked for"
 off; grep -aE 'other system|another system|card.s table|FAIL' all.txt | sort | uniq -c
 
 echo "== the card"

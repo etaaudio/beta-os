@@ -28,16 +28,18 @@ index a1ca27a..0da561c 100644
  void rx_fast(unsigned buffer_us) { r.fast = true; r.buffer_us = buffer_us; }
  
  void rx_blocks(unsigned least_us) { r.block_least = least_us; }
-@@ -170,6 +175,8 @@ static void send_caps(const peer *to)
+@@ -170,6 +175,10 @@ static void send_caps(const peer *to)
      ADD(ETA_TAG_STATE, &st, 1);
      if (r.dac[0]) ADD(ETA_TAG_DAC_NAME, r.dac, strlen(r.dac));
      ADD(ETA_TAG_DEVICE_ID, r.id, ETA_DEVID_LEN);
 +    if (r.system) ADD(ETA_TAG_SYSTEM, r.system, strlen(r.system));
 +    if (r.system && r.no_way_back) ADD(ETA_TAG_NO_WAY_BACK, &(uint8_t){ 1 }, 1);
++    const char *other = r.system ? rx_other() : NULL;
++    if (other) ADD(ETA_TAG_OTHER_SYSTEM, other, strlen(other));
      add16(ETA_TAG_BUFFER_MS, (uint16_t)(r.buffer_us < RX_BUFFER_MIN * 1000 ? RX_BUFFER_MIN : r.buffer_us / 1000));
      if (r.fast) {
          uint8_t us[8];
-@@ -583,6 +590,7 @@ static bool on_open(peer *p, const eta_tlv_index *t, uint16_t epoch, uint64_t no
+@@ -583,6 +592,7 @@ static bool on_open(peer *p, const eta_tlv_index *t, uint16_t epoch, uint64_t no
      int me = (int)(p - r.p);
      if (!r.open || r.owner != me || gen != r.gen) {   /* else a repeat: only answer again */
          if (!r.nf) { send_error(p, ETA_ERR_NO_DAC, "no DAC", now); return true; }
@@ -45,7 +47,7 @@ index a1ca27a..0da561c 100644
          eta_format fmt = (eta_format)*f;
          uint32_t rate = eta_get32(ra), max = eta_get16(mp), bpf = eta_bytes_per_frame(fmt);
          bool listed = false;
-@@ -702,6 +710,15 @@ void rx_packet(const uint8_t *b, size_t n, const rx_addr *from, uint64_t now)
+@@ -702,6 +712,15 @@ void rx_packet(const uint8_t *b, size_t n, const rx_addr *from, uint64_t now)
      if (h.type == ETA_T_OPEN) {
          if (!on_open(p, &t, h.epoch, now) && n <= sizeof sg.next) { memcpy(sg.next, b, n); sg.next_n = n; sg.next_from = *from; }
      }
@@ -65,14 +67,15 @@ diff --git a/rx/eta.h b/rx/eta.h
 index 50e6eca..e51ddef 100644
 --- a/rx/eta.h
 +++ b/rx/eta.h
-@@ -22,6 +22,14 @@ typedef struct { uint8_t format; uint32_t rate; } rx_format;
+@@ -22,6 +22,15 @@ typedef struct { uint8_t format; uint32_t rate; } rx_format;
  void rx_send(const rx_addr *to, const uint8_t *b, size_t n);
  bool rx_output(eta_format f, uint32_t rate);   /* the DAC now runs in this format; false: it is gone */
  
 +
-+/* Updates over the network, for a program that can: rx_system names what runs, "beta-os 1.2.0", and says yes with it. Without that call nobody asks these two. */
++/* Updates over the network, for a program that can: rx_system names what runs, "beta-os 1.2.0", and says yes with it. Without that call nobody asks these three. */
 +void rx_system(const char *system);
 +void rx_no_way_back(bool yes);   /* another system on this card was tried once and didn't stay: CAPS says so, for a warning before the next one */
++const char *rx_other(void);   /* another system on this card that can be started, "ode-os": CAPS names it, and rx_update may be asked to start it. Else NULL */
 +bool rx_update_busy(uint64_t now);   /* an update is coming in or being written: no music */
 +/* One UPDATE from the paired sender with this ID. False: no answer. Else state, reason, place (eta-protocol's docs/update.md). */
 +bool rx_update(const uint8_t id[ETA_DEVID_LEN], bool playing, const uint8_t *b, size_t n, uint64_t now, uint8_t result[2], uint32_t *place);

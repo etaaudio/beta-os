@@ -18,21 +18,39 @@ void update_init(struct update_shared *shared) { m = shared; going = false; look
 static const uint8_t *field(const eta_tlv_index *t, uint8_t tag, size_t n) { return t->v[tag] && t->n[tag] == n ? t->v[tag] : NULL; }
 /* as long as pieces keep coming: a large file that brings another system may take longer than 10 minutes on slow Wi-Fi */
 static bool receiving(uint64_t now) { return going && now - last < 10 * S; }
+static bool switching(uint32_t s) { return s == UP_SWITCHING || s == UP_SWITCHED; }
 bool update_busy(uint64_t now)
 {
     if (!m) return false;
     uint32_t s = m->state;
-    return s == UP_WRITING || s == UP_WRITTEN || receiving(now);
+    return s == UP_WRITING || s == UP_WRITTEN || switching(s) || receiving(now);
 }
 
 bool update_no_way_back(void) { return m && m->no_way_back; }
+
+#define OTHER "ode-os"   /* the only one an update brings so far: kernel/with-other.py */
+const char *update_other(void) { return m && m->other == OTHER_READY ? OTHER : NULL; }
+
+/* Starts the other system: the starter does it, and looks at the card itself first. Asked again, the same answer; one that couldn't be stays so until the next start */
+static update_answer switch_to(const uint8_t *name, bool playing, uint64_t now)
+{
+    uint32_t s = m->state;
+    uint8_t why = !name || memcmp(name, OTHER, strlen(OTHER)) ? ETA_UPD_ESYSTEM : 0;
+    if (!why && switching(s)) return (update_answer){ s == UP_SWITCHING ? ETA_UPD_WRITING : ETA_UPD_WRITTEN, 0, 0 };
+    if (!why) why = s == UP_TRIAL || m->other == OTHER_WAITS ? ETA_UPD_ETRIAL : m->other != OTHER_READY ? ETA_UPD_ESYSTEM
+                  : playing || update_busy(now) ? ETA_UPD_EBUSY : s == UP_NOT_SWITCHED ? ETA_UPD_EWRITE : 0;
+    if (why) return (update_answer){ ETA_UPD_REFUSED, why, 0 };
+    m->state = UP_SWITCHING;
+    m->ask = UP_SWITCH;
+    return (update_answer){ ETA_UPD_WRITING, 0, 0 };
+}
 
 static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_t now)   /* 0, or why not */
 {
     eta_update u;
     uint32_t s = m->state;
     if (s == UP_TRIAL) return ETA_UPD_ETRIAL;
-    if (playing || s == UP_WRITING || s == UP_WRITTEN || (receiving(now) && memcmp(owner, who, 16))) return ETA_UPD_EBUSY;
+    if (playing || s == UP_WRITING || s == UP_WRITTEN || switching(s) || (receiving(now) && memcmp(owner, who, 16))) return ETA_UPD_EBUSY;
     if (bad_why && !memcmp(bad_header, h, ETA_UPD_HDR)) return bad_why;
     bool known = !memcmp(good_header, h, ETA_UPD_HDR);
     if (!known && looked && now - looked < S) return ETA_UPD_EBUSY;
@@ -69,6 +87,7 @@ bool update_message(const uint8_t who[16], bool playing, const uint8_t *b, size_
         *a = (update_answer){ why ? ETA_UPD_REFUSED : s == UP_TRIAL ? ETA_UPD_WRITING : ETA_UPD_KEPT, why, 0 };
         return true;
     }
+    if (step == ETA_UPD_SWITCH) { *a = switch_to(field(&t, ETA_TAG_OTHER_SYSTEM, strlen(OTHER)), playing, now); return true; }
     if (step == ETA_UPD_BEGIN || step == ETA_UPD_END) {
         if (!h) return false;
         if (same && (s == UP_WRITING || s == UP_WRITTEN)) {
