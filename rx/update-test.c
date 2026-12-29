@@ -27,9 +27,41 @@ static bool say(const uint8_t *who, uint8_t step, const uint8_t *h, uint32_t at,
 }
 #define IS(st, wh) do { if (a.state != (st) || a.why != (wh)) { printf("line %d: state %d why %d place %u\n", __LINE__, a.state, a.why, a.place); exit(1); } } while (0)
 
+/* One larger than the memory: somebody takes it out while it comes, slowly, and once not at all for a while */
+static void large(const char *name)
+{
+    FILE *f = fopen(name, "rb"); assert(f);
+    uint8_t *h = malloc(64 << 20), *d = h + ETA_UPD_HDR; size_t n = fread(h, 1, 64 << 20, f) - ETA_UPD_HDR; fclose(f);
+    assert(n > 2 * UPDATE_MOST);
+    update_answer a;
+    memset(&m, 0, sizeof m); update_init(&m); m.state = UP_READY; t += 20 * S;
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(m.state == UP_STARTING && m.ask == UP_TAKE);
+    say(me, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!a.place);   /* nobody takes it yet */
+    m.ask = UP_NOTHING; m.state = UP_READY;
+    uint32_t want = 0, held = 0;
+    for (uint32_t i = 0; want < n; i++) {
+        size_t k = n - want < ETA_UPD_PIECE_MAX ? n - want : ETA_UPD_PIECE_MAX;
+        t += 200000;
+        say(me, ETA_UPD_PIECE, NULL, want, d + want, k, NULL, &a); IS(ETA_UPD_RECEIVING, 0);
+        held += a.place == want; want = a.place;
+        assert(m.got - m.taken <= UPDATE_MOST);
+        if (i % 40 == 39 && (m.taken || m.got > UPDATE_MOST - 2000)) for (uint32_t j = 0, to = m.got - m.taken > 48000 ? 48000 : m.got - m.taken; j < to; j++, m.taken++) assert(m.system[m.taken % UPDATE_MOST] == d[m.taken]);
+    }
+    for (; m.taken < n; m.taken++) assert(m.system[m.taken % UPDATE_MOST] == d[m.taken]);
+    assert(held && m.got == n);
+    say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITING, 0); assert(m.state == UP_WRITING && m.ask == UP_NOTHING);
+    say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(a.place == n && m.state == UP_WRITING);   /* ETA was started again */
+    m.state = UP_WRITTEN; say(me, ETA_UPD_END, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_WRITTEN, 0);
+    m.state = UP_FAILED; m.refused = ETA_UPD_ESIZE; t += 20 * S;
+    say(me, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); assert(!m.got && m.ask == UP_TAKE);
+    m.state = UP_FAILED; say(me, ETA_UPD_PIECE, NULL, 0, d, 100, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_ESIZE);   /* the card is too small: said at once */
+    printf("ok   a large one: %zu bytes, held back %u times\n", n, held);
+    free(h);
+}
+
 int main(int argc, char **argv)
 {
-    FILE *f = fopen(argv[1], "rb"); assert(argc > 2 && f);
+    FILE *f = fopen(argv[1], "rb"); assert(argc > 3 && f);
     file = malloc(32 << 20); len = fread(file, 1, 32 << 20, f) - ETA_UPD_HDR; fclose(f);
     uint8_t *h = file, *d = file + ETA_UPD_HDR, old[ETA_UPD_HDR], bad[ETA_UPD_HDR];
     f = fopen(argv[2], "rb"); assert(f && fread(old, 1, sizeof old, f) == sizeof old); fclose(f);
@@ -88,5 +120,6 @@ int main(int argc, char **argv)
         if (n > 8) { eta_ctrl_begin(r, sizeof r, ETA_T_UPDATE, 1); eta_put16(r + 6, (uint16_t)(n - 8)); }
         m.state = (uint32_t)(1 + rand() % 6); update_message(me, false, r, n, t += 1000000, &a);
     }
+    large(argv[3]);
     printf("ok   update rules: %zu bytes over a bad network in %u pieces\n", len, sent);
 }
