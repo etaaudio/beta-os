@@ -1,5 +1,6 @@
 /* The rules for another system that comes with an update, on any computer:   cc -Ieta-update/common -Ieta-update/third_party/sha-2 other-test.c sha-256.c -o t
- *   ./t   the table alone;   ./t <with-other.py's file> <its kernel> <a card, gets written to>   all of it   SPDX-License-Identifier: MIT */
+ *   ./t   the table alone;   ./t <with-other.py's file> <its kernel> <a card, gets written to>   all of it;   and behind those three, for trial-test.sh:
+ *   bring | bring-half | start | look <the place that runs> [trial]   one step of it   SPDX-License-Identifier: MIT */
 #include <sys/ioctl.h>
 #include <assert.h>
 #include <fcntl.h>
@@ -24,7 +25,9 @@ static double now(void) { return 0; }
 static char place_ = 'b';
 static char running_place(void) { return place_; }
 enum { SECTOR = 512, DIOCGMEDIASIZE = 0, STEP = 65536 };
-#define ioctl(fd, what, to) ((void)(fd), (void)(to), what)
+#define ioctl(fd, what, to) (*(to) = lseek(fd, 0, SEEK_END), what)
+static const char *card_;
+#define WHOLE_CARD card_
 typedef struct { struct Sha_256 s; uint8_t is[32]; } SHA256_CTX;   /* FreeBSD's names */
 static void SHA256_Init(SHA256_CTX *c) { sha_256_init(&c->s, c->is); }
 static void SHA256_Update(SHA256_CTX *c, const void *b, size_t n) { sha_256_write(&c->s, b, n); }
@@ -43,11 +46,27 @@ static void entry(uint8_t *e, uint8_t type, uint32_t at, uint32_t n) { e[4] = ty
 static uint8_t *all(const char *name, size_t *n) { FILE *f = fopen(name, "rb"); assert(f); fseek(f, 0, SEEK_END); *n = (size_t)ftell(f); rewind(f); uint8_t *b = malloc(*n); assert(b && fread(b, 1, *n, f) == *n); fclose(f); return b; }
 struct from { const uint8_t *b; size_t at, n; };
 static bool more(void *v, uint8_t *to, size_t n) { struct from *f = v; if (f->n - f->at < n) return false; memcpy(to, f->b + f->at, n); f->at += n; return true; }
+static int step(char **a)   /* the file, its kernel, the card, what, and for `look` the place and whether it is on trial */
+{
+    size_t n; uint8_t *f = all(a[0], &n), want[32]; kernel = all(a[1], &kernel_n); card_ = a[2];
+    const char *what = a[3], *why = NULL; uint32_t code; off_t size = 0;
+    if (!strcmp(what, "look")) {
+        place_ = *a[4]; other_look(a[5]);
+        printf("%s%s\n", other_failed ? "no way back" : "nothing", other_waiting ? ", waits" : "");
+    } else if (!strcmp(what, "start")) why = other_next();
+    else {
+        int fd = whole_card(&size); assert(fd >= 0); calc_sha_256(want, f, n);
+        why = other_write(fd, (uint64_t)size / SECTOR, more, &(struct from){ f, 0, strcmp(what, "bring") ? n / 2 : n }, n, want, 'b', &code);
+    }
+    if (why) puts(why);
+    return !!why;
+}
 int main(int argc, char **argv)
 {
+    if (argc > 4) return step(argv + 1);
     uint8_t t[512] = { 0 }, p[512] = "ETA-OTHER-SYSTEM", was[512], x[512];
     uint64_t card = 62333952;
-    (void)other_next; (void)other_take; (void)other_look;
+    (void)other_take;
     entry(t + TABLE, 0x0C, 2048, 194560); entry(t + TABLE + 16, 0xA5, 196608, 2048); t[510] = 0x55; t[511] = 0xAA; t[7] = 9;
     entry(p + 16, 0x0C, 204800, 524288); entry(p + 32, 0x0F, 729088, 0);
     memcpy(was, t, 512);
