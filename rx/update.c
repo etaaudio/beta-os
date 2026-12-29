@@ -35,11 +35,13 @@ static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_
     looked = now;
     int bad = update_check(h, &u);
     if (bad) { memcpy(bad_header, h, ETA_UPD_HDR); return bad_why = (uint8_t)-bad; }
-    if (memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length || (began && now - began >= 600 * S)) { m->got = 0; began = now; }
+    bool anew = memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length || (began && now - began >= 600 * S);
+    if (anew) { m->got = 0; began = now; }
     if (!began) began = now;   /* else go on where it stopped */
     memcpy(m->header, h, ETA_UPD_HDR);
     memcpy(owner, who, 16);
-    m->state = UP_READY;
+    if (u.length <= UPDATE_MOST) m->state = UP_READY;
+    else if (anew || (s != UP_READY && s != UP_STARTING)) { m->got = 0; m->state = UP_STARTING; m->ask = UP_TAKE; }   /* somebody has to take it out of the memory */
     last = now;
     going = true;
     return 0;
@@ -69,27 +71,33 @@ bool update_message(const uint8_t who[16], bool playing, const uint8_t *b, size_
         }
     }
     if (step == ETA_UPD_BEGIN) {
-        if (!(same && mine && s == UP_READY)) why = begin(h, who, playing, now);   /* else a repeat: only answer again */
+        if (!(same && mine && (s == UP_READY || s == UP_STARTING))) why = begin(h, who, playing, now);   /* else a repeat: only answer again */
     } else if (step == ETA_UPD_PIECE) {
         const uint8_t *at = field(&t, ETA_TAG_UPDATE_PLACE, 4);
         uint8_t d[ETA_UPD_PIECE_MAX];
         int k = eta_tlv_join(b, n, ETA_TAG_UPDATE_DATA, d, sizeof d);
         if (!at || !k) return false;
         eta_update u;
-        if (!mine || s != UP_READY || eta_update_parse(m->header, ETA_UPD_HDR, &u)) why = ETA_UPD_ENOTBEGUN;
-        else if (k > 0 && eta_get32(at) == m->got && (uint32_t)k <= u.length - m->got) {   /* else only say what is wanted */
-            memcpy(m->system + m->got, d, (size_t)k);
-            m->got += (uint32_t)k;
+        uint32_t got = m->got;
+        if (mine && s == UP_FAILED && m->refused) why = (uint8_t)m->refused;
+        else if (!mine || (s != UP_READY && s != UP_STARTING) || eta_update_parse(m->header, ETA_UPD_HDR, &u)) why = ETA_UPD_ENOTBEGUN;
+        else if (u.length > UPDATE_MOST && (s == UP_STARTING || got + (uint32_t)k - m->taken > UPDATE_MOST)) last = now;   /* no room yet: it comes again */
+        else if (k > 0 && eta_get32(at) == got && (uint32_t)k <= u.length - got) {   /* else only say what is wanted */
+            uint32_t to = got % UPDATE_MOST, n1 = (uint32_t)k < UPDATE_MOST - to ? (uint32_t)k : UPDATE_MOST - to;
+            memcpy(m->system + to, d, n1);
+            memcpy(m->system, d + n1, (size_t)k - n1);
+            m->got = got + (uint32_t)k;
             last = now;
         }
     } else if (step == ETA_UPD_END) {
         eta_update u;
-        if (same && s == UP_FAILED) why = ETA_UPD_EWRITE;
+        if (same && s == UP_FAILED) why = m->refused ? (uint8_t)m->refused : ETA_UPD_EWRITE;
         else if (!same || !mine || eta_update_parse(m->header, ETA_UPD_HDR, &u)) why = ETA_UPD_ENOTBEGUN;
         else if (m->got == u.length) {
             going = false;
-            m->state = UP_WRITING;   /* before asking: the starter's own word on it comes later */
-            m->ask = UP_WRITE;
+            /* before asking: the starter's own word on it comes later. A large one's may be there already */
+            if (u.length > UPDATE_MOST) atomic_compare_exchange_strong(&m->state, &(uint32_t){ UP_READY }, UP_WRITING);
+            else { m->state = UP_WRITING; m->ask = UP_WRITE; }
             *a = (update_answer){ ETA_UPD_WRITING, 0, 0 };
             return true;
         }

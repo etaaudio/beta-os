@@ -4,9 +4,8 @@
 #include "card.h"
 #include "once.h"
 #include "place.h"
-#include "update.h"
 #include <sys/disk.h>
-#include "other.h"
+#include "update.h"
 #include <sys/gpio.h>
 #include <sys/ioctl.h>
 #include <sys/rtprio.h>
@@ -28,7 +27,7 @@ enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went
 
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
-static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode, other; } opt = { "Beta-OS", 20, 1, 0, 0, 0, 0 };
+static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode; } opt = { "Beta-OS", 20, 1, 0, 0, 0 };
 
 static int lamp = -1;   /* the Pi's pins, once the green light's is ours */
 static int red = -1, red_pin;   /* the same for the red light */
@@ -95,7 +94,6 @@ static void read_options(const char *path)   /* one "name=value" a line; # start
         else if (sscanf(l, "sound_core=%d", &v) == 1 && v >= -1 && v <= 3) { opt.sound_core = v; opt.ode = 0; }   /* -1: whichever is free */
         else if (sscanf(l, "busy=%d", &v) == 1) opt.busy = v != 0;   /* no other core ever sleeps either */
         else if (sscanf(l, "log=%d", &v) == 1) opt.log = v != 0;     /* every count onto the card */
-        else if (sscanf(l, "other_after=%d", &v) == 1 && v >= 0) opt.other = v;   /* a test: so many seconds after the start, the other system, once */
         else if (!strcmp(l, "layout=ode") && num("hw.ncpu") >= 4) { opt.ode = 1; opt.sound_core = 3; }   /* core 0 USB, 1 programs, 2 network, 3 sound */
         else if (!strcmp(l, "layout=beta")) { opt.ode = 0; opt.sound_core = 1; }
         else if (!strcmp(l, "emulator=1")) emulator = true;   /* only for our own tests: QEMU's sound device is a DAC */
@@ -361,7 +359,6 @@ int main(void)
         feed();
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
-    bool other_was = small && other_noted("/card/RESULTS.TXT");
     out = fopen(small ? "/card/RESULTS.TXT" : "/boot/efi/RESULTS.TXT", "a");
     sysctlbyname("hw.fdt.model", m, &n, NULL, 0); n = sizeof v - 1;
     sysctlbyname("kern.ident", v, &n, NULL, 0);
@@ -389,7 +386,6 @@ int main(void)
 
     feed();
     if (small) update_open();
-    if (small && opt.other && other_was) say("the other system has had its start: not again\n");
     if (small) say("watchdog: %s\n", dog >= 0 ? "on" : "none");
     pid_t rx = -1, asked = -1;
     int alive = -1, words = -1, reports = 0;
@@ -418,10 +414,9 @@ int main(void)
         } else if (p == writer) update_ended(st);
         const char *again = small ? update_step(t) : NULL;
         if (again) restart(again);
-        if (small && opt.other && !other_was && t >= opt.other) {
-            other_was = true;
+        if (small && other_waits(t)) {   /* another system came with an update: it gets one start */
             const char *why = other_next();
-            if (why) { say("FAIL the other system: %s\n", why); keep(); } else restart(OTHER_NOTE);
+            if (why) { say("FAIL the other system: %s\n", why); keep(); } else restart("the other system gets this start");
         }
         if (rx < 0 && t >= retry) {
             rx = start_receiver(&alive, &words);
