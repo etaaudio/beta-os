@@ -1,0 +1,45 @@
+name: Other system
+
+# A proof: another system behind ours on the card, started once. Only a real Pi can show the start itself; the card for that is put together by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: [kernel/other*, kernel/make-other.py, kernel/music.c, 'kernel/0008*', .github/workflows/other.yml]
+
+permissions:
+  contents: read
+
+concurrency: { group: "other-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  other:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: gcc -Wall -Wextra -Werror -o t kernel/other-test.c && ./t
+      - id: built
+        uses: actions/cache@v4
+        with: { path: kernel.elf, key: "other-${{ hashFiles('VERSION', 'kernel/build.sh', 'kernel/*.c', 'kernel/*.h', 'kernel/*.patch', 'kernel/BETA', 'kernel/CARD', 'kernel/MUSIC', 'kernel/update-keys', 'rx/*', 'eta-update/**', 'usbtest/*') }}" }
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: sh kernel/build.sh MUSIC
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends qemu-efi-aarch64 qemu-system-arm ipxe-qemu mtools makefs dosfstools >/dev/null
+          curl -sfL --retry 3 -o card.img.xz https://github.com/etaaudio/beta-os/releases/download/v1.1.1-beta.1/beta-os-1.1.1-beta.1-card.img.xz
+          echo "ca01313135c8fc24d1abebdfac2ee0c3ea3fd71d3c0c04b1a206d0b4ad9390cf  card.img.xz" | sha256sum -c
+          xz -d card.img.xz; sh kernel/make-two-places.sh card.img kernel.elf
+          mcopy -i card.img@@1M ::/BETA.TXT BETA.TXT; printf '\r\n# A test: after so many seconds the other system on this card starts, once.\r\nother_after=90\r\n' >>BETA.TXT; mcopy -o -i card.img@@1M BETA.TXT ::/BETA.TXT
+          xz -T0 -k card.img
+          echo 'kern.maxphys="65536"' >>loader.conf; mcopy -o -i card.img@@1M loader.conf ::/boot/loader.conf   # only here: QEMU's SD card gets stuck on 512 KB at once
+          sed -i 's/other_after=90/other_after=30/' BETA.TXT; mcopy -o -i card.img@@1M BETA.TXT ::/BETA.TXT
+          # a small stand-in for ODE's card, with its three parts
+          truncate -s 120M ode.img; printf '2048,131072,c\n133120,65536,83\n198656,32768,83\n' | sfdisk -q ode.img
+          mkfs.vfat -F 32 -s 1 -n BOOT --offset 2048 ode.img 65536 >/dev/null
+          for p in 133120:32M:ODE_SYSTEM 198656:16M:ODE_DATA; do IFS=: read -r at n l <<<"$p"; rm -f e; truncate -s "$n" e; mkfs.ext4 -q -L "$l" e; dd if=e of=ode.img bs=512 seek="$at" conv=notrunc status=none; done
+          python3 kernel/make-other.py card.img ode.img
+          set -o pipefail; sudo bash kernel/other-test.sh card.img | tee results.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: other, path: "card.img.xz\nresults.txt\nall.txt\nbuild.txt", if-no-files-found: ignore, retention-days: 14 }
