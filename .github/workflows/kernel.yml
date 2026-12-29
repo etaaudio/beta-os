@@ -3,7 +3,7 @@ name: Kernel
 # βETA OS's own small kernel in an emulated Arm machine: interrupts, FreeBSD's own fault checks, and whether time stays right.
 on:
   workflow_dispatch:
-  pull_request: { branches: ['release/*'] }   # no paths: its checks are required there, so they always run
+  pull_request:   # no paths or branches: its checks are required on main and release/*, so they always run
   push:
     branches: ['**']   # not tags: a release's commit passed on its branch
     paths: ["kernel/**", "rx/**", "lyte-os", "eta-usb", "usbtest/*.c", "usbtest/*.h", ".github/workflows/kernel.yml"]
