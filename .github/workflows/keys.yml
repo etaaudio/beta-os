@@ -1,10 +1,10 @@
 name: Update keys
 
-# A dry run with the real keys: an update signed with each is taken by the list in kernel/update-keys. Nothing is kept or published.
+# A dry run with the real key: an update signed with it is taken by the list in kernel/update-keys. Nothing is kept or published.
 on:
   workflow_dispatch:
   pull_request:
-    paths: [kernel/update-keys, rx/update_check.c, rx/keys-test.sh, 'eta-update/**', .github/workflows/keys.yml]
+    paths: [kernel/update-keys, .github/workflows/release.yml, .github/workflows/with-ode.yml, rx/update_check.c, rx/keys-test.sh, 'eta-update/**', .github/workflows/keys.yml]
 
 permissions:
   contents: read
@@ -20,5 +20,4 @@ jobs:
         with: { submodules: recursive }
       - run: sh rx/keys-test.sh lyte-os/eta-protocol/common
         env:
-          KEY_CURRENT: ${{ secrets.ETA_UPDATE_KEY }}
-          KEY_CI: ${{ secrets.ETA_CI_UPDATE_KEY }}
+          ETA_CI_UPDATE_KEY: ${{ secrets.ETA_CI_UPDATE_KEY }}

@@ -25,12 +25,14 @@ jobs:
           mv card.img "beta-os-$(cat VERSION)-card.img"; xz -T0 -9 "beta-os-$(cat VERSION)-card.img"
           e=eta-update; gcc -O2 -std=c11 -Ilyte-os/eta-protocol/common -I$e/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c \
               $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c $e/tools/eta-mkupdate.c -o mkupdate
-      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}", GH_TOKEN: "${{ github.token }}" }
+      - env: { ETA_CI_UPDATE_KEY: "${{ secrets.ETA_CI_UPDATE_KEY }}", GH_TOKEN: "${{ github.token }}" }
         run: |
-          [ "$(./mkupdate --public)" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
+          [ "$(./mkupdate --public --key-fd 3 3<<<"$ETA_CI_UPDATE_KEY")" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
+          # A βETA OS older than 2.4.1-beta.6 doesn't know this key: once that one is out, everybody has a way to the later ones
+          gh release list --exclude-drafts -L 100 --json tagName -q '.[].tagName' | grep -qx v2.4.1-beta.6 || { echo "::error::2.4.1-beta.6 isn't published: no βETA OS would take this update"; exit 1; }
           before=$(gh release list --exclude-drafts -L 20 --json tagName -q '[.[].tagName | select(startswith("v"))][0]')   # not with-ode-...
           step="--previous ${before#v}"; case $(cat VERSION) in 2.0.0|2.3.0|2.4.0) step=--any-version;; esac   # jumps that are meant: βETA OS takes the number of all ETA projects
-          ./mkupdate $step --system beta-os --board pi4 --version "$(cat VERSION)" kernel.elf "beta-os-$(cat VERSION).update"
+          ./mkupdate $step --system beta-os --board pi4 --version "$(cat VERSION)" --key-fd 3 kernel.elf "beta-os-$(cat VERSION).update" 3<<<"$ETA_CI_UPDATE_KEY"
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(cat VERSION); sha256sum "beta-os-$v-card.img.xz" "beta-os-$v.update" | tee SHA256SUMS   # ETA Player reads it

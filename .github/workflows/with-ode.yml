@@ -32,9 +32,12 @@ jobs:
           gcc -O2 -Ieta-update/common -Ieta-update/third_party/sha-2 kernel/other-test.c eta-update/third_party/sha-2/sha-256.c -o t
           truncate -s 98M c; printf '2048,194560,c\n196608,2048,a5\n' | sfdisk -q c; truncate -s 2G c; ./t large kernel.elf c
           d=$(sudo losetup -Pf --show c); sleep 1; sudo fsck.vfat -n "$d"p3; sudo e2fsck -fn "$d"p5; sudo e2fsck -fn "$d"p6; sudo blkid "$d"p*
-      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}" }
+      - env: { ETA_CI_UPDATE_KEY: "${{ secrets.ETA_CI_UPDATE_KEY }}" }
         run: |
+          [ "$(./mkupdate --public --key-fd 3 3<<<"$ETA_CI_UPDATE_KEY")" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
+          # A βETA OS older than 2.4.1-beta.6 doesn't know this key: once that one is out, everybody has a way to the later ones
+          gh release list --exclude-drafts -L 100 --json tagName -q '.[].tagName' | grep -qx v2.4.1-beta.6 || { echo "::error::2.4.1-beta.6 isn't published: no βETA OS would take this update"; exit 1; }
           v=$(cat VERSION); before=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
-          ./mkupdate --previous "${before#v}" --system beta-os --board pi4 --version "$v" large "beta-os-$v-with-ode.update"
+          ./mkupdate --previous "${before#v}" --system beta-os --board pi4 --version "$v" --key-fd 3 large "beta-os-$v-with-ode.update" 3<<<"$ETA_CI_UPDATE_KEY"
           sha256sum "beta-os-$v-with-ode.update" | tee SHA256SUMS
-          gh release create "with-ode-$v" --draft --prerelease --target "$GITHUB_SHA" --title "βETA OS $v with ODE" --notes "Puts ODE beside βETA OS. For βETA OS 2.4.1-beta.4 or later." "beta-os-$v-with-ode.update" SHA256SUMS
+          gh release create "with-ode-$v" --draft --prerelease --target "$GITHUB_SHA" --title "βETA OS $v with ODE" --notes "Puts ODE beside βETA OS. For βETA OS 2.4.1-beta.6 or later." "beta-os-$v-with-ode.update" SHA256SUMS

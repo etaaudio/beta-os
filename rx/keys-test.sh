@@ -1,11 +1,10 @@
 #!/bin/sh
 # The keys in kernel/update-keys, with the rules of rx/update_check.c: rx/keys-test.sh <eta-protocol's common folder>
-# An update signed with a key from this list is taken, one with any other key isn't. The private keys come as 64 hex digits in
-# KEY_CURRENT (βETA OS's releases) and KEY_CI (the releases made by CI). Shows only public halves.   SPDX-License-Identifier: MIT
+# An update signed with the key of our releases is taken, one with any other key isn't. The private key comes as 64 hex digits in
+# ETA_CI_UPDATE_KEY, and is the first in the list. Shows only public halves.   SPDX-License-Identifier: MIT
 set -eu
 p=$1 list=${KEYS:-kernel/update-keys} bad=0
-for n in KEY_CURRENT KEY_CI; do eval "[ -n \"\${$n:-}\" ]" || { echo "::error::$n is empty: its secret is missing"; bad=1; }; done
-[ $bad = 0 ] || exit 1
+[ -n "${ETA_CI_UPDATE_KEY:-}" ] || { echo "::error::secret ETA_CI_UPDATE_KEY missing"; exit 1; }
 d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
 e=eta-update; i="-I$e/common -I$p -I$e/third_party/monocypher -I$e/third_party/sha-2 -Irx"
 s="$e/common/eta_update.c $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c"
@@ -33,7 +32,7 @@ try() {   # try <what> <private key> <the answer wanted>: a signed update, only 
     if [ $r = "$3" ]; then echo "ok: $1: key $(echo "$public" | cut -c1-16), answer $r"
     else echo "::error::$1: answer $r, not $3. Its public key is $public"; bad=1; fi
 }
-try "current key, taken" "$KEY_CURRENT" 0
-try "CI key, taken" "$KEY_CI" 0
+try "our releases' key, taken" "$ETA_CI_UPDATE_KEY" 0
+[ "$public" = "$(grep -v '^#' "$list" | head -1)" ] || { echo "::error::the key isn't the first in the list, which signs our releases"; bad=1; }
 try "a key that isn't in the list, refused" "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" 2
 exit $bad
