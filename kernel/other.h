@@ -6,9 +6,13 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#ifndef WHOLE_CARD
 #define WHOLE_CARD "/dev/mmcsd0"
+#endif
 enum { TABLE = 446, ENTRY = 16, PLAN_AT = 98 * 2048 };   /* our parts end at 98 MB */
 enum { PLAN_WAITS = 48 };                                /* where in the plan: 'a' or 'b': it gets a start once our system there is kept; 0: it had it */
+enum { PLAN_TRIAL = 49, PLAN_REMOVED = 52 };             /* how that start went, one of these; and autoboot_txt's `removed` from just before it */
+enum { TRIAL_OLD = 0 /* an earlier version wrote the plan, which doesn't say */, TRIAL_NONE = 'n', TRIAL_STARTED = 's', TRIAL_FAILED = 'f', TRIAL_STAYED = 'y' };
 /* The front of such an update: "ETA-WITH-OTHER-1", our kernel's length and SHA-256, the number of runs, the two entries, the runs: where on the card, how
  * many sectors, and ZEROS if there is nothing but zeros. Then our kernel, filled up to a sector, and what belongs into the other runs, in order. */
 enum { FRONT = 4096, F_KERNEL = 16, F_SHA = 20, F_RUNS = 52, F_PLAN = 56, F_RUN = 88, RUNS = (FRONT - F_RUN) / 8 };
@@ -63,6 +67,39 @@ static int whole_card(off_t *size)
 /* The plan, if there is one */
 static bool other_plan(int fd, char *plan) { return pread(fd, plan, SECTOR, (off_t)PLAN_AT * SECTOR) == SECTOR && !memcmp(plan, "ETA-OTHER-SYSTEM", 16); }
 
+/* ODE stays by writing autoboot.txt into our first part, and goes back to us by removing it. FAT only marks a removed file's entry with 0xE5 in place of
+ * its first letter, so the card still shows that ODE was up. Is the file there? `removed`: a number made from the marked entries, 0: none. Our cards are
+ * FAT16, whose main folder is one run of sectors; anything else, or a card that can't be read, counts as never written */
+static bool autoboot_txt(int fd, uint32_t *removed)
+{
+    uint8_t b[SECTOR];
+    bool there = false;
+    *removed = 0;
+    if (pread(fd, b, SECTOR, 0) != SECTOR) return false;
+    off_t at = (off_t)le32(b + TABLE + 8) * SECTOR;
+    if (pread(fd, b, SECTOR, at) != SECTOR || b[510] != 0x55 || b[511] != 0xAA || (b[11] | b[12] << 8) != SECTOR) return false;
+    int n = (b[17] | b[18] << 8) * 32 / SECTOR;
+    at += (off_t)((b[14] | b[15] << 8) + b[16] * (b[22] | b[23] << 8)) * SECTOR;
+    for (uint32_t x = 2166136261u; n-- > 0 && pread(fd, b, SECTOR, at) == SECTOR; at += SECTOR) for (const uint8_t *e = b; e < b + SECTOR; e += 32) {
+        if (!*e) return there;   /* nothing was ever behind it */
+        if (memcmp(e + 1, "UTOBOOTTXT", 10) || e[11] & 0x18) continue;
+        if (*e == 'A') there = true;
+        if (*e != 0xE5) continue;
+        for (int i = 0; i < 32; i++) x = (x ^ e[i]) * 16777619u;   /* its time is in it: another one gives another number */
+        *removed = x | 1;
+    }
+    return there;
+}
+
+/* How the other system's one start went, once we run again: it stayed if autoboot.txt is there, or was removed since. Else it failed */
+static char other_went(int fd, const char *plan)
+{
+    char is = plan[PLAN_TRIAL];
+    uint32_t removed;
+    if (plan[PLAN_WAITS] || (is != TRIAL_STARTED && is != TRIAL_OLD)) return is;
+    return autoboot_txt(fd, &removed) || (removed && removed != le32((const uint8_t *)plan + PLAN_REMOVED)) ? TRIAL_STAYED : TRIAL_FAILED;
+}
+
 /* The next n bytes of the update, into memory of our own: false if they don't come */
 typedef bool (*other_more)(void *from, uint8_t *to, size_t n);
 
@@ -79,7 +116,11 @@ static const char *other_write(int fd, uint64_t size, other_more more, void *fro
     const char *why = other_runs(f, size, length);
     if (!why) why = pread(fd, t, SECTOR, 0) == SECTOR ? other_table((uint8_t *)t, f + F_PLAN, size) : "can't read the card";
     if (why) { *code = strstr(why, "too small") ? ETA_UPD_ESIZE : ETA_UPD_EDATA; return why; }
-    if (other_plan(fd, t2) && (memset(t2, 0, SECTOR), !overwrite(fd, (off_t)PLAN_AT * SECTOR, t2))) return "can't write";   /* one that is there gets no start while it is half written over */
+    if (other_plan(fd, t2)) {   /* one that is there gets no start while it is half written over. That it failed once stays known */
+        if (t2[PLAN_WAITS] && t2[PLAN_TRIAL] == TRIAL_OLD) t2[PLAN_TRIAL] = TRIAL_NONE;
+        t2[PLAN_WAITS] = 0;
+        if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, t2)) return "can't write";
+    } else t2[PLAN_TRIAL] = TRIAL_NONE;
     size_t kernel = le32(f + F_KERNEL), full = (kernel + SECTOR - 1) / SECTOR * SECTOR;
     uint8_t *k = malloc(full);
     if (!k) return "no memory";
@@ -114,6 +155,7 @@ static const char *other_write(int fd, uint64_t size, other_more more, void *fro
     if ((why = write_place(place, k, kernel, f + F_SHA))) return why;
     memcpy(plan + 16, f + F_PLAN, 2 * ENTRY);
     plan[PLAN_WAITS] = place;
+    plan[PLAN_TRIAL] = t2[PLAN_TRIAL] == TRIAL_FAILED ? TRIAL_FAILED : TRIAL_NONE;
     return overwrite(fd, (off_t)PLAN_AT * SECTOR, plan) && overwrite(fd, 0, t) ? NULL : "can't write the table";
 }
 
@@ -123,10 +165,14 @@ static const char *other_next(void)
     char t[SECTOR], was[SECTOR], plan[SECTOR];
     off_t size = 0;
     int fd = whole_card(&size);
-    const char *why = fd < 0 || pread(fd, t, SECTOR, 0) != SECTOR || !other_plan(fd, plan) ? "can't read the card" : NULL;
+    const char *why = fd < 0 || pread(fd, t, SECTOR, 0) != SECTOR || !other_plan(fd, plan) ? "can't read the card" : !plan[PLAN_WAITS] ? "it isn't whole" : NULL;
     if (!why) {
         memcpy(was, t, SECTOR);
         why = other_table((uint8_t *)t, (uint8_t *)plan + 16, (uint64_t)size / SECTOR);
+        uint32_t removed;
+        autoboot_txt(fd, &removed);
+        for (int i = 0; i < 4; i++) plan[PLAN_REMOVED + i] = (char)(removed >> 8 * i);
+        if (!why) plan[PLAN_TRIAL] = TRIAL_STARTED;
         plan[PLAN_WAITS] = 0;   /* first of all: it must never come to a loop */
         if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, plan)) why = "can't write the plan";
         if (!why && memcmp(was, t, SECTOR) && !overwrite(fd, 0, t)) why = "can't write the table";
@@ -161,7 +207,7 @@ static const char *other_take(struct update_shared *m, const eta_update *u, char
     return fd < 0 ? "can't open the card" : other_write(fd, (uint64_t)size / SECTOR, from_memory, m, u->length, u->sha256, place, code);
 }
 
-static bool other_waiting;   /* looked up once, at our start */
+static bool other_waiting, other_failed;   /* looked up once, at our start */
 static void other_look(bool trial)
 {
     char plan[SECTOR];
@@ -169,10 +215,15 @@ static void other_look(bool trial)
     int fd = whole_card(&size);
     bool there = fd >= 0 && other_plan(fd, plan);
     other_waiting = there && plan[PLAN_WAITS] == running_place();
-    if (there && !trial && !other_waiting && plan[PLAN_WAITS]) {   /* it came with a system of ours that wasn't kept */
-        plan[PLAN_WAITS] = 0;
+    char went = there ? other_went(fd, plan) : TRIAL_NONE;
+    bool ours_gone = there && !other_waiting && plan[PLAN_WAITS];   /* it came with a system of ours that wasn't kept */
+    if (ours_gone && went == TRIAL_OLD) went = TRIAL_NONE;
+    if (there && !trial && (ours_gone || went != plan[PLAN_TRIAL])) {
+        if (ours_gone) plan[PLAN_WAITS] = 0;
+        plan[PLAN_TRIAL] = went;
         if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, plan)) say("FAIL can't write the plan\n");
     }
-    if (there) say("another system is on this card%s\n", other_waiting ? ", and gets the next start" : "");
+    other_failed = went == TRIAL_FAILED;
+    if (there) say("another system is on this card%s%s\n", other_waiting ? ", and gets the next start" : "", other_failed ? "; its last start failed" : "");
     if (fd >= 0) close(fd);
 }

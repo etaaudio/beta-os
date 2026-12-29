@@ -11,6 +11,7 @@ struct update_shared {
     _Atomic uint32_t taken;  /* a large one: so many of them are used, their places in `system` are free again. The starter's */
     _Atomic uint32_t refused;   /* why it failed, ETA_UPD_E... */
     _Atomic uint32_t got;    /* so many bytes of the system are here, in order; for the receiver after a restart of its own */
+    _Atomic uint32_t no_way_back;   /* the other system on this card had its one start and didn't stay: ETA warns before it is installed again. The starter's */
     char why[64];
     uint8_t header[ETA_UPD_HDR], system[UPDATE_MOST];
 };

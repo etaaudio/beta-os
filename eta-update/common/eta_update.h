@@ -65,6 +65,10 @@ int eta_update_data(const eta_update *u, const uint8_t *data, size_t len);
  * newer than b. A pre-release is older than its release. 0, or -1 (and *order 0) if either is malformed. */
 int eta_version_compare(const char *a, const char *b, int *order);
 
+/* In CAPS beside SYSTEM, 1 byte, 1 = yes: another system on this card was tried once and didn't stay, so the sender warns before it sends one again.
+ * Not there: nothing is known against it. Here until eta_proto.h has it. */
+#define ETA_TAG_NO_WAY_BACK 0x32
+
 /* CAPS SYSTEM, "beta-os 1.2.0": untrusted and not NUL-terminated. 0, or -1 if malformed (both then empty). */
 int eta_system_parse(const uint8_t *val, size_t len, char system[ETA_UPD_NAME], char version[ETA_UPD_VER]);
 

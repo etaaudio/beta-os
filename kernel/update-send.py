@@ -31,7 +31,7 @@ def ask(kind, body, answer, tries=50):
             except OSError: break
             if len(b) >= 8 and b[3] == answer: to = at; return fields(b)
     sys.exit("no answer")
-def version(tries=50): return ask(T_HELLO, tlv(0x01, b"\x01") + tlv(0x02, b"test") + tlv(0x19, b"update-send-test"), T_CAPS, tries).get(0x27, b"none").decode()
+def caps(tries=50): return ask(T_HELLO, tlv(0x01, b"\x01") + tlv(0x02, b"test") + tlv(0x19, b"update-send-test"), T_CAPS, tries)
 def step(n, body=b""):
     d = ask(T_UPDATE, tlv(0x28, bytes([n])) + body, T_STATE)
     return STATES[d[0x2C][0]], d[0x2C][1], struct.unpack("<I", d.get(0x2A, b"\0\0\0\0"))[0]
@@ -44,7 +44,9 @@ def wait(n, body, good):
         time.sleep(.5)
     sys.exit("not in time")
 
-print("it runs", version(600), flush=True)
+c = caps(600)
+print("it runs", c.get(0x27, b"none").decode(), flush=True)
+print("no way back:", "yes" if c.get(0x32) == b"\1" else "not said", flush=True)
 if what == "send":
     f = open(more[0], "rb").read(); head, data = f[:180], f[180:]
     state, why, at = step(1, tlv(0x29, head))

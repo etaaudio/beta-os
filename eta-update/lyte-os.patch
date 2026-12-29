@@ -1,5 +1,5 @@
 diff --git a/rx/eta.c b/rx/eta.c
-index af3b4ef..08286fc 100644
+index a1ca27a..0da561c 100644
 --- a/rx/eta.c
 +++ b/rx/eta.c
 @@ -1,6 +1,7 @@
@@ -10,31 +10,34 @@ index af3b4ef..08286fc 100644
  #ifndef RX_LABEL
  #define RX_LABEL "interrupts/s by source"
  #endif
-@@ -21,6 +22,7 @@ typedef struct {   /* a paired sender */
+@@ -21,6 +22,8 @@ typedef struct {   /* a paired sender */
  } peer;
  
  static struct {
 +    const char *system;     /* NULL: no updates */
++    bool no_way_back;
      char name[33], dac[64], numbers[65], from[65];
      unsigned buffer_us, nf;
      unsigned block_most, block_least, block_us, block_usual;   /* USB blocks: the smallest there can be, 0 = they are fixed; the one asked for, 0 = automatic; what automatic is, 0 = by the buffer */
-@@ -112,6 +114,7 @@ void rx_init(const char *name, unsigned buffer_ms, const uint8_t id[ETA_DEVID_LE
+@@ -115,6 +118,8 @@ void rx_init(const char *name, unsigned buffer_ms, const uint8_t id[ETA_DEVID_LE
      r.max_packet = max_packet < ETA_MAX_PACKET ? max_packet : ETA_MAX_PACKET;
  }
  
 +void rx_system(const char *system) { r.system = system; }
++void rx_no_way_back(bool yes) { r.no_way_back = yes; }
  void rx_fast(unsigned buffer_us) { r.fast = true; r.buffer_us = buffer_us; }
  
  void rx_blocks(unsigned least_us) { r.block_least = least_us; }
-@@ -167,6 +170,7 @@ static void send_caps(const peer *to)
+@@ -170,6 +175,8 @@ static void send_caps(const peer *to)
      ADD(ETA_TAG_STATE, &st, 1);
      if (r.dac[0]) ADD(ETA_TAG_DAC_NAME, r.dac, strlen(r.dac));
      ADD(ETA_TAG_DEVICE_ID, r.id, ETA_DEVID_LEN);
 +    if (r.system) ADD(ETA_TAG_SYSTEM, r.system, strlen(r.system));
++    if (r.system && r.no_way_back) ADD(ETA_TAG_NO_WAY_BACK, &(uint8_t){ 1 }, 1);
      add16(ETA_TAG_BUFFER_MS, (uint16_t)(r.buffer_us < RX_BUFFER_MIN * 1000 ? RX_BUFFER_MIN : r.buffer_us / 1000));
      if (r.fast) {
          uint8_t us[8];
-@@ -574,6 +578,7 @@ static bool on_open(peer *p, const eta_tlv_index *t, uint16_t epoch, uint64_t no
+@@ -583,6 +590,7 @@ static bool on_open(peer *p, const eta_tlv_index *t, uint16_t epoch, uint64_t no
      int me = (int)(p - r.p);
      if (!r.open || r.owner != me || gen != r.gen) {   /* else a repeat: only answer again */
          if (!r.nf) { send_error(p, ETA_ERR_NO_DAC, "no DAC", now); return true; }
@@ -42,7 +45,7 @@ index af3b4ef..08286fc 100644
          eta_format fmt = (eta_format)*f;
          uint32_t rate = eta_get32(ra), max = eta_get16(mp), bpf = eta_bytes_per_frame(fmt);
          bool listed = false;
-@@ -685,6 +690,15 @@ void rx_packet(const uint8_t *b, size_t n, const rx_addr *from, uint64_t now)
+@@ -702,6 +710,15 @@ void rx_packet(const uint8_t *b, size_t n, const rx_addr *from, uint64_t now)
      if (h.type == ETA_T_OPEN) {
          if (!on_open(p, &t, h.epoch, now) && n <= sizeof sg.next) { memcpy(sg.next, b, n); sg.next_n = n; sg.next_from = *from; }
      }
@@ -59,16 +62,17 @@ index af3b4ef..08286fc 100644
          const uint8_t *g = field(&t, ETA_TAG_GENERATION, 2), *lag = field(&t, ETA_TAG_TARGET_LAG, 4);
          int32_t ns = lag ? (int32_t)eta_get32(lag) : -1;
 diff --git a/rx/eta.h b/rx/eta.h
-index 50e6eca..7f13351 100644
+index 50e6eca..e51ddef 100644
 --- a/rx/eta.h
 +++ b/rx/eta.h
-@@ -22,6 +22,13 @@ typedef struct { uint8_t format; uint32_t rate; } rx_format;
+@@ -22,6 +22,14 @@ typedef struct { uint8_t format; uint32_t rate; } rx_format;
  void rx_send(const rx_addr *to, const uint8_t *b, size_t n);
  bool rx_output(eta_format f, uint32_t rate);   /* the DAC now runs in this format; false: it is gone */
  
 +
 +/* Updates over the network, for a program that can: rx_system names what runs, "beta-os 1.2.0", and says yes with it. Without that call nobody asks these two. */
 +void rx_system(const char *system);
++void rx_no_way_back(bool yes);   /* another system on this card was tried once and didn't stay: CAPS says so, for a warning before the next one */
 +bool rx_update_busy(uint64_t now);   /* an update is coming in or being written: no music */
 +/* One UPDATE from the paired sender with this ID. False: no answer. Else state, reason, place (eta-protocol's docs/update.md). */
 +bool rx_update(const uint8_t id[ETA_DEVID_LEN], bool playing, const uint8_t *b, size_t n, uint64_t now, uint8_t result[2], uint32_t *place);

@@ -25,6 +25,8 @@ bool update_busy(uint64_t now)
     return s == UP_WRITING || s == UP_WRITTEN || receiving(now);
 }
 
+bool update_no_way_back(void) { return m && m->no_way_back; }
+
 static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_t now)   /* 0, or why not */
 {
     eta_update u;

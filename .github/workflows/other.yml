@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['**']
-    paths: [VERSION, kernel/MUSIC, 'kernel/*other*', kernel/stand-in-ode.sh, 'kernel/update*', kernel/music.c, 'kernel/0008*', 'rx/*', .github/workflows/other.yml]
+    paths: [VERSION, kernel/MUSIC, 'kernel/*other*', kernel/stand-in-ode.sh, kernel/trial-test.sh, 'kernel/update*', kernel/music.c, 'kernel/0008*', 'rx/*', .github/workflows/other.yml]
 
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
           bash kernel/stand-in-ode.sh ode.img
           gcc -O2 -Wall -Wextra -Werror -Ieta-update/common -Ieta-update/third_party/sha-2 kernel/other-test.c eta-update/third_party/sha-2/sha-256.c -o t; ./t
           head -c 9000001 /dev/urandom >k; python3 kernel/with-other.py k ode.img f; truncate -s 98M c; printf '2048,194560,c\n196608,2048,a5\n' | sfdisk -q c; truncate -s 1G c; ./t f k c; rm f k c
+          sudo CI=1 bash kernel/trial-test.sh ./t
       - id: built
         uses: actions/cache@v4
         with: { path: "kernel.elf\nnewer.elf\nlarge.update", key: "other-${{ hashFiles('VERSION', 'kernel/build.sh', 'kernel/*.c', 'kernel/*.h', 'kernel/*.patch', 'kernel/*other*', 'kernel/stand-in-ode.sh', 'kernel/BETA', 'kernel/CARD', 'kernel/MUSIC', 'kernel/update-keys', 'rx/*', 'eta-update/**', 'usbtest/*') }}" }

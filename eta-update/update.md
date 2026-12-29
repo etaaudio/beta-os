@@ -75,6 +75,19 @@ CAPS gains the optional SYSTEM. A receiver without it can't be updated: the send
 - The signing step MUST know the version published before and refuse a jump (another first number, or the second more than one higher) unless told that it is meant.
 - A sender checks `SYSTEM` with `eta_system_parse` before it shows it.
 
+## Proposed after that: no way back
+
+For βETA OS, which can bring another system (ODE) and gives it one start. `0x32` is free on eta-protocol's `main` on 2026-12-29.
+
+| Tag | Name | Value | Kind |
+|---|---|---|---|
+| `0x32` | NO_WAY_BACK | in CAPS, beside SYSTEM; 1 byte: 1 = the other system on this card had its one start and didn't stay | single |
+
+- **The receiver** leaves it out when it isn't so, or when it doesn't know.
+- **The sender** takes only one byte with the value 1 as yes. Every CAPS counts anew: without the tag, the answer is no. It shows the answer in its status as `"rx_no_way_back": true` or `false`.
+- **The player** warns before it sends a file with another system, and the user confirms. An earlier sender skips the tag, and nothing else changes.
+- **It is only a warning.** UPDATE has no field that says the user confirmed, so the receiver doesn't count on it: every new file with ODE still gets one start only, and the next start is βETA OS again.
+
 ## Open points
 
 For the owner to decide:
