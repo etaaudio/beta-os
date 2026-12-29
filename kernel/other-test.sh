@@ -46,7 +46,7 @@ want "no way back: yes"; seen "its last start failed" 5   # part 3 never ran her
 is "somebody asks for the other system" send switch; want "it can start: ode-os"; want "written after"
 seen "somebody asked for the other system: it gets this start" 15   # it can't start here either, so ours comes back, and doesn't try again by itself
 seen "and can be started; its last start failed" 90; sleep 45; send version; want "it runs $new"; want "it can start: ode-os"
-grep -aqF "gets this start" console.txt && fail "it was started again without being asked"
+[ "$(grep -ac "gets this start" console.txt)" = 2 ] || fail "it was started again without being asked"   # once after the install, once because somebody asked
 off; grep -aE 'other system|another system|card.s table|FAIL' all.txt | sort | uniq -c
 
 echo "== the card"
