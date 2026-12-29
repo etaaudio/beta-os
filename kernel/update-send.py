@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sends an update to a receiver, as ETA will:   update-send.py <address%adapter, or ff02::1%adapter> version | send <file.update> [cut] | keep <version>
+"""Sends an update to a receiver, as ETA will:   update-send.py <address%adapter, or ff02::1%adapter> version | send <file.update> [cut | half] | keep <version>
 SPDX-License-Identifier: MIT"""
 import os, socket, struct, sys, time
 T_HELLO, T_CAPS, T_UPDATE, T_STATE = 0x10, 0x11, 0x19, 0x1A
@@ -47,6 +47,7 @@ if what == "send":
     if state != "receiving": sys.exit(f"{state}, reason {why}")
     t, n = time.time(), 0
     while at < len(data):
+        if more[1:] == ["half"] and at > len(data) // 2: sys.exit("half of it sent")
         state, why, at = step(2, tlv(0x2A, struct.pack("<I", at)) + tlv(0x2B, data[at:at + 1275])); n += 1
         if state != "receiving": sys.exit(f"{state}, reason {why}")
     print(f"{len(data)} bytes in {n} pieces, {time.time() - t:.1f} s", flush=True)

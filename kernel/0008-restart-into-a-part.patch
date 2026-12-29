@@ -1,0 +1,46 @@
+The next restart can start another part of the card, once: hw.restart_part. The Pi's firmware takes its number from a register that lasts
+over a restart, but not without power. Read in Arm's Trusted Firmware and in the Pi's documentation ("reboot 2"), not copied from Linux.
+
+--- a/sys/arm/broadcom/bcm2835/bcm2835_wdog.c	2026-12-28 18:08:34
++++ b/sys/arm/broadcom/bcm2835/bcm2835_wdog.c	2026-12-28 18:09:12
+@@ -35,6 +35,7 @@
+ #include <sys/mutex.h>
+ #include <sys/reboot.h>
+ #include <sys/rman.h>
++#include <sys/sysctl.h>
+ #include <sys/systm.h>
+ #include <sys/watchdog.h>
+ 
+@@ -69,6 +70,11 @@
+ 
+ static struct bcmwd_softc *bcmwd_lsc = NULL;
+ 
++/* The part of the card the Pi's firmware starts next, once; 0: the usual one */
++static int restart_part = 0;
++SYSCTL_INT(_hw, OID_AUTO, restart_part, CTLFLAG_RW, &restart_part, 0,
++    "Part of the card to start after the next restart, once");
++
+ struct bcmwd_softc {
+ 	device_t		dev;
+ 	struct resource *	res;
+@@ -225,11 +231,20 @@
+ bcmwd_reboot_system(void *sc, int howto)
+ {
+ 	int cmd, error = 0;
++	uint32_t part = 0;
+ 
+ 	/* Only handle reset. */
+ 	if (howto & RB_HALT || howto & RB_POWEROFF)
+ 		return;
+ 
++	/* The firmware reads the number from bits 0, 2, 4, 6, 8 and 10. A panic goes to the usual one */
++	if (!KERNEL_PANICKED() && restart_part > 0 && restart_part < 63)
++		for (int i = 0; i < 6; i++)
++			part |= (uint32_t)((restart_part >> i) & 1) << (2 * i);
++	WRITE(bcmwd_lsc, BCM2835_RSTS_REG,
++	    (READ(bcmwd_lsc, BCM2835_RSTS_REG) & 0x00fffaaa) | part |
++	    (BCM2835_PASSWORD << BCM2835_PASSWORD_SHIFT));
++
+ 	printf("Resetting system ... ");
+ 
+ 	cmd = WD_TO_1SEC;

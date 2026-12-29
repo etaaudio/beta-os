@@ -1,0 +1,38 @@
+name: With ODE
+
+# From a branch with-ode-<version>: a signed update for βETA OS that puts ODE behind it on the card. It goes to a draft that only the owner sees.
+# ODE's card image is the asset of the draft "ode-image"; kernel/ode-image names it and its SHA-256.
+on:
+  push:
+    branches: ["with-ode-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  file:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - run: |
+          [ "$GITHUB_REF_NAME" = "with-ode-$(cat VERSION)" ]
+          gh release download ode-image -p "$(awk '{print $2}' kernel/ode-image)"
+          sha256sum -c kernel/ode-image; xz -dc "$(awk '{print $2}' kernel/ode-image)" >ode.img
+      - run: sh kernel/build.sh MUSIC
+      - run: |
+          python3 kernel/with-other.py kernel.elf ode.img large
+          e=eta-update; gcc -O2 -std=c11 -Ilyte-os/eta-protocol/common -I$e/common -I$e/third_party/monocypher -I$e/third_party/sha-2 $e/common/eta_update.c \
+              $e/third_party/monocypher/monocypher.c $e/third_party/monocypher/monocypher-ed25519.c $e/third_party/sha-2/sha-256.c $e/tools/eta-mkupdate.c -o mkupdate
+          # what βETA OS does with it, on a card in a file
+          gcc -O2 -Ieta-update/common -Ieta-update/third_party/sha-2 kernel/other-test.c eta-update/third_party/sha-2/sha-256.c -o t
+          truncate -s 98M c; printf '2048,194560,c\n196608,2048,a5\n' | sfdisk -q c; truncate -s 2G c; ./t large kernel.elf c
+          d=$(sudo losetup -Pf --show c); sleep 1; sudo fsck.vfat -n "$d"p3; sudo e2fsck -fn "$d"p5; sudo e2fsck -fn "$d"p6; sudo blkid "$d"p*
+      - env: { ETA_UPDATE_KEY: "${{ secrets.ETA_UPDATE_KEY }}" }
+        run: |
+          v=$(cat VERSION); before=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
+          ./mkupdate --previous "${before#v}" --system beta-os --board pi4 --version "$v" large "beta-os-$v-with-ode.update"
+          sha256sum "beta-os-$v-with-ode.update" | tee SHA256SUMS
+          gh release create "with-ode-$v" --draft --prerelease --target "$GITHUB_SHA" --title "βETA OS $v with ODE" --notes "Puts ODE beside βETA OS. For βETA OS 2.4.1-beta.4 or later." "beta-os-$v-with-ode.update" SHA256SUMS

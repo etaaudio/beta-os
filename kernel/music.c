@@ -4,6 +4,7 @@
 #include "card.h"
 #include "once.h"
 #include "place.h"
+#include <sys/disk.h>
 #include "update.h"
 #include <sys/gpio.h>
 #include <sys/ioctl.h>
@@ -413,6 +414,10 @@ int main(void)
         } else if (p == writer) update_ended(st);
         const char *again = small ? update_step(t) : NULL;
         if (again) restart(again);
+        if (small && other_waits(t)) {   /* another system came with an update: it gets one start */
+            const char *why = other_next();
+            if (why) { say("FAIL the other system: %s\n", why); keep(); } else restart("the other system gets this start");
+        }
         if (rx < 0 && t >= retry) {
             rx = start_receiver(&alive, &words);
             heard = t; retry = t + 1;

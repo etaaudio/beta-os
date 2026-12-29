@@ -10,6 +10,9 @@
 #include <time.h>
 #include <unistd.h>
 #include "usb.h"
+#include "usb_error.h"
+#include <sys/types.h>
+#include <sys/sysctl.h>
 #include "../eta-usb/usb_dac.h"
 
 enum { MAX_OUT = 60 /* FreeBSD: 63 at most for one endpoint */, N_FB = 4, ALL = MAX_OUT + N_FB, MAX_PACKS = 80, SLOT = 80 * 1024 /* 10 ms of the largest packets */, FB_US = 8000 };
@@ -99,11 +102,28 @@ static bool lost(const char *step)   /* kept until a DAC plays again: "nothing o
 
 void usb_close(void) { if (ctl >= 0) lost(stuck ? "nothing came back" : "it stopped"); stuck = false; }
 
+/* What FreeBSD last said went wrong on USB, such as TIMEOUT: a DAC that is plugged in but can't be read gets no file, and looks like none at all.
+ * It may be from before: nothing says when a DAC that never worked is pulled out. Looked up once a second, as the search runs ten times. */
+static const char *system_says(void)
+{
+    static char last[24];
+    static uint64_t next;
+    if (now_ns() < next) return last;
+    next = now_ns() + 1000000000;
+    size_t k = 0;
+    if (sysctlbyname("kern.msgbuf", NULL, &k, NULL, 0)) return last;
+    char *log = malloc(k + 1);
+    if (log && !sysctlbyname("kern.msgbuf", log, &k, NULL, 0)) { log[k] = 0; usb_error(log, last, sizeof last); }
+    free(log);
+    return last;
+}
+
 bool usb_open(void)
 {
     d.why = "nothing on USB";
     if (!find(usb_emulator, false)) {
-        snprintf(why, sizeof why, "no DAC: %s%s%s", d.why, *lost_why ? "; " : "", lost_why);
+        const char *e = strcmp(d.why, "nothing on USB") ? "" : system_says();   /* ETA shows the first 63 letters */
+        snprintf(why, sizeof why, "no DAC: %s%s%s%s%s", d.why, *e ? ", last error " : "", e, *lost_why ? "; " : "", lost_why);
         let_go();
         return false;
     }

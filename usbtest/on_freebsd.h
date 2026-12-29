@@ -82,8 +82,10 @@ static bool find(bool emulator, bool tell)   /* tell: what is on USB */
             size_t whole = desc[2] | (size_t)desc[3] << 8;
             ndesc = whole < sizeof desc ? whole : sizeof desc;
             snprintf(name, sizeof name, "%s %s", info.udi_vendor, info.udi_product);
-            ok = emulator ? strstr(name, "QEMU") && emulated() : info.udi_speed == USB_SPEED_HIGH && dac_parse(&d, desc, ndesc);
-            if (tell) printf("%s: %s, speed %d: %s\n", g.gl_pathv[i], name, info.udi_speed, ok ? "this one" : emulator ? "not it" : info.udi_speed != USB_SPEED_HIGH ? "not high speed" : d.why);
+            if (emulator) ok = strstr(name, "QEMU") && emulated();
+            else if (info.udi_speed == USB_SPEED_HIGH) ok = dac_parse(&d, desc, ndesc);
+            else d.why = "not high speed";   /* many USB isolators only let 12 Mbit/s through */
+            if (tell) printf("%s: %s, speed %d: %s\n", g.gl_pathv[i], name, info.udi_speed, ok ? "this one" : emulator ? "not it" : d.why);
         }
         if (ok) {
             ctl = fd;

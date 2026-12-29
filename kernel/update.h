@@ -1,6 +1,7 @@
 /* The starter's part of an update over the network. The receiver has no rights: it only fills this memory and asks. The starter believes nothing in it:
  * it copies the header, checks its signature, writes to the unused place, and trusts only what it reads back from the card. After card.h, once.h
  * and place.h.   SPDX-License-Identifier: MIT */
+#include <signal.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <kenv.h>
@@ -14,6 +15,8 @@ static int up_fd = -1;
 static pid_t writer = -1;
 static char other;         /* the place that isn't running; 0: this card has no two places */
 static bool trial;
+static double kept_at;
+#include "other.h"
 static double restart_at;
 
 static void update_open(void)
@@ -28,12 +31,21 @@ static void update_open(void)
     if (m == MAP_FAILED) { say("FAIL no memory for updates\n"); return; }
     up = m;
     other = here == 'a' ? 'b' : 'a';
+    other_look(trial);
     up->state = trial ? UP_TRIAL : UP_READY;
     say("updates over the network: yes; system %c, %s\n", here, trial ? "ON TRIAL" : "the usual one");
 }
 
+static bool other_waits(double t)   /* the other system's turn: not on trial, and ETA has heard that ours is kept */
+{
+    bool yes = other_waiting && !trial && t >= 30 && t >= kept_at + 10 && writer < 0 && restart_at <= 0;
+    if (yes) other_waiting = false;
+    return yes;
+}
+
 static void update_failed(const char *why)
 {
+    if (!up->refused) up->refused = ETA_UPD_EWRITE;
     snprintf(up->why, sizeof up->why, "%s", why);
     up->state = UP_FAILED;
     say("update: %s\n", why);
@@ -47,6 +59,25 @@ static void write_it(void)   /* a process of its own, so that the watchdog gets 
     const char *why = bad ? "not a newer system signed for this one" : write_place(other, up->system, u.length, u.sha256);
     if (why) snprintf(up->why, sizeof up->why, "%s", why);
     _exit(!!why);
+}
+
+static void take_it(void)   /* the same for a large one, while it comes */
+{
+    eta_update u;
+    uint32_t code = ETA_UPD_EWRITE;
+    const char *why = update_check(up->header, &u) || u.length <= UPDATE_MOST ? "not a newer system signed for this one" : other_take(up, &u, other, &code);
+    if (why) { snprintf(up->why, sizeof up->why, "%s", why); up->refused = code; }
+    _exit(!!why);
+}
+
+static void begin_writing(void (*how)(void))
+{
+    if (writer > 0) { kill(writer, SIGKILL); waitpid(writer, NULL, 0); }
+    *up->why = 0;
+    up->refused = up->taken = 0;
+    writer = fork();
+    if (!writer) how();
+    if (writer < 0) update_failed("can't start the writing");
 }
 
 static void update_ended(int st)   /* the writer has */
@@ -72,17 +103,19 @@ static const char *update_step(double t)
         if (ask == UP_KEEP) {
             if (!make_usual(running_place())) return "can't make the new system the usual one";
             trial = false;
+            kept_at = t;
             up->state = UP_KEPT;
             say("update: kept, system %c is the usual one now\n", running_place());
             keep();
         } else if (t > TRIAL_S) return "nobody kept the new system";
-    } else if (ask == UP_WRITE && writer < 0 && restart_at <= 0) {
-        *up->why = 0;
+    } else if (ask == UP_TAKE && restart_at <= 0) {
+        say("update: a large one, with another system in it\n");
+        begin_writing(take_it);
+        if (writer > 0) up->state = UP_READY;
+    } else if (ask == UP_WRITE && restart_at <= 0) {
         up->state = UP_WRITING;
         say("update: all of it is here; writing system %c\n", other);
-        writer = fork();
-        if (!writer) write_it();
-        if (writer < 0) update_failed("can't start the writing");
+        begin_writing(write_it);
     }
     return NULL;
 }
