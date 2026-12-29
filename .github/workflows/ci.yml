@@ -1,10 +1,10 @@
 name: CI
 
 # Test 1 as it came out clean: the card's own script, all six settings, on FreeBSD in an emulator.
-# A push of only docs doesn't run it. Pull requests always run it: a required check that never starts can't be merged past, least of all into release/*.
+# A push of only docs doesn't run it. Pull requests always run it: a required check that never starts can't be merged past, least of all into release-<version>.
 on:
   push:
-    branches: [main, 'release/*']
+    branches: [main, 'release-[0-9]*']
     paths-ignore: ["**.md", "docs/**"]
   pull_request:
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   tested:   # the pull request had exactly these files and passed: not tested again
-    if: github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release/'))
+    if: github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release-'))
     uses: etaaudio/ETA/.github/workflows/tested.yml@main
   freebsd:
     needs: tested
