@@ -3,7 +3,7 @@ name: Update
 # A whole update over the network in the emulator: docs/designs/update-from-eta-player.md.
 on:
   workflow_dispatch:
-  pull_request: { branches: ['release/*'] }   # no paths: its checks are required there, so they always run
+  pull_request:   # no paths or base filter: its checks are required on main and on release/*, so they always run
   push:
     branches: ['**']   # not tags: a release's commit passed on its branch
     paths: [kernel/*.h, kernel/music.c, kernel/update-*, kernel/make-two-places.sh, kernel/build.sh, rx/*, eta-update/**, .github/workflows/update.yml]
