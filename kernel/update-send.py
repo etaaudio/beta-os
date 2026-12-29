@@ -17,6 +17,10 @@ def fields(b):
     return d
 def ask(kind, body, answer, tries=50):
     global to   # found by its answer
+    s.setblocking(False)   # a late answer to the last question is not the answer to this one
+    try:
+        while s.recv(9000): pass
+    except OSError: pass
     for _ in range(tries):
         try: s.sendto(message(kind, body), to)
         except OSError: time.sleep(.2); continue
