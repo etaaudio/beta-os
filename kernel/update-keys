@@ -1,3 +1,4 @@
-# The public halves of the keys an update must be signed with: the first is kept at GitHub, the second is the spare, kept offline.
+# The public halves of the keys an update must be signed with: the first signs our releases, at GitHub; the second is the spare, kept offline; the third is CI's own, at GitHub.
 04b9cb16f158d70cda789263d63e19ed03ba17def63b622a4b636ef589924b9f
 66168320bd6a32f888213d63594b0d30272b4f2bc19217b9d8d6fe86d728cca2
+bba3c4496047fae3d4fc858c3c9d16c6f35bc583fd5554c96b33b01da2d6b329
