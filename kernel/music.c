@@ -5,8 +5,8 @@
 #include "once.h"
 #include "place.h"
 #include "update.h"
-#include "other.h"
 #include <sys/disk.h>
+#include "other.h"
 #include <sys/gpio.h>
 #include <sys/ioctl.h>
 #include <sys/rtprio.h>
@@ -28,7 +28,7 @@ enum { RX_USER = 1000, HANG_S = 12 /* FreeBSD waits 5 s for a DAC that just went
 
 static bool small;   /* our kernel, not standard FreeBSD */
 static char port[IFNAMSIZ];
-static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode, other; } opt = { "Beta-OS", 20, 1, 0, 0, 0 };
+static struct { char name[33]; int buffer_ms, sound_core, busy, log, ode, other; } opt = { "Beta-OS", 20, 1, 0, 0, 0, 0 };
 
 static int lamp = -1;   /* the Pi's pins, once the green light's is ours */
 static int red = -1, red_pin;   /* the same for the red light */
