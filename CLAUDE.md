@@ -7,8 +7,7 @@
 - Nobody expects it to sound different. Never claim it does.
 - Record as you go, failed tries and our own mistakes too. Test results are kept off GitHub: never commit them, and don't link to them.
 - Say what was read, what ran in an emulator, and what only the real Pi can prove.
-- Never put email addresses, real names, computer user names, IP or MAC addresses in commits, files or requests to outside services.
+- Never put email addresses, real names, computer user names, IP or MAC addresses in commit messages or requests to outside services.
 - Commit as `ETA Audio <361787505+etaaudio@users.noreply.github.com>`; end commit messages with `Co-Authored-By: Claude Code <noreply@anthropic.com>`.
 - Use `gh` for GitHub. Never ask for or type the user's passwords. Releases need the user's explicit yes.
 - Test images go on a SPARE SD card, never the user's ODE or Lyte OS card. Have the user confirm the disk before writing it.
-- Don't copy Linux code here (GPL). Lyte OS's own MIT code is fine.

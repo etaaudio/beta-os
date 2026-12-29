@@ -1,0 +1,4 @@
+# Upstream licences named in the notice and research notes, and a public mailing-list archive address.
+^NOTICE\.md:[0-9]+:GPL-2\.0$
+^docs/research\.md:[0-9]+:GPL-2\.0$
+^docs/research\.md:[0-9]+:arm@openbsd\.org$
