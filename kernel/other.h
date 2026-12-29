@@ -124,17 +124,17 @@ static const char *other_write(int fd, uint64_t size, other_more more, void *fro
     const char *why = other_runs(f, size, length);
     if (!why) why = pread(fd, t, SECTOR, 0) == SECTOR ? other_table((uint8_t *)t, f + F_PLAN, size) : "can't read the card";
     if (why) { *code = strstr(why, "too small") ? ETA_UPD_ESIZE : ETA_UPD_EDATA; return why; }
+    size_t kernel = le32(f + F_KERNEL), full = (kernel + SECTOR - 1) / SECTOR * SECTOR;
+    uint8_t *k = malloc(full);
+    if (!k) return "no memory";
+    if (!more(from, k, full)) return *code = ETA_UPD_ENOTBEGUN, "it stopped coming";
+    SHA256_Update(&all, k, full);
     if (other_plan(fd, t2)) {   /* one that is there gets no start while it is half written over. That it failed once stays known */
         if (t2[PLAN_WAITS] && t2[PLAN_TRIAL] == TRIAL_OLD) t2[PLAN_TRIAL] = TRIAL_NONE;
         t2[PLAN_WAITS] = 0;
         t2[PLAN_HALF] = 1;
         if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, t2)) return "can't write";
     } else t2[PLAN_TRIAL] = TRIAL_NONE;
-    size_t kernel = le32(f + F_KERNEL), full = (kernel + SECTOR - 1) / SECTOR * SECTOR;
-    uint8_t *k = malloc(full);
-    if (!k) return "no memory";
-    if (!more(from, k, full)) return *code = ETA_UPD_ENOTBEGUN, "it stopped coming";
-    SHA256_Update(&all, k, full);
     for (int back = 0; back < 2; back++) for (uint32_t i = 0, n = le32(f + F_RUNS); i < n; i++) {   /* write all, then read what was sent */
         off_t at = (off_t)le32(f + F_RUN + 8 * i) * SECTOR;
         uint32_t many = le32(f + F_RUN + 8 * i + 4);
@@ -235,7 +235,7 @@ static const char *other_take(struct update_shared *m, const eta_update *u, char
     return fd < 0 ? "can't open the card" : other_write(fd, (uint64_t)size / SECTOR, from_memory, m, u->length, u->sha256, place, code);
 }
 
-static bool other_waiting, other_failed, other_ready;   /* looked up once, at our start */
+static bool other_waiting, other_failed, other_ready;   /* looked up at our start, and after an update that failed */
 static void other_look(bool trial)
 {
     char plan[SECTOR];

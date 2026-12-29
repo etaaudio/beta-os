@@ -56,6 +56,7 @@ new; tried; says "its first start failed" "no way back, can start" b
 refused "can't write the plan" switch-cut; says "asked again, and the power goes at that write" "no way back, can start" b
 cp c was; beta switch; cmp -n $((98 * 1048576)) c was; cmp -i $((98 * 1048576 + 512)) c was; echo "ok   asked again, one sector changes, the plan"
 stays; back; says "and that time it came up" "nothing, can start" b
+cp c was; beta bring-start >half && exit 1; cmp c was; says "a new ODE was cancelled before it touched the old one" "nothing, can start" b
 beta bring-half >half && exit 1; refused "can't be started" switch; says "half of a new ODE lies over it: no switch" "nothing" b
 sleep 2; tried; stays; back; says "a whole one again" "nothing, can start" b
 cp c whole; printf '\x83' | dd of=c bs=1 seek=$((446 + 32 + 4)) conv=notrunc status=none; refused "can't be started" switch; says "part 3 became something else's: no switch" "nothing" b

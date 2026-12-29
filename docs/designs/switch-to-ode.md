@@ -15,6 +15,7 @@ If βETA OS wrote the file and ODE then didn't start, the card would have to com
 | What happens | What the Pi does |
 |---|---|
 | ODE comes up with a network | ODE stays |
+| ODE was up, but ETA is switched off on it | ODE stays. The way back is on ODE's page: System → βETA OS |
 | ODE doesn't start, or finds no network within 15 minutes | Switch the Pi off and on: βETA OS is back, and ODE can be tried again |
 | The power goes before ODE is up | βETA OS starts |
 | ODE isn't on the card, only half of it is there, or its parts were changed | βETA OS refuses, and nothing changes |
@@ -42,7 +43,7 @@ The numbers and rules are in [`eta-update/update.md`](../../eta-update/update.md
 2. A command, `rx switch ode-os`, on the socket and over XPC. Refuse it when `rx_other` isn't that name, or an update is running.
 3. Close the own stream. Then send UPDATE with UPDATE_STEP 5 and OTHER_SYSTEM. Without an answer, repeat after 200 ms, and give up after 10 s. On BUSY, try again every second for 15 s.
 4. On state 2, ask again after 0.5 s. On state 3, or 10 s of silence after a state 2, wait for the restart.
-5. While waiting, up to 5 minutes, do not switch to any other receiver than the one meant. **ODE is another receiver to ETA:** it has its own DEVICE_ID and name. The switch worked when a receiver whose SYSTEM begins with `ode-os ` answers that didn't before the switch. Follow that one.
+5. While waiting, up to 5 minutes, do not switch to any other receiver than the one meant. **ODE is another receiver to ETA:** it has its own DEVICE_ID and name. The switch worked when a receiver whose SYSTEM begins with `ode-os ` answers that didn't before the switch. Follow that one. **No answer doesn't mean that ODE failed:** ODE may be up with another player chosen on its page, with ETA off, or without a SYSTEM.
 6. It failed when the old receiver answers again with a new epoch and SYSTEM `beta-os …`.
 7. Status: `"switch": {"state": "asking" | "restarting" | "done" | "failed", "system": "ode-os", "error": null}`, or `null`.
 8. Tests: a pretend receiver that offers it, one that doesn't, each refusal, a lost answer, ODE coming up under another DEVICE_ID, and βETA OS coming back.
@@ -51,7 +52,7 @@ The numbers and rules are in [`eta-update/update.md`](../../eta-update/update.md
 1. Show "Switch to ODE" only while `rx_other` is `ode-os`.
 2. Ask first: "Switch to ODE? The music stops and the Pi restarts. ODE then starts every time. You can go back on ODE's page: System → βETA OS."
 3. If `rx_no_way_back` is true, add: "ODE didn't come up last time. If it doesn't show up within 5 minutes, switch the Pi off and on, and βETA OS is back."
-4. Afterwards say one of: "ODE is running." / "ODE didn't start. βETA OS is running again." / "Nothing answers yet. Switch the Pi off and on: βETA OS comes back."
+4. Afterwards say one of: "ODE is running." / "ODE didn't start. βETA OS is running again." / "ETA can't reach the Pi. Open ODE's page: if it is there, ODE runs, and ETA may be switched off on it. If there is no page, switch the Pi off and on: βETA OS comes back, or ODE starts again."
 
 **ODE:** nothing to change.
 
@@ -66,3 +67,4 @@ The numbers and rules are in [`eta-update/update.md`](../../eta-update/update.md
 ## Tried and dropped
 
 - **Noting every switch on the card.** The Pi has no clock of its own, so two stays could leave the same trace, and a good ODE was reported as failed. A test found it. Now a switch isn't noted once ODE has stayed.
+- **Marking the old ODE as half written as soon as a new file began.** A file cancelled early, before it touched ODE, then hid a good ODE. A fresh review found it. Now the mark comes just before the first write.
