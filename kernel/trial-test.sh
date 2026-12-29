@@ -25,6 +25,10 @@ new; says "no ODE yet" "nothing" a
 beta bring; cp c was; says "ODE waits, our system on trial" "nothing, waits" b trial; cmp c was
 says "ODE waits, our system kept" "nothing, waits" b
 says "our system wasn't kept, so ODE was never tried" "nothing" a; says "the same at the next start" "nothing" a
+says "and it doesn't wait for a later system of ours" "nothing" b
+new; beta bring; beta bring-half >half && exit 1; beta start >half && exit 1; grep -q "isn't whole" half; echo "ok   half of an ODE over one that waits gets no start"
+new; beta bring; printf '\x83' | dd of=c bs=1 seek=$((446 + 32 + 4)) conv=notrunc status=none; beta start >half && exit 1; grep -q "something else's" half
+says "part 3 is something else's, so ODE was never tried" "nothing" b
 new; tried; stays; says "ODE stayed" "nothing" b
 new; tried; stays; back; says "ODE stayed, then went back" "nothing" b; says "the same at the next start" "nothing" b
 new; tried; cp c was; says "the trial failed, seen on trial" "no way back" b trial; cmp c was
@@ -38,4 +42,5 @@ sleep 2; tried; stays; back; says "and one more stayed" "nothing" b
 new; tried; old_version; says "an earlier version tried it, and it failed" "no way back" b
 new; tried; old_version; stays; back; says "an earlier version tried it, and it stayed" "nothing" b
 new; beta bring; old_version; says "an earlier version brought it, but it was never tried" "nothing" a; says "the same at the next start" "nothing" a
+new; beta bring; old_version; beta bring-half >half && exit 1; says "an earlier version brought it, and half of another came before its start" "nothing" b
 echo "how the other system's start went: ok, $n answers"

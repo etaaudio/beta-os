@@ -117,6 +117,7 @@ static const char *other_write(int fd, uint64_t size, other_more more, void *fro
     if (!why) why = pread(fd, t, SECTOR, 0) == SECTOR ? other_table((uint8_t *)t, f + F_PLAN, size) : "can't read the card";
     if (why) { *code = strstr(why, "too small") ? ETA_UPD_ESIZE : ETA_UPD_EDATA; return why; }
     if (other_plan(fd, t2)) {   /* one that is there gets no start while it is half written over. That it failed once stays known */
+        if (t2[PLAN_WAITS] && t2[PLAN_TRIAL] == TRIAL_OLD) t2[PLAN_TRIAL] = TRIAL_NONE;
         t2[PLAN_WAITS] = 0;
         if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, t2)) return "can't write";
     } else t2[PLAN_TRIAL] = TRIAL_NONE;
@@ -171,7 +172,7 @@ static const char *other_next(void)
         uint32_t removed;
         autoboot_txt(fd, &removed);
         for (int i = 0; i < 4; i++) plan[PLAN_REMOVED + i] = (char)(removed >> 8 * i);
-        plan[PLAN_TRIAL] = TRIAL_STARTED;
+        if (!why) plan[PLAN_TRIAL] = TRIAL_STARTED;
         plan[PLAN_WAITS] = 0;   /* first of all: it must never come to a loop */
         if (!overwrite(fd, (off_t)PLAN_AT * SECTOR, plan)) why = "can't write the plan";
         if (!why && memcmp(was, t, SECTOR) && !overwrite(fd, 0, t)) why = "can't write the table";
