@@ -88,6 +88,27 @@ For βETA OS, which can bring another system (ODE) and gives it one start. `0x32
 - **The player** warns before it sends a file with another system, and the user confirms. An earlier sender skips the tag, and nothing else changes.
 - **It is only a warning.** UPDATE has no field that says the user confirmed, so the receiver doesn't count on it: every new file with ODE still gets one start only, and the next start is βETA OS again.
 
+## Proposed after that: start the other system
+
+For "Switch to ODE". Tag `0x33` and step 5 are free on eta-protocol's `main` and in all its pull requests on 2026-12-29. No new message, and no new reason.
+
+| Where | Name | Value |
+|---|---|---|
+| tag `0x33` | OTHER_SYSTEM | UTF-8: the name of another system on this card, as in an update file's header: `ode-os`. Single |
+| UPDATE_STEP 5 | SWITCH | start it. Required beside it: OTHER_SYSTEM |
+
+- **In CAPS,** beside SYSTEM: that system is whole on the card and can be started. Left out when there is none, when only half of one was written, and while one still waits for its first start. Every CAPS counts anew. An earlier sender skips it.
+- **Who may ask:** as for every UPDATE, a paired sender. A sender MUST NOT ask a receiver whose CAPS doesn't have the tag: an earlier one doesn't answer.
+- **The answer** is UPDATE_STATE, as for "end": 2 = getting ready, ask again; 3 = the receiver restarts into it, 3 s later; 5 = refused, and why. Asking again starts nothing twice.
+- **From 2 on** there is no music and no update: OPEN gets `BUSY`.
+
+| Refused with | When | For the user |
+|---|---|---|
+| 4 SYSTEM | that system isn't on the card, isn't whole, or no name was given | It isn't there any more. Send the file with ODE again |
+| 9 TRIAL | the receiver is on trial after an update, or the other system waits for its first start | Try again in 3 minutes |
+| 10 BUSY | a stream is open, or an update is coming in | Stop the music first. The sender closes its own stream and tries again after 1 s |
+| 12 WRITE | the receiver couldn't get it ready | Switch the Pi off and on, then try again |
+
 ## Open points
 
 For the owner to decide:
