@@ -26,8 +26,9 @@ keys=$(grep -v '^#' "$list" | sed 's/../0x&,/g; s/^/{/; s/$/},/' | tr -d '\n')  
 cc -O2 -std=c11 -Wall -Wextra $i -DVERSION='"1.0.0"' "-DUPDATE_KEYS=$keys" "$d/take.c" rx/update_check.c $s -o "$d/take"
 head -c 100000 /dev/urandom >"$d/system"
 try() {   # try <what> <private key> <the answer wanted>: a signed update, only here
-    public=$(ETA_UPDATE_KEY=$2 "$d/mk" --public)
-    rm -f "$d/u"; ETA_UPDATE_KEY=$2 "$d/mk" --system beta-os --board pi4 --version 1.0.1 --previous 1.0.0 "$d/system" "$d/u"
+    # the key through a pipe, as the workflows do
+    public=$(printf %s "$2" | "$d/mk" --public --key-fd 0)
+    rm -f "$d/u"; printf %s "$2" | "$d/mk" --system beta-os --board pi4 --version 1.0.1 --previous 1.0.0 --key-fd 0 "$d/system" "$d/u"
     r=0; "$d/take" <"$d/u" || r=$?
     if [ $r = "$3" ]; then echo "ok: $1: key $(echo "$public" | cut -c1-16), answer $r"
     else echo "::error::$1: answer $r, not $3. Its public key is $public"; bad=1; fi
