@@ -4,7 +4,7 @@ name: With ODE
 # ODE's card image is the artifact "card" of ODE's own build on GitHub, kept for 7 days: kernel/ode-image-run has that run's number, kernel/ode-image the image's name and SHA-256.
 on:
   push:
-    branches: ["with-ode-*"]
+    branches: ["with-ode-[0-9]*"]   # not other branches whose name starts with with-ode-
 
 permissions:
   contents: write
