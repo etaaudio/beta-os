@@ -3,6 +3,7 @@ name: Other system
 # An update that brings another system, which goes behind ours on the card and is started once. Only a real Pi can show that start itself.
 on:
   workflow_dispatch:
+  pull_request: { branches: ['release/*'] }   # no paths: its checks are required there, so they always run
   push:
     branches: ['**']
     paths: [VERSION, kernel/MUSIC, 'kernel/*other*', kernel/stand-in-ode.sh, kernel/trial-test.sh, 'kernel/update*', kernel/music.c, 'kernel/0008*', 'rx/*', .github/workflows/other.yml]
