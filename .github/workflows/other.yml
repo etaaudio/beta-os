@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['**']
-    paths: [kernel/other*, kernel/make-other.py, kernel/music.c, 'kernel/0008*', .github/workflows/other.yml]
+    paths: [VERSION, kernel/MUSIC, kernel/other*, kernel/make-other.py, kernel/music.c, 'kernel/0008*', .github/workflows/other.yml]
 
 permissions:
   contents: read
