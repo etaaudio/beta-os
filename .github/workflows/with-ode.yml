@@ -1,13 +1,14 @@
 name: With ODE
 
 # From a branch with-ode-<version>: a signed update for βETA OS that puts ODE behind it on the card. It goes to a draft that only the owner sees.
-# ODE's card image is the asset of the draft "ode-image"; kernel/ode-image names it and its SHA-256.
+# ODE's card image is the artifact "card" of ODE's own build on GitHub, kept for 7 days: kernel/ode-image-run has that run's number, kernel/ode-image the image's name and SHA-256.
 on:
   push:
-    branches: ["with-ode-*"]
+    branches: ["with-ode-[0-9]*"]   # not other branches whose name starts with with-ode-
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   file:
@@ -19,7 +20,8 @@ jobs:
         with: { submodules: recursive }
       - run: |
           [ "$GITHUB_REF_NAME" = "with-ode-$(cat VERSION)" ]
-          gh release download ode-image -p "$(awk '{print $2}' kernel/ode-image)"
+          a=$(gh api "repos/etaaudio/open-design-endpoint-gentoo/actions/runs/$(cat kernel/ode-image-run)/artifacts" -q '.artifacts[] | select(.name == "card") | .id')
+          gh api "repos/etaaudio/open-design-endpoint-gentoo/actions/artifacts/$a/zip" >card.zip; unzip -q card.zip "$(awk '{print $2}' kernel/ode-image)"
           sha256sum -c kernel/ode-image; xz -dc "$(awk '{print $2}' kernel/ode-image)" >ode.img
       - run: sh kernel/build.sh MUSIC
       - run: |
