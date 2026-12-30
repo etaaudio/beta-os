@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
       - run: '[ "$GITHUB_REF_NAME" = "release-$(cat VERSION)" ]'
+      - run: |   # a βETA OS older than 2.4.1-beta.6 doesn't know the key, and ETA Player's button never offers a stable one that test version
+          grep -qF 2.4.1-beta.6 "docs/release-$(cat VERSION).md" || { echo "::error::docs/release-$(cat VERSION).md doesn't say that an older βETA OS needs beta-os-2.4.1-beta.6.update first"; exit 1; }
       - run: sh kernel/build.sh MUSIC
       - run: |
           sudo apt-get install -y -qq --no-install-recommends mtools makefs dosfstools >/dev/null
