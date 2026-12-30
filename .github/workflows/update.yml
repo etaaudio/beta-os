@@ -3,7 +3,7 @@ name: Update
 # A whole update over the network in the emulator: docs/designs/update-from-eta-player.md.
 on:
   workflow_dispatch:
-  pull_request:   # no paths or branches: its checks are required on main and release/*, so they always run
+  pull_request:   # no paths or branches: its checks are required, so they always run
   push:
     branches: ['**']   # not tags: a release's commit passed on its branch
     paths: [kernel/*.h, kernel/music.c, kernel/update-*, kernel/make-two-places.sh, kernel/build.sh, rx/*, eta-update/**, .github/workflows/update.yml]
@@ -15,7 +15,7 @@ concurrency: { group: "update-${{ github.ref }}", cancel-in-progress: true }
 
 jobs:
   tested:   # the pull request had exactly these files and passed: not tested again
-    if: github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release/'))
+    if: github.event_name == 'push' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release-'))
     uses: etaaudio/ETA/.github/workflows/tested.yml@main
   rules:
     needs: tested

@@ -1,11 +1,11 @@
 name: Bring a release fix to main
 
-# A pull request merged into release/* is opened again as a pull request into main, or an issue says what to port by
-# hand (eta-protocol's backport.yml; why pull_request_target is safe is written there).
+# A pull request merged into a release branch (release-<version>) is opened again as a pull request into main, or an
+# issue says what to port by hand (eta-protocol's backport.yml; why pull_request_target is safe is written there).
 on:
   pull_request_target:
     types: [closed]
-    branches: ['release/*']
+    branches: ['release-[0-9]*']
 
 permissions: {}
 

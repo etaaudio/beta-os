@@ -3,7 +3,7 @@ name: Release
 # From a branch release-<version>: the card and the signed update file, as a draft that only the owner sees. Publishing it is done by hand.
 on:
   push:
-    branches: ["release-*"]
+    branches: ["release-[0-9]*"]   # not other branches whose name starts with release-
 
 permissions:
   contents: write

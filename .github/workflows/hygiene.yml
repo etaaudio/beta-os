@@ -1,7 +1,7 @@
 name: Hygiene
 
 on:
-  push: { branches: [main, 'release/*'] }
+  push: { branches: [main, 'release-[0-9]*'] }
   pull_request:
 
 permissions:
