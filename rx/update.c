@@ -7,12 +7,11 @@
 static struct update_shared *m;
 static uint8_t owner[16];
 static uint64_t last, looked;   /* the last new piece; the last signature checked: not more than one a second, it is slow */
-static uint64_t began;          /* this update's first begin */
 static uint8_t bad_header[ETA_UPD_HDR], bad_why;   /* the last one refused for good: asked again, the same answer */
 static uint8_t good_header[ETA_UPD_HDR];                 /* the last one that was right: begun again, it isn't checked again */
 static bool going;
 
-void update_init(struct update_shared *shared) { m = shared; going = false; looked = began = 0; bad_why = 0; }
+void update_init(struct update_shared *shared) { m = shared; going = false; looked = 0; bad_why = 0; }
 
 /* a tag that isn't there has no length either, only no value */
 static const uint8_t *field(const eta_tlv_index *t, uint8_t tag, size_t n) { return t->v[tag] && t->n[tag] == n ? t->v[tag] : NULL; }
@@ -60,8 +59,7 @@ static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_
     if (bad) { memcpy(bad_header, h, ETA_UPD_HDR); return bad_why = (uint8_t)-bad; }
     memcpy(good_header, h, ETA_UPD_HDR);
     bool anew = memcmp(m->header, h, ETA_UPD_HDR) || s == UP_FAILED || m->got > u.length;
-    if (anew) { m->got = 0; began = now; }
-    if (!began) began = now;   /* else go on where it stopped */
+    if (anew) m->got = 0;   /* else go on where it stopped */
     memcpy(m->header, h, ETA_UPD_HDR);
     memcpy(owner, who, 16);
     if (u.length <= UPDATE_MOST) m->state = UP_READY;
