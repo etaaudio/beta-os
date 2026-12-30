@@ -1,14 +1,13 @@
 name: With ODE
 
 # From a branch with-ode-<version>: a signed update for βETA OS that puts ODE behind it on the card. It goes to a draft that only the owner sees.
-# ODE's card image is the artifact "card" of ODE's own build on GitHub, kept for 7 days: kernel/ode-image-run has that run's number, kernel/ode-image the image's name and SHA-256.
+# ODE's card image comes from a published release, which keeps it: kernel/ode-image-release names the repository and the release, kernel/ode-image the image and its SHA-256.
 on:
   push:
     branches: ["with-ode-[0-9]*"]   # not other branches whose name starts with with-ode-
 
 permissions:
   contents: write
-  actions: read
 
 jobs:
   file:
@@ -20,8 +19,8 @@ jobs:
         with: { submodules: recursive }
       - run: |
           [ "$GITHUB_REF_NAME" = "with-ode-$(cat VERSION)" ]
-          a=$(gh api "repos/etaaudio/open-design-endpoint-gentoo/actions/runs/$(cat kernel/ode-image-run)/artifacts" -q '.artifacts[] | select(.name == "card") | .id')
-          gh api "repos/etaaudio/open-design-endpoint-gentoo/actions/artifacts/$a/zip" >card.zip; unzip -q card.zip "$(awk '{print $2}' kernel/ode-image)"
+          read -r repo release <kernel/ode-image-release
+          gh release download "$release" -R "$repo" -p "$(awk '{print $2}' kernel/ode-image)"
           sha256sum -c kernel/ode-image; xz -dc "$(awk '{print $2}' kernel/ode-image)" >ode.img
       - run: sh kernel/build.sh MUSIC
       - run: |
@@ -37,7 +36,7 @@ jobs:
           [ "$(./mkupdate --public --key-fd 3 3< <(printf %s "$ETA_CI_UPDATE_KEY"))" = "$(grep -v '^#' kernel/update-keys | head -1)" ]
           # A βETA OS older than 2.4.1-beta.6 doesn't know this key: once that one is out, everybody has a way to the later ones
           gh release list --exclude-drafts -L 100 --json tagName -q '.[].tagName' | grep -qx v2.4.1-beta.6 || { echo "::error::2.4.1-beta.6 isn't published: no βETA OS would take this update"; exit 1; }
-          v=$(cat VERSION); before=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
+          v=$(cat VERSION); before=$(gh release list --exclude-drafts -L 20 --json tagName -q '[.[].tagName | select(startswith("v"))][0]')   # not with-ode-...
           ./mkupdate --previous "${before#v}" --system beta-os --board pi4 --version "$v" --key-fd 3 large "beta-os-$v-with-ode.update" 3< <(printf %s "$ETA_CI_UPDATE_KEY")
           sha256sum "beta-os-$v-with-ode.update" | tee SHA256SUMS
           gh release create "with-ode-$v" --draft --prerelease --target "$GITHUB_SHA" --title "βETA OS $v with ODE" --notes "Puts ODE beside βETA OS. For βETA OS 2.4.1-beta.6 or later." "beta-os-$v-with-ode.update" SHA256SUMS
