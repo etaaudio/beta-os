@@ -15,6 +15,7 @@ struct update_shared {
     _Atomic uint32_t got;    /* so many bytes of the system are here, in order; for the receiver after a restart of its own */
     _Atomic uint32_t no_way_back;   /* the other system on this card had its one start and didn't stay: ETA warns before it is installed again. The starter's */
     _Atomic uint32_t other;   /* another system on this card, OTHER_... The starter's */
+    _Atomic uint32_t round;   /* the receiver's: another one for each update that begins anew, after its header is there. So the starter knows whose end a writer's is */
     char why[64];
     uint8_t header[ETA_UPD_HDR], system[UPDATE_MOST];
 };

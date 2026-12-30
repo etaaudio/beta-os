@@ -2,6 +2,8 @@
  * into the empty space only, and checked there. Its two entries for the card's table lie in a sector of ours, the plan, and go into the table last,
  * in one write; until then the Pi knows nothing of it. Our own parts stay as they are. The plan also says that it is still waiting for its start.
  * After card.h, once.h and place.h.   SPDX-License-Identifier: MIT */
+#ifndef OTHER_H
+#define OTHER_H
 #include <sys/ioctl.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -211,14 +213,13 @@ static const char *other_asked(void)
 }
 
 /* From the memory shared with the receiver, which has no rights and isn't believed: what is used is copied first */
+static uint32_t writes;   /* the update that is being written: its round in the memory */
 static bool from_memory(void *from, uint8_t *to, size_t n)
 {
     struct update_shared *m = from;
-    static uint8_t header[ETA_UPD_HDR];
-    if (!m->taken) memcpy(header, m->header, sizeof header);
     for (double heard = now(); n;) {
         uint32_t at = m->taken, there = m->got - at, o = at % UPDATE_MOST;
-        if (memcmp(header, m->header, sizeof header) || there > UPDATE_MOST || now() - heard > 15) return false;   /* another update, or none any more */
+        if (m->round != writes || there > UPDATE_MOST || now() - heard > 15) return false;   /* another update, or none any more */
         if (!there) { usleep(5000); continue; }
         size_t k = MIN(MIN(n, there), UPDATE_MOST - o);
         memcpy(to, m->system + o, k);
@@ -256,3 +257,4 @@ static void other_look(bool trial)
     if (there) say("another system is on this card%s%s%s\n", other_waiting ? ", and gets the next start" : "", other_ready ? ", and can be started" : "", other_failed ? "; its last start failed" : "");
     if (fd >= 0) close(fd);
 }
+#endif

@@ -63,6 +63,7 @@ static uint8_t begin(const uint8_t *h, const uint8_t *who, bool playing, uint64_
     if (anew) { m->got = 0; began = now; }
     if (!began) began = now;   /* else go on where it stopped */
     memcpy(m->header, h, ETA_UPD_HDR);
+    if (anew) m->round++;   /* before asking */
     memcpy(owner, who, 16);
     if (u.length <= UPDATE_MOST) m->state = UP_READY;
     else if (anew || (s != UP_READY && s != UP_STARTING)) { m->got = 0; m->state = UP_STARTING; m->ask = UP_TAKE; }   /* somebody has to take it out of the memory */

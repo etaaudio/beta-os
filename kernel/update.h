@@ -83,6 +83,7 @@ static void begin_writing(void (*how)(void))
     if (writer > 0) { kill(writer, SIGKILL); waitpid(writer, NULL, 0); }
     *up->why = 0;
     up->refused = up->taken = 0;
+    writes = up->round;
     writer = fork();
     if (!writer) how();
     if (writer < 0) update_failed("can't start the writing");
@@ -91,6 +92,12 @@ static void begin_writing(void (*how)(void))
 static void update_ended(int st)   /* the writer has */
 {
     writer = -1;
+    if (writes != up->round) {   /* somebody broke that one off and began another, which this says nothing about */
+        up->refused = 0;
+        say("update: the one before was broken off\n");
+        look_for_other();
+        return;
+    }
     char why[sizeof up->why];
     memcpy(why, up->why, sizeof why); why[sizeof why - 1] = 0;
     if (!WIFEXITED(st) || WEXITSTATUS(st)) { update_failed(*why ? why : "the writing broke off"); look_for_other(); return; }
@@ -100,6 +107,12 @@ static void update_ended(int st)   /* the writer has */
     restart_why = "an update to try";
     say("update: written and checked; next start: system %c, once\n", other);
     keep();
+}
+
+static bool update_large(void)
+{
+    eta_update u;
+    return eta_update_parse(up->header, ETA_UPD_HDR, &u) || u.length > UPDATE_MOST;   /* one that can't be read: take_it says so */
 }
 
 /* Once a second. Not NULL: start again, for this reason. */
@@ -117,7 +130,7 @@ static const char *update_step(double t)
             say("update: kept, system %c is the usual one now\n", running_place());
             keep();
         } else if (t > TRIAL_S) return "nobody kept the new system";
-    } else if (ask == UP_TAKE && restart_at <= 0) {
+    } else if (ask == UP_TAKE && restart_at <= 0 && update_large()) {   /* else an ordinary one was begun instead, before we got here */
         say("update: a large one, with another system in it\n");
         up->other = OTHER_NONE;   /* it may be written over */
         begin_writing(take_it);
