@@ -99,6 +99,9 @@ static void other(const uint8_t *h)
     playing = true; NO("ode-os", ETA_UPD_EBUSY); playing = false;
     say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); NO("ode-os", ETA_UPD_EBUSY); t += 11 * S;   /* somebody's update comes in */
     assert(!update_busy(t));
+    /* a file with another system comes in: from when the starter takes it, the one on the card isn't whole, and that is said before "busy" (SPEC 7.5) */
+    say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_RECEIVING, 0); m.other = OTHER_NONE; NO("ode-os", ETA_UPD_ESYSTEM); assert(update_busy(t));
+    m.other = OTHER_READY; t += 11 * S;
     ask(me, "ode-os", &a); IS(ETA_UPD_WRITING, 0); assert(m.ask == UP_SWITCH && update_busy(t));   /* and no music any more */
     m.ask = UP_NOTHING; ask(me, "ode-os", &a); IS(ETA_UPD_WRITING, 0); assert(m.ask == UP_NOTHING);   /* not twice */
     say(you, ETA_UPD_BEGIN, h, 0, NULL, 0, NULL, &a); IS(ETA_UPD_REFUSED, ETA_UPD_EBUSY);

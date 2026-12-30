@@ -104,9 +104,9 @@ For "Switch to ODE". Tag `0x33` and step 5 are free on eta-protocol's `main` and
 
 | Refused with | When | For the user |
 |---|---|---|
-| 4 SYSTEM | that system isn't on the card, isn't whole, or no name was given | It isn't there any more. Send the file with ODE again |
+| 4 SYSTEM | that system isn't on the card, isn't whole, or no name was given. Also while a file with another one comes in: it is written over the old one | It isn't there any more. Send the file with ODE again |
 | 9 TRIAL | the receiver is on trial after an update, or the other system waits for its first start | Try again in 3 minutes |
-| 10 BUSY | a stream is open, or an update is coming in | Stop the music first. The sender closes its own stream and tries again after 1 s |
+| 10 BUSY | a stream is open, or an ordinary update is coming in | Stop the music first. The sender closes its own stream and tries again after 1 s |
 | 12 WRITE | the receiver couldn't get it ready | Switch the Pi off and on, then try again |
 
 ## Open points
