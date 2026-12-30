@@ -33,7 +33,7 @@ enum {
     ETA_UPD_EWRITE,        /* the card can't be written or read back */
 };
 
-enum { ETA_UPD_BEGIN = 1, ETA_UPD_PIECE, ETA_UPD_END, ETA_UPD_KEEP };                             /* UPDATE_STEP */
+enum { ETA_UPD_BEGIN = 1, ETA_UPD_PIECE, ETA_UPD_END, ETA_UPD_KEEP, ETA_UPD_SWITCH };             /* UPDATE_STEP */
 enum { ETA_UPD_RECEIVING = 1, ETA_UPD_WRITING, ETA_UPD_WRITTEN, ETA_UPD_KEPT, ETA_UPD_REFUSED };   /* UPDATE_RESULT */
 #define ETA_UPD_PIECE_MAX 1275
 
@@ -64,13 +64,6 @@ int eta_update_data(const eta_update *u, const uint8_t *data, size_t len);
  * No leading zeros, at most 9 digits each. Sets *order to -1, 0 or 1 as a is older than, the same as or
  * newer than b. A pre-release is older than its release. 0, or -1 (and *order 0) if either is malformed. */
 int eta_version_compare(const char *a, const char *b, int *order);
-
-/* In CAPS beside SYSTEM, 1 byte, 1 = yes: another system on this card was tried once and didn't stay, so the sender warns before it sends one again.
- * Not there: nothing is known against it. Here until eta_proto.h has it. */
-#define ETA_TAG_NO_WAY_BACK 0x32
-/* The name of another system on this card, "ode-os". In CAPS beside SYSTEM: it can be started. In UPDATE with the step ETA_UPD_SWITCH: start it. The same holds. */
-#define ETA_TAG_OTHER_SYSTEM 0x33
-#define ETA_UPD_SWITCH 5
 
 /* CAPS SYSTEM, "beta-os 1.2.0": untrusted and not NUL-terminated. 0, or -1 if malformed (both then empty). */
 int eta_system_parse(const uint8_t *val, size_t len, char system[ETA_UPD_NAME], char version[ETA_UPD_VER]);
