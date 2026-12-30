@@ -31,7 +31,7 @@ on
 is "the first start" send version; want "it runs $old"; want "no way back: not said"; want "it can start: nothing else"
 is "a switch without another system" send switch; want "refused, reason 4"
 is "the power goes halfway" send send large.update half; want "half of it sent"; seen "with another system in it" 5; off
-head -c 512 "$card" | cmp - table.bin && echo "  ok: the table is as it was"
+head -c 512 "$card" | cmp - table.bin && echo "  ok: the table is as it was" || fail "the table changed"
 on; send version; want "it runs $old"
 is "all of it" send send large.update; want "written after"
 seen "ON TRIAL" 90; off; on   # nobody keeps it, and the power goes: the old one is back, and the other system doesn't get its start
